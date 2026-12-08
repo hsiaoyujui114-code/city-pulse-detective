@@ -115,6 +115,7 @@ let casesLayerGroup = null;
 let sectorsLayerGroup = null;
 let learningVenuesLayerGroup = null;
 let buildingEntranceGlowGroup = null;
+let photoSpotsLayerGroup = null; // 審查後改法（2026-11-26）：真實照片點圖層
 let streetMicroDetailsGroup = null;
 let playerFootstepGroup = null;
 let isStreetFocusMode = false;
@@ -219,6 +220,7 @@ function initCyberRealMap() {
 
   // 1. 讀取本機 localStorage 存檔（若有有效進度則恢復，若無則使用企劃書預設核心站點）
   const savedState = loadSavedMapState();
+  loadBackpackState(); // 審查後改法（2026-11-26）：讀取背包＋錢包存檔
   const initCenter = (savedState && savedState.lat && savedState.lon) ? [savedState.lat, savedState.lon] : currentFocusCoord;
   const initZoom = (savedState && typeof savedState.zoom === 'number') ? savedState.zoom : 14.0;
 
@@ -226,7 +228,7 @@ function initCyberRealMap() {
     center: initCenter,
     zoom: initZoom,
     minZoom: isLocalFoVLocked ? 14 : 9,
-    maxZoom: 24,
+    maxZoom: 19,
     zoomControl: false,
     preferCanvas: true, // 開啟 Canvas 硬體加速向量渲染
     zoomSnap: 0.5, // 整數級別吸附，極限消除重繪負擔與圖層模糊
@@ -238,6 +240,14 @@ function initCyberRealMap() {
 
   // 縮放控制面板
   L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+  // #17：手機版底部跑馬燈（bottom: 0, 高約 26px）避免蓋住 Leaflet 版權列與縮放控制項
+  if (typeof document !== 'undefined' && !document.getElementById('mobileTickerAttributionFix')) {
+    const styleEl = document.createElement('style');
+    styleEl.id = 'mobileTickerAttributionFix';
+    styleEl.textContent = '@media (max-width: 768px) { .leaflet-bottom { bottom: 30px !important; } }';
+    document.head.appendChild(styleEl);
+  }
 
   // 同步預設站名與路名標籤 CSS class (ISSUE-14 & Instinct 待修正 2)
   document.body.classList.toggle('show-station-labels', !!showStationLabels);
@@ -296,7 +306,7 @@ function initCyberRealMap() {
   // (1) 臺灣通用電子地圖 (內政部國土測繪中心 NLSC 繁中官方街道全圖・keepBuffer:1 僅載入可視範圍圖磚，載入速度提升 6 倍)
   const nlscBaseLayer = enableResilientTileFallback(L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
     maxNativeZoom: 18,
-    maxZoom: 24,
+    maxZoom: 19,
     keepBuffer: 2,
     updateWhenZooming: true,
     updateWhenIdle: true,
@@ -307,7 +317,7 @@ function initCyberRealMap() {
   // (2) Esri 真實街道全景圖 (高對比暖色街廓・黑字中文路名清楚標註・Google Maps 同級清晰度)
   const esriStreetBaseLayer = enableResilientTileFallback(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxNativeZoom: 19,
-    maxZoom: 24,
+    maxZoom: 19,
     detectRetina: false,
     attribution: 'Tiles &copy; Esri &mdash; World Street Map'
   }));
@@ -316,7 +326,7 @@ function initCyberRealMap() {
   const osmBaseLayer = enableResilientTileFallback(L.tileLayer('https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png', {
     subdomains: 'abc',
     maxNativeZoom: 19,
-    maxZoom: 24,
+    maxZoom: 19,
     detectRetina: false,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 繁體中文街道巷弄全網'
   }), 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png');
@@ -325,18 +335,18 @@ function initCyberRealMap() {
   const cyberDarkHybridLayer = L.layerGroup([
     enableResilientTileFallback(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
-      maxZoom: 24,
+      maxZoom: 19,
       detectRetina: false,
       attribution: 'Tiles &copy; Esri &mdash; Dark Canvas'
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
-      maxZoom: 24,
+      maxZoom: 19,
       opacity: 1.0
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
-      maxZoom: 24,
+      maxZoom: 19,
       opacity: 1.0
     }))
   ]);
@@ -345,7 +355,7 @@ function initCyberRealMap() {
   const satelliteHybridLayer = L.layerGroup([
     enableResilientTileFallback(L.tileLayer('https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}', {
       maxNativeZoom: 18,
-      maxZoom: 24,
+      maxZoom: 19,
       keepBuffer: 2,
       updateWhenIdle: true,
       detectRetina: false,
@@ -353,12 +363,12 @@ function initCyberRealMap() {
     }), 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
-      maxZoom: 24,
+      maxZoom: 19,
       opacity: 1.0
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
-      maxZoom: 24,
+      maxZoom: 19,
       opacity: 1.0
     }))
   ]);
@@ -392,6 +402,7 @@ function initCyberRealMap() {
   sectorsLayerGroup = L.layerGroup().addTo(map);
   learningVenuesLayerGroup = L.layerGroup().addTo(map);
   buildingEntranceGlowGroup = L.layerGroup().addTo(map);
+  photoSpotsLayerGroup = L.layerGroup().addTo(map); // 審查後改法（2026-11-26）：真實照片點圖層
   streetMicroDetailsGroup = L.layerGroup().addTo(map);
   window.streetMicroDetailsGroup = streetMicroDetailsGroup;
   playerFootstepGroup = L.layerGroup().addTo(map);
@@ -421,6 +432,7 @@ function initCyberRealMap() {
   addMrtLayer();
   addEBusLayer();
   addLearningVenuesLayer();
+  addPhotoSpotsLayer(); // 審查後改法（2026-11-26）：真實照片點圖層
   addBuildingEntranceGlowLayer();
   // 依委託人指示徹底刪除紅綠燈：不載入交通號誌
   addUnderConstructionLayer();
@@ -799,7 +811,7 @@ window.REALMAP_VIEWPORT_CONFIG = {
   defaultStreetZoom: 21.5,   // 街道放大檢視預設倍率（圖磚原生最高 18x，18x 以上為放大顯示；向量標線：北車、西門、建國高架三區）
   overviewZoom: 14.0,        // 雙北全景
   minZoom: 12,
-  maxZoom: 24,
+  maxZoom: 19,
   allowZoomOut: true,        // 委託人指示：目前允許自由縮放；未來改為 false 即鎖定不能縮小 (一鍵切換)
   allowZoomIn: true,
   isLockedStreetView: false,
@@ -1067,6 +1079,204 @@ function saveMapState() {
   } catch (err) {
     // 忽略配額或無痕環境異常
   }
+}
+
+// ==========================================
+// 🎒 審查後改法（2026-11-26）：真的背包＋錢包系統（localStorage 持久化）
+// 錢：日常花費（買道具、搭車、吃東西），照店裡的台灣價；代幣：只有破案或填問卷才拿得到，
+// 不可在店裡花用。起始金額見 shared-data.js 的 WALLET_CONFIG（Alan 可直接改數字）。
+// ==========================================
+const BACKPACK_STORAGE_KEY = 'DETECTIVE_BACKPACK_V1';
+
+function getWalletDefaults() {
+  const cfg = (typeof WALLET_CONFIG !== 'undefined') ? WALLET_CONFIG : {};
+  return {
+    money: (typeof cfg.startingMoney === 'number') ? cfg.startingMoney : 200,
+    tokens: (typeof cfg.startingTokens === 'number') ? cfg.startingTokens : 0
+  };
+}
+
+// 背包狀態：items 為 { id, name, use, kind: 'tool' | 'evidence', source, qty }
+let backpackState = (function () {
+  const d = getWalletDefaults();
+  return { version: 1, money: d.money, tokens: d.tokens, items: [], questionnaireDone: false };
+})();
+
+function loadBackpackState() {
+  try {
+    const raw = localStorage.getItem(BACKPACK_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.version === 1) {
+      if (typeof parsed.money === 'number' && parsed.money >= 0) backpackState.money = parsed.money;
+      if (typeof parsed.tokens === 'number' && parsed.tokens >= 0) backpackState.tokens = parsed.tokens;
+      if (Array.isArray(parsed.items)) backpackState.items = parsed.items;
+      if (typeof parsed.questionnaireDone === 'boolean') backpackState.questionnaireDone = parsed.questionnaireDone;
+    }
+  } catch (err) {
+    console.warn('[Backpack] 讀取背包存檔失敗，使用預設值:', err);
+  }
+  updateWalletHud();
+}
+
+function saveBackpackState() {
+  try {
+    backpackState.version = 1;
+    localStorage.setItem(BACKPACK_STORAGE_KEY, JSON.stringify(backpackState));
+  } catch (err) {
+    // 忽略配額或無痕環境異常
+  }
+  updateWalletHud();
+}
+
+// 更新頂部背包按鍵上的錢包數字（若按鍵尚未建立則略過）
+function updateWalletHud() {
+  const el = document.getElementById('walletHudText');
+  if (el) el.textContent = `$${backpackState.money}・🪙 ${backpackState.tokens}`;
+}
+
+// 把一樣東西放進背包（已有的就數量 +1；證物與借用儀器也走這裡，不再只是顯示文字）
+function addItemToBackpack(entry) {
+  if (!entry || !entry.id || !entry.name) return false;
+  const found = backpackState.items.find(x => x.id === entry.id);
+  if (found) {
+    found.qty = (found.qty || 1) + 1;
+  } else {
+    backpackState.items.push({
+      id: entry.id,
+      name: entry.name,
+      use: entry.use || '',
+      kind: entry.kind || 'tool',
+      source: entry.source || '',
+      qty: 1
+    });
+  }
+  saveBackpackState();
+  return true;
+}
+
+// 扣錢（錢不夠回傳 false，呼叫端改顯示「錢不夠」而不是購買成功）
+function spendMoney(amount) {
+  if (typeof amount !== 'number' || amount < 0) return false;
+  if (backpackState.money < amount) return false;
+  backpackState.money -= amount;
+  saveBackpackState();
+  return true;
+}
+
+// 發代幣：只有破案或填問卷可以呼叫，店裡買東西絕對不要呼叫這個。
+function awardToken(amount, reason) {
+  if (typeof amount !== 'number' || amount <= 0) return false;
+  backpackState.tokens += amount;
+  saveBackpackState();
+  if (typeof showNavToast === 'function') {
+    showNavToast(`🪙 獲得代幣 ×${amount}！（${reason || '獎勵'}）目前共 ${backpackState.tokens} 個代幣`);
+  }
+  return true;
+}
+
+// 破案掛鉤（供 game.js / 案件系統呼叫）：破案就發代幣，全服同步結案由 server 處理。
+// 幾個代幣見 WALLET_CONFIG.tokensPerCaseSolved（待 Alan 確認數字）。
+function onCaseSolved(caseId, caseTitle) {
+  const cfg = (typeof WALLET_CONFIG !== 'undefined') ? WALLET_CONFIG : {};
+  const amount = (typeof cfg.tokensPerCaseSolved === 'number') ? cfg.tokensPerCaseSolved : 1;
+  awardToken(amount, `破案獎勵：${caseTitle || caseId || '案件'}`);
+}
+
+// ── §5 問卷獎勵掛鉤（Alan 之後把問卷做好再接上；不要自己發明問卷題目）──
+// 問卷填完呼叫這個函式發獎勵。獎勵金額還沒定（WALLET_CONFIG 兩欄是 null）時，
+// 會彈窗提醒「獎勵還沒定」，不會發錢、不會把 questionnaireDone 標成已領。
+function grantQuestionnaireReward() {
+  const cfg = (typeof WALLET_CONFIG !== 'undefined') ? WALLET_CONFIG : {};
+  if (backpackState.questionnaireDone) {
+    showProximityModal({
+      title: '📋 問卷已經填過了',
+      color: '#38bdf8',
+      badge: '問卷獎勵：每人一次',
+      message: '這份問卷每人只能填一次，你已經領過獎勵了。<br><br>💡 問卷獎勵是破案之外唯一拿代幣的方法。',
+      actionLabel: '知道了',
+      onAction: () => {}
+    });
+    return false;
+  }
+  if (typeof cfg.questionnaireMoneyReward !== 'number' || typeof cfg.questionnaireTokenReward !== 'number') {
+    showProximityModal({
+      title: '📋 問卷獎勵還沒定',
+      color: '#f59e0b',
+      badge: '問卷獎勵：待 Alan 決定',
+      message: '問卷填完要發多少錢／幾個代幣，Alan 還沒定。<br><br>等他填好 WALLET_CONFIG 的 questionnaireMoneyReward 和 questionnaireTokenReward，這裡才會發放。',
+      actionLabel: '知道了',
+      onAction: () => {}
+    });
+    return false;
+  }
+  backpackState.money += cfg.questionnaireMoneyReward;
+  backpackState.tokens += cfg.questionnaireTokenReward;
+  backpackState.questionnaireDone = true;
+  saveBackpackState();
+  showProximityModal({
+    title: '🎉 問卷完成！獎勵已發放',
+    color: '#10b981',
+    badge: '問卷獎勵',
+    message: `謝謝你填完問卷！<br><br>💰 獎勵：$${cfg.questionnaireMoneyReward} ＋ 🪙 代幣 ×${cfg.questionnaireTokenReward}<br>
+      目前錢包：$${backpackState.money}・🪙 ${backpackState.tokens} 代幣`,
+    actionLabel: '收下獎勵',
+    onAction: () => {}
+  });
+  return true;
+}
+
+// 打開背包面板：錢包＋已有的道具／證物＋5 樣日常道具價目表（到店購買，不可遠端買）
+function openBackpackPanel() {
+  const items = (typeof DETECTIVE_ITEMS !== 'undefined') ? DETECTIVE_ITEMS : [];
+  const owned = backpackState.items || [];
+
+  const ownedHtml = owned.length === 0
+    ? '<div style="color:#94a3b8;">背包還是空的。去場館借儀器、撿彩蛋、或到店買道具，就會出現在這裡。</div>'
+    : owned.map(it => {
+        const use = it.use ? `（${it.use}）` : '';
+        const src = it.source ? `・${it.source}` : '';
+        const kind = it.kind === 'evidence' ? '📦 證物' : '🔧 道具';
+        return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>${kind} ${it.name}${use}${src}</span><b>×${it.qty || 1}</b></div>`;
+      }).join('');
+
+  const shopHtml = items.map(it => {
+    const ownedCount = (owned.find(x => x.id === 'shop:' + it.id) || {}).qty || 0;
+    if (it.price === null) {
+      // TODO(Alan)：相機價錢未定，這裡只顯示「待定」，不給購買按鍵
+      return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>📷 ${it.name}（${it.use}）</span><b style="color:#f59e0b;">價錢待定</b></div>`;
+    }
+    const navBtn = (it.storeLat !== null && it.storeLon !== null)
+      ? ` <button onclick="document.getElementById('proximityInteractionModal').style.display='none'; map.flyTo([${it.storeLat}, ${it.storeLon}], 17, {duration: 1.2});" style="background:rgba(30,41,59,0.9); border:1px solid rgba(255,255,255,0.25); color:#cbd5e1; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer;">📍 ${it.store}</button>`
+      : '';
+    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>🔧 ${it.name}（${it.use}）${ownedCount ? `・已擁有 ×${ownedCount}` : ''}</span><span><b style="color:#a7f3d0;">$${it.price}</b>${navBtn}</span></div>`;
+  }).join('');
+
+  showProximityModal({
+    title: '🎒 都會調查員背包',
+    color: '#f59e0b',
+    badge: '背包・錢包（localStorage 保存）',
+    message: `<div style="margin-bottom:8px;">💰 錢：<b style="color:#a7f3d0; font-size:14px;">$${backpackState.money}</b>　🪙 代幣：<b style="color:#fde047; font-size:14px;">${backpackState.tokens}</b> <span style="color:#94a3b8; font-size:10px;">（代幣只有破案或填問卷才拿得到，店裡不能花）</span></div>
+      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin-bottom:4px;">📦 背包裡的東西</div>
+      ${ownedHtml}
+      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin:10px 0 4px;">🛍️ 日常調查道具價目表（親自到店買才有 85 折）</div>
+      ${shopHtml}
+      <div style="color:#94a3b8; font-size:10px; margin-top:8px;">💡 價錢照店裡現成的台灣價；到店購買按上面門市按鍵導航，結帳時才會扣錢。</div>`,
+    actionLabel: '關閉背包',
+    onAction: () => {}
+  });
+}
+
+// 供 game.js / 問卷系統呼叫的掛鉤
+if (typeof window !== 'undefined') {
+  window.DetectiveWallet = {
+    awardToken,
+    onCaseSolved,
+    grantQuestionnaireReward,
+    openBackpackPanel,
+    addItemToBackpack,
+    getState: () => backpackState
+  };
 }
 
 // ──────────────────────────────────────────
@@ -1965,10 +2175,17 @@ function showNavToast(msg) {
     document.body.appendChild(toast);
   }
   toast.innerText = msg;
+  toast.style.display = 'block';
   toast.style.opacity = '1';
   clearTimeout(toast._timer);
+  clearTimeout(toast._hideTimer);
   toast._timer = setTimeout(() => {
     toast.style.opacity = '0';
+    // #13：淡出後徹底隱藏並清掉舊訊息，避免殘字留在 DOM 被下一次呼叫連同舊訊息重新顯示
+    toast._hideTimer = setTimeout(() => {
+      toast.style.display = 'none';
+      toast.innerText = '';
+    }, 350); // 等 0.3s 淡出動畫跑完再隱藏
   }, 2800);
 }
 
@@ -2621,13 +2838,12 @@ function computeBrowserLiveMrtTrains(rawTrtc, rawTymc, twTime) {
           const lat = s1.lat + (s2.lat - s1.lat) * u;
           const lon = s1.lon + (s2.lon - s1.lon) * u;
 
-          // 依據兩站真實距離與行駛時間計算穩定區間巡航時速 (杜絕 23 km/h 僵死與 10 秒正弦亂跳 ISSUE-28)
+          // 依據兩站真實距離與行駛時間計算穩定區間巡航時速 (杜絕 23 km/h 僵死與 10 秒正弦亂跳 ISSUE-28；#12 移除 ±3 km/h segJitter 抖動)
           const segDistKm = Math.max(0.55, calcDistanceKm(s1.lat, s1.lon, s2.lat, s2.lon));
           const baseCruise = isLightRail
             ? Math.min(48, Math.max(32, Math.round((segDistKm / (travelSec / 3600)) * 0.85)))
             : Math.min(68, Math.max(42, Math.round((segDistKm / (travelSec / 3600)) * 0.92)));
-          const segJitter = ((segIdx * 7 + lineSeqCounter * 3) % 7) - 3;
-          const speed = isAtStation ? 0 : Math.max(34, baseCruise + segJitter);
+          const speed = isAtStation ? 0 : Math.max(34, baseCruise);
 
           const sched = getMrtScheduleConfig(lc, s1Name, (dir === 0 ? 1 : -1), segIdx, destName, ordered.length, curMinutes);
           const isSimLine = (lc === 'Y' || lc === 'V' || lc === 'K') || (lc === 'A' ? !hasTymcFeed : !hasTrtcFeed);
@@ -2741,13 +2957,20 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
   });
 
   byTrainNo.forEach((records, trainNo) => {
-    records.sort((a, b) => {
-      const ta = parseTimeStrToSecBrowser(a.entry.ScheduledArrivalTime || a.entry.ScheduledDepartureTime) || 0;
-      const tb = parseTimeStrToSecBrowser(b.entry.ScheduledArrivalTime || b.entry.ScheduledDepartureTime) || 0;
-      return ta - tb;
+    // #7：排除時刻解析失敗的紀錄（避免 || 0 把無效紀錄排到 records[0]，污染誤點與分支 3 第一站）
+    const validRecords = records.filter(r => {
+      const t = parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime);
+      return t !== null;
+    });
+    if (validRecords.length === 0) return;
+
+    validRecords.sort((a, b) => {
+      const ta = parseTimeStrToSecBrowser(a.entry.ScheduledArrivalTime || a.entry.ScheduledDepartureTime);
+      const tb = parseTimeStrToSecBrowser(b.entry.ScheduledArrivalTime || b.entry.ScheduledDepartureTime);
+      return (ta !== null ? ta : Infinity) - (tb !== null ? tb : Infinity);
     });
 
-    const first = records[0].entry;
+    const first = validRecords[0].entry;
     const delayMin = Number(first.DelayTime) || 0;
     const delayLabel = delayMin > 0 ? `晚 ${delayMin} 分` : '準點';
     // ISSUE-28：誤點是逐站的，不得用 records[0] 一個值平移全車時刻。
@@ -2771,13 +2994,16 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
     let isAtStation = false;
     let speed = 0;
     let statusText = '';
-    let curStName = records[0].stObj.name;
+    let curStName = validRecords[0].stObj.name;
 
     // 1. 檢查是否正在某站月台停靠中
-    for (let i = 0; i < records.length; i++) {
-      const r = records[i];
-      const arrSec = (parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime) || contSec) + delaySecFor(r);
-      const depSec = (parseTimeStrToSecBrowser(r.entry.ScheduledDepartureTime || r.entry.ScheduledArrivalTime) || arrSec + 40) + delaySecFor(r);
+    for (let i = 0; i < validRecords.length; i++) {
+      const r = validRecords[i];
+      const rawArr = parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime);
+      if (rawArr === null) continue;
+      const rawDep = parseTimeStrToSecBrowser(r.entry.ScheduledDepartureTime || r.entry.ScheduledArrivalTime);
+      const arrSec = rawArr + delaySecFor(r);
+      const depSec = (rawDep !== null ? rawDep : rawArr + 40) + delaySecFor(r);
       if (contSec >= arrSec - 20 && contSec <= Math.max(depSec + 15, arrSec + 35)) {
         chosenLat = r.stObj.lat;
         chosenLon = r.stObj.lon;
@@ -2791,14 +3017,18 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
 
     // 2. 檢查是否在看板所列兩相鄰站之間行駛
     if (chosenLat === null) {
-      for (let i = 0; i < records.length - 1; i++) {
-        const rA = records[i];
-        const rB = records[i + 1];
-        const depA = (parseTimeStrToSecBrowser(rA.entry.ScheduledDepartureTime || rA.entry.ScheduledArrivalTime) || 0) + delaySecFor(rA);
-        const arrB = (parseTimeStrToSecBrowser(rB.entry.ScheduledArrivalTime || rB.entry.ScheduledDepartureTime) || 0) + delaySecFor(rB);
+      for (let i = 0; i < validRecords.length - 1; i++) {
+        const rA = validRecords[i];
+        const rB = validRecords[i + 1];
+        const rawDepA = parseTimeStrToSecBrowser(rA.entry.ScheduledDepartureTime || rA.entry.ScheduledArrivalTime);
+        const rawArrB = parseTimeStrToSecBrowser(rB.entry.ScheduledArrivalTime || rB.entry.ScheduledDepartureTime);
+        if (rawDepA === null || rawArrB === null) continue;
+        const depA = rawDepA + delaySecFor(rA);
+        const arrB = rawArrB + delaySecFor(rB);
         if (contSec > depA && contSec < arrB) {
           const span = Math.max(35, arrB - depA);
-          const u = Math.max(0.03, Math.min(0.97, (contSec - depA) / span));
+          // #9：取消 0.03–0.97 夾限，改由 0 開始平滑移動至 1，避免離站瞬間跳位
+          const u = Math.max(0, Math.min(1, (contSec - depA) / span));
           chosenLat = rA.stObj.lat + (rB.stObj.lat - rA.stObj.lat) * u;
           chosenLon = rA.stObj.lon + (rB.stObj.lon - rA.stObj.lon) * u;
           isAtStation = false;
@@ -2814,19 +3044,22 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
 
     // 3. 檢查是否正在駛向雙北第一站 (距離到站 <= 420 秒內才顯示，過濾尚在外縣市遠方之列車)
     if (chosenLat === null) {
-      const r0 = records[0];
-      const arr0 = (parseTimeStrToSecBrowser(r0.entry.ScheduledArrivalTime || r0.entry.ScheduledDepartureTime) || 0) + delaySecFor(r0);
-      const remSec = arr0 - contSec;
-      if (remSec > 0 && remSec <= 420) {
-        const prevSt = findBrowserTraPrecedingStation(r0.stObj.cleanName, dir, stMap);
-        if (prevSt) {
-          const u = Math.max(0.08, Math.min(0.95, 1 - remSec / 240));
-          chosenLat = prevSt.lat + (r0.stObj.lat - prevSt.lat) * u;
-          chosenLon = prevSt.lon + (r0.stObj.lon - prevSt.lon) * u;
-          isAtStation = false;
-          speed = shortType.includes('自強') ? 96 : 74;
-          curStName = r0.stObj.name;
-          statusText = `🚆 ${prevSt.name} ➔ ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
+      const r0 = validRecords[0];
+      const rawArr0 = parseTimeStrToSecBrowser(r0.entry.ScheduledArrivalTime || r0.entry.ScheduledDepartureTime);
+      if (rawArr0 !== null) {
+        const arr0 = rawArr0 + delaySecFor(r0);
+        const remSec = arr0 - contSec;
+        if (remSec > 0 && remSec <= 420) {
+          const prevSt = findBrowserTraPrecedingStation(r0.stObj.cleanName, dir, stMap);
+          if (prevSt) {
+            const u = Math.max(0, Math.min(1, 1 - remSec / 240));
+            chosenLat = prevSt.lat + (r0.stObj.lat - prevSt.lat) * u;
+            chosenLon = prevSt.lon + (r0.stObj.lon - prevSt.lon) * u;
+            isAtStation = false;
+            speed = shortType.includes('自強') ? 96 : 74;
+            curStName = r0.stObj.name;
+            statusText = `🚆 ${prevSt.name} ➔ ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
+          }
         }
       }
     }
@@ -2959,8 +3192,9 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
     if (timedStops.length < 2) return;
 
     const contSec = twTime.totalSec + (Date.now() % 1000) / 1000;
-    const firstSec = timedStops[0].arrSec - 120;
-    const lastSec = timedStops[timedStops.length - 1].depSec + 60;
+    // #8：靠站視窗不提早 15／90 秒，到站（arrSec）才顯示在月台上，避免進站前提前跳位
+    const firstSec = timedStops[0].arrSec;
+    const lastSec = timedStops[timedStops.length - 1].depSec;
     if (contSec < firstSec || contSec > lastSec) return;
 
     const dir = Number(info.Direction || 0);
@@ -2978,7 +3212,7 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
     let matched = false;
     for (let i = 0; i < timedStops.length; i++) {
       const st = timedStops[i];
-      if (contSec >= st.arrSec - (i === 0 ? 90 : 15) && contSec <= st.depSec) {
+      if (contSec >= st.arrSec && contSec <= st.depSec) {
         lat = st.lat;
         lon = st.lon;
         isAtStation = true;
@@ -3010,18 +3244,9 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
       }
     }
 
-    if (!matched) {
-      const st0 = timedStops[0];
-      lat = st0.lat;
-      lon = st0.lon;
-      isAtStation = true;
-      speed = 0;
-      curStName = st0.name;
-      statusText = `🚉 【${st0.name}】準備發車中 (往 ${destName})`;
-    }
+    if (!matched) return;
 
-    // ISSUE-28：位置記憶（高鐵同款；見 liveThsrPositionTracker）。高鐵時刻表快照雖穩定，
-    // 但靠站視窗提早 15／90 秒仍會造成小跳變，同樣以最高速 300 km/h＋1.0 km 誤差把關。
+    // ISSUE-28：位置記憶（高鐵同款；見 liveThsrPositionTracker），以最高速 300 km/h＋1.0 km 誤差把關。
     const thsrKey = `live_thsr_${trainNo}`;
     const prevThsrPos = liveThsrPositionTracker.get(thsrKey);
     const thsrNowMs = Date.now();
@@ -3117,7 +3342,7 @@ function startLiveTransitSync() {
   // 每 10 秒持續從網路抓取最新現實世界公車、捷運、臺鐵、高鐵位置
   liveTransitPollTimer = setInterval(syncLiveTransitData, 10000);
   // 每 500 毫秒進行公車航點線性平滑插值與台灣標準時間 (UTC+8) 軌道列車平滑推進 (ISSUE-28 & ISSUE-29)
-  liveTransitRealtimeTicker = setInterval(tickLiveTransitPositions, 500);
+  liveTransitRealtimeTicker = setInterval(tickLiveTransitPositions, 1000);
 }
 
 function stopLiveTransitSync() {
@@ -3155,6 +3380,82 @@ async function syncLiveTransitData() {
   }
 }
 
+// #10：通道 A（本地伺服器 /api/transit/live）列車平滑插值記憶，消除每 10 秒才更新一次的跳位
+const liveServerRailHistoryMap = new Map();
+
+function stabilizeServerRailTrains(trains, nowMs) {
+  if (!Array.isArray(trains)) return [];
+  const activeKeys = new Set();
+  const out = trains.map(t => {
+    if (!t || typeof t.lat !== 'number' || typeof t.lon !== 'number') return t;
+    const key = t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`;
+    activeKeys.add(key);
+    const prev = liveServerRailHistoryMap.get(key);
+    if (prev && !t.isAtStation) {
+      const fromLat = prev.displayLat;
+      const fromLon = prev.displayLon;
+      const maxJumpKm = (t.type === 'THSR' ? 300 : 130) / 3600 * 12 + 1.0;
+      const stepKm = calcDistanceKm(fromLat, fromLon, t.lat, t.lon);
+      const useInterp = stepKm <= maxJumpKm;
+      const startLat = useInterp ? fromLat : t.lat;
+      const startLon = useInterp ? fromLon : t.lon;
+      liveServerRailHistoryMap.set(key, {
+        displayLat: startLat,
+        displayLon: startLon,
+        fromLat: startLat,
+        fromLon: startLon,
+        toLat: t.lat,
+        toLon: t.lon,
+        lastFetchMs: nowMs
+      });
+      return {
+        ...t,
+        lat: startLat,
+        lon: startLon,
+        fromLat: startLat,
+        fromLon: startLon,
+        toLat: t.lat,
+        toLon: t.lon,
+        lastFetchMs: nowMs
+      };
+    }
+    liveServerRailHistoryMap.set(key, {
+      displayLat: t.lat,
+      displayLon: t.lon,
+      fromLat: t.lat,
+      fromLon: t.lon,
+      toLat: t.lat,
+      toLon: t.lon,
+      lastFetchMs: nowMs
+    });
+    return {
+      ...t,
+      fromLat: t.lat,
+      fromLon: t.lon,
+      toLat: t.lat,
+      toLon: t.lon,
+      lastFetchMs: nowMs
+    };
+  });
+  return out;
+}
+
+function interpolateServerRailList(list, nowMs) {
+  if (!Array.isArray(list)) return;
+  list.forEach(t => {
+    if (!t || t.isAtStation || typeof t.fromLat !== 'number' || typeof t.toLat !== 'number') return;
+    const u = Math.min(1.0, Math.max(0, (nowMs - (t.lastFetchMs || nowMs)) / 10000));
+    t.lat = t.fromLat + (t.toLat - t.fromLat) * u;
+    t.lon = t.fromLon + (t.toLon - t.fromLon) * u;
+    const key = t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`;
+    const hist = liveServerRailHistoryMap.get(key);
+    if (hist) {
+      hist.displayLat = t.lat;
+      hist.displayLon = t.lon;
+    }
+  });
+}
+
 async function syncLiveTransitDataInner() {
   if (!isTransitLiveSyncEnabled) return;
   const twTime = getTaiwanTimePartsBrowser();
@@ -3190,8 +3491,16 @@ async function syncLiveTransitDataInner() {
           };
         });
         liveMrtTrainsData = computeBrowserLiveMrtTrains(browserRawMrtTrtc, browserRawMrtTymc, twTime);
-        liveTraTrainsData = Array.isArray(data.traTrains) ? data.traTrains : [];
-        liveThsrTrainsData = Array.isArray(data.thsrTrains) ? data.thsrTrains : [];
+        liveTraTrainsData = stabilizeServerRailTrains(data.traTrains, nowMs);
+        liveThsrTrainsData = stabilizeServerRailTrains(data.thsrTrains, nowMs);
+        // 清理已離境的通道 A 列車插值記憶，避免 Map 無限累積
+        const activeServerRailKeys = new Set([
+          ...liveTraTrainsData.map(t => t && (t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`)),
+          ...liveThsrTrainsData.map(t => t && (t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`))
+        ]);
+        liveServerRailHistoryMap.forEach((_, k) => {
+          if (!activeServerRailKeys.has(k)) liveServerRailHistoryMap.delete(k);
+        });
         liveRailScheduleData = data.railSchedule || null;
         lastLiveSyncTimeStr = data.taiwanTime || twTime.timeStr;
         lastLiveSuccessTimeStr = lastLiveSyncTimeStr;
@@ -3321,7 +3630,7 @@ async function syncLiveTransitDataInner() {
   }
 }
 
-// 每 500ms 平滑推算：公車於 fromLat/fromLon 與 toLat/toLon 之間線性平滑插值、三鐵列車依台灣時間逐幀推進
+// 每 1 秒平滑推算：公車於 fromLat/fromLon 與 toLat/toLon 之間線性平滑插值、三鐵列車依台灣時間逐幀推進
 function tickLiveTransitPositions() {
   if (!isTransitLiveSyncEnabled || !map) return;
   const nowMs = Date.now();
@@ -3335,7 +3644,7 @@ function tickLiveTransitPositions() {
         // 全車永久停在 toLat。超過 30 秒沒新資料，改沿最後航向繼續死推，不停格。
         const ageMs = nowMs - (b.lastFetchMs || nowMs);
         if (ageMs > 30000) {
-          const stepM = ((b.speed || 24) / 3.6) * 0.5;
+          const stepM = ((b.speed || 24) / 3.6) * 1.0;
           const rad = (b.azimuth || 0) * Math.PI / 180;
           b.lat = b.lat + (stepM * Math.cos(rad)) / 111320;
           b.lon = b.lon + (stepM * Math.sin(rad)) / (111320 * Math.cos(b.lat * Math.PI / 180));
@@ -3370,9 +3679,15 @@ function tickLiveTransitPositions() {
   liveMrtTrainsData = computeBrowserLiveMrtTrains(browserRawMrtTrtc, browserRawMrtTymc, twTime);
   if (!isLastTransitFromLiveServer || !liveTraTrainsData || liveTraTrainsData.length === 0) {
     liveTraTrainsData = computeBrowserLiveTraTrains(browserRawTraLive, twTime);
+  } else {
+    // #10：通道 A（本地伺服器）下也於每 tick 平滑插值台鐵列車座標，不再 10 秒才跳一次
+    interpolateServerRailList(liveTraTrainsData, nowMs);
   }
   if (!isLastTransitFromLiveServer || !liveThsrTrainsData || liveThsrTrainsData.length === 0) {
     liveThsrTrainsData = computeBrowserLiveThsrTrains(browserRawThsrToday, twTime);
+  } else {
+    // #10：通道 A（本地伺服器）下也於每 tick 平滑插值高鐵列車座標，不再 10 秒才跳一次
+    interpolateServerRailList(liveThsrTrainsData, nowMs);
   }
   renderLiveRailTrains(liveMrtTrainsData, liveTraTrainsData, liveThsrTrainsData);
 }
@@ -4097,7 +4412,7 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
 
   allTrains.forEach(t => {
     activeIds.add(t.id);
-    // 列車速度 EMA 平滑 (ISSUE-28)：每 500ms tick 都是全新物件，_rawSpeed 守衛無效，
+    // 列車速度 EMA 平滑 (ISSUE-28)：每 1 秒 tick 都是全新物件，_rawSpeed 守衛無效，
     // 直接以 liveRailSpeedHistoryMap 為唯一狀態；平滑過程保持浮點數，只在顯示時取整，
     // 否則 Math.round 會產生黏住的固定點（例如原始 82 會卡在 81，見 ISSUE-28）
     const rawSpeed = t.isAtStation ? 0 : Math.round(t.speed || 0);
@@ -4109,7 +4424,7 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
       smoothedSpeed = prevSpeed < 2 ? 0 : prevSpeed * 0.5;  // 靠站時向 0 漸降，且能真正歸零
     } else {
       const ema = prevSpeed * 0.7 + rawSpeed * 0.3;
-      smoothedSpeed = Math.max(prevSpeed - 5, Math.min(prevSpeed + 5, ema));  // 每 500ms 變化不超過 ±5 km/h
+      smoothedSpeed = Math.max(prevSpeed - 5, Math.min(prevSpeed + 5, ema));  // 每 1 秒變化不超過 ±5 km/h
       if (Math.abs(smoothedSpeed - rawSpeed) < 1) smoothedSpeed = rawSpeed;  // 收斂後歸位，不留 1 km/h 誤差
     }
     t.speed = smoothedSpeed;
@@ -4547,11 +4862,12 @@ function addTraLayer() {
     let pinLat = st.lat;
     let pinLon = st.lon;
     let traAnchor = [35, 12];
-    if (st.name.includes('台北') || st.name.includes('臺北')) {
-      // 偏移至站體東北側市民大道東側，不遮擋「北捷台北車站」大字 (ISSUE-14)
+    const isTaipeiTra = st.name.includes('台北') || st.name.includes('臺北');
+    if (isTaipeiTra) {
+      // 偏移至站體東北側市民大道東側，不遮擋「北捷台北車站」大字 (ISSUE-14 & #4)
       pinLat = 25.0492;
       pinLon = 121.5195;
-      traAnchor = [-10, 26];
+      traAnchor = [-10, 28];
     }
     const icon = L.divIcon({
       html: `<div class="transit-badge-pin pin-tra">🚆 ${st.name}</div>`,
@@ -4559,7 +4875,8 @@ function addTraLayer() {
       iconAnchor: traAnchor
     });
 
-    const marker = L.marker([pinLat, pinLon], { icon }).addTo(traLayerGroup);
+    // #4：提升台鐵圖釘層級（台北站 2500、其餘站 1600），高於捷運站名 pill（北車 2400 / 樞紐 1500），避免圖釘被站名 pill 蓋住
+    const marker = L.marker([pinLat, pinLon], { icon, zIndexOffset: isTaipeiTra ? 2500 : 1600 }).addTo(traLayerGroup);
 
     const popupHtml = `
       <div style="font-family:sans-serif; min-width:230px; color:#f8fafc;">
@@ -5834,7 +6151,13 @@ function addSectorsLayer() {
     });
 
     circle.on('click', () => {
-      map.flyTo([s.lat, s.lon], 15, { duration: 1.2 });
+      // #14：與頂部特區跳轉按鈕統一載入路徑（setView + showSectorLoading），避免 flyTo 1.2 秒動畫造成圖磚接縫
+      const sectorName = s.name.split('・')[0];
+      document.querySelectorAll('.jump-chip').forEach(b => {
+        b.classList.toggle('active', b.innerText === sectorName);
+      });
+      map.setView([s.lat, s.lon], 15.0, { animate: false });
+      showSectorLoading(sectorName);
     });
   });
 }
@@ -6238,6 +6561,21 @@ function attemptStorePurchase(lat, lon, storeName, itemName, price) {
     });
   } else {
     const discounted = Math.round(price * 0.85);
+    // 審查後改法（2026-11-26）：真的扣錢、真的放進背包；錢不夠就不給買成功。
+    if (backpackState.money < discounted) {
+      showProximityModal({
+        title: '❌ 錢不夠！買不起這個',
+        color: '#ef4444',
+        badge: '錢包：親自到店才扣錢',
+        message: `【${itemName}】實體到店 85 折要 <b style="color:#f87171; font-size:14px;">$${discounted}</b>，你現在只有 <b style="color:#fbbf24; font-size:14px;">$${backpackState.money}</b>。<br><br>
+          💡 破案可以拿代幣，填問卷也可以拿錢和代幣（問卷獎勵金額等 Alan 決定）。`,
+        actionLabel: '知道了',
+        onAction: () => {}
+      });
+      return;
+    }
+    spendMoney(discounted);
+    addItemToBackpack({ id: 'shop:' + itemName, name: itemName, kind: 'tool', source: storeName });
     showProximityModal({
       title: '🛍️ 實體到店購買成功！(85折優惠)',
       color: '#10b981',
@@ -6245,7 +6583,7 @@ function attemptStorePurchase(lat, lon, storeName, itemName, price) {
       message: `您已親自抵達【${storeName}】（距門市僅 ${distMeters}m）！<br><br>
         💳 <b>結帳明細</b>：【${itemName}】原價 $${price} ➔ 實體到店 85 折實付 <b style="color:#a7f3d0; font-size:14px;">$${discounted}</b><br>
         🌱 <b>環保回饋</b>：自備環保袋現省塑膠袋，累計綠色減塑積分！<br><br>
-        物資已放入都會調查員背包！`,
+        物資已放入都會調查員背包！目前錢包：<b style="color:#a7f3d0;">$${backpackState.money}</b>`,
       actionLabel: '確定',
       onAction: () => {}
     });
@@ -6297,6 +6635,54 @@ function addLearningVenuesLayer() {
   });
 }
 
+// ── 審查後改法（2026-11-26）§1：真實照片點圖層 ──
+// 5 個文化地標，點一下看團隊實地拍的真實照片。照片還沒拍：photo 為空字串時，
+// 彈窗顯示「照片拍攝中」而不是破圖。資料在 shared-data.js 的 PHOTO_SPOTS，拍一張填一個路徑。
+function addPhotoSpotsLayer() {
+  if (!map || !photoSpotsLayerGroup) return;
+  photoSpotsLayerGroup.clearLayers();
+
+  const spots = (typeof PHOTO_SPOTS !== 'undefined' && Array.isArray(PHOTO_SPOTS)) ? PHOTO_SPOTS : [];
+  spots.forEach(spot => {
+    const iconHtml = `
+      <div class="photo-spot-pin" title="📷 ${spot.name}・點一下看真實照片" style="background:#0f172a; border:2px solid #dc2626; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 12px rgba(220,38,38,0.7), 0 0 4px rgba(251,191,36,0.9); cursor:pointer;">
+        <span style="font-size:18px;">📷</span>
+      </div>
+    `;
+    const customIcon = L.divIcon({
+      html: iconHtml,
+      className: 'photo-spot-div-icon',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+      popupAnchor: [0, -18]
+    });
+
+    const marker = L.marker([spot.lat, spot.lon], { icon: customIcon });
+
+    const photoArea = (spot.photo && String(spot.photo).trim() !== '')
+      ? `<img src="${spot.photo}" alt="${spot.name}真實照片" style="width:100%; border-radius:6px; border:1px solid rgba(251,191,36,0.4); display:block;" onerror="this.outerHTML='<div style=&quot;background:rgba(15,23,42,0.9); border:1px dashed rgba(251,191,36,0.5); border-radius:6px; padding:14px 8px; text-align:center; font-size:11px; color:#fbbf24;&quot;>📷 照片檔案讀取失敗，請確認照片路徑是否正確</div>'">`
+      : `<div style="background:rgba(15,23,42,0.9); border:1px dashed rgba(251,191,36,0.5); border-radius:6px; padding:14px 8px; text-align:center; font-size:11px; line-height:1.6; color:#fbbf24;">📷 照片拍攝中<br><span style="color:#94a3b8; font-size:10px;">團隊實地拍攝後就會在這裡顯示真實照片</span></div>`;
+
+    const popupHtml = `
+      <div style="font-family:sans-serif; min-width:280px; color:#f8fafc; padding:2px;">
+        <div class="pattern-indigo" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:4px 8px; border-radius:4px;">
+          <span style="font-size:10px; color:#fff; font-weight:800;">📷 真實照片點</span>
+          <span style="font-size:9.5px; color:#c7d2fe;">${spot.sector}</span>
+        </div>
+        <div style="font-size:13px; font-weight:900; color:#fbbf24; margin-bottom:4px;">${spot.name}</div>
+        <div style="font-size:10.5px; color:#cbd5e1; margin-bottom:8px;">${spot.desc}</div>
+        ${photoArea}
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <button class="btn-sky-lantern" onclick="setAsInvestigationTarget(${spot.lat}, ${spot.lon}, '${spot.name}')" style="font-size:10px; font-weight:700; padding:4px 12px; cursor:pointer;">🎯 設為巡航目標</button>
+        </div>
+      </div>
+    `;
+
+    marker.bindPopup(popupHtml, { maxWidth: 320 });
+    marker.addTo(photoSpotsLayerGroup);
+  });
+}
+
 function attemptBorrowVenueTool(venueId) {
   const venue = SHUANGBEI_LEARNING_VENUES.find(v => v.id === venueId);
   if (!venue) return;
@@ -6325,7 +6711,11 @@ function attemptBorrowVenueTool(venueId) {
         📦 <b>獲得借用儀器</b>：<b style="color:#34d399; font-size:13px;">[${venue.toolName}]</b><br><br>
         已正式加入都會調查員背包器材欄位，可用於案件現場微量分析！`,
       actionLabel: '🎒 收納入背包',
-      onAction: () => {}
+      onAction: () => {
+        // 審查後改法（2026-11-26）：真的放進背包，不再只是顯示文字
+        addItemToBackpack({ id: 'venue:' + venue.id, name: venue.toolName, kind: 'evidence', source: venue.name });
+        showNavToast(`🎒 已收納【${venue.toolName}】進背包！`);
+      }
     });
   }
 }
@@ -6369,7 +6759,11 @@ function attemptCaseEasterEgg(caseId) {
         📦 <b>免費拾獲</b>：<b style="color:#38bdf8;">【${c.title}・生活圈輔助破案彩蛋物證】</b><br><br>
         已免費收納入背包，並解鎖「都會巷弄敏銳觀察」探索成就！`,
       actionLabel: '收納彩蛋物證',
-      onAction: () => {}
+      onAction: () => {
+        // 審查後改法（2026-11-26）：真的放進背包，不再只是顯示文字
+        addItemToBackpack({ id: 'evidence:' + c.id, name: `${c.title}・生活圈輔助破案彩蛋物證`, kind: 'evidence', source: c.location });
+        showNavToast(`🎒 已收納【${c.title}・生活圈輔助破案彩蛋物證】進背包！`);
+      }
     });
   }
 }
@@ -6642,8 +7036,12 @@ function switchBaseLayer(layerKey) {
     dark: '賽博暗黑夜間圖 (黑曜石霓虹街道複合)',
     satellite: '實體高空衛星 ✕ 1:1 真實街道複合圖層'
   };
+  const layerDisplayName = names[layerKey] || layerKey;
   const hudSource = document.getElementById('hudSource');
-  if (hudSource) hudSource.innerText = names[layerKey] || layerKey;
+  if (hudSource) hudSource.innerText = layerDisplayName;
+
+  // #2：切換底圖時呼叫 showSectorLoading 顯示載入提示並監控新底圖圖層
+  showSectorLoading(layerDisplayName);
 }
 
 // 雙北全景居中
@@ -6657,6 +7055,22 @@ function resetShuangbeiBounds() {
 // ──────────────────────────────────────────
 let sectorLoadingPollTimer = null;
 let sectorLoadingMaxTimer = null;
+let sectorLoadingCleanupLoadListeners = null;
+
+function getActiveBaseTileLayers() {
+  const layers = [];
+  if (!activeBaseLayer) return layers;
+  if (typeof activeBaseLayer.eachLayer === 'function') {
+    activeBaseLayer.eachLayer(child => {
+      if (child && typeof child.getContainer === 'function') {
+        layers.push(child);
+      }
+    });
+  } else if (typeof activeBaseLayer.getContainer === 'function') {
+    layers.push(activeBaseLayer);
+  }
+  return layers;
+}
 
 function showSectorLoading(name) {
   const el = document.getElementById('sectorLoadingIndicator');
@@ -6671,6 +7085,10 @@ function showSectorLoading(name) {
     clearTimeout(sectorLoadingMaxTimer);
     sectorLoadingMaxTimer = null;
   }
+  if (typeof sectorLoadingCleanupLoadListeners === 'function') {
+    sectorLoadingCleanupLoadListeners();
+    sectorLoadingCleanupLoadListeners = null;
+  }
 
   txt.innerText = `🧭 正在載入【${name}】高解析街廓圖磚...`;
   el.style.display = 'flex';
@@ -6678,6 +7096,8 @@ function showSectorLoading(name) {
   let hidden = false;
   let lastLoadedCount = -1;
   let lastProgressMs = Date.now();
+  // #2：鎖定本次對應之現役底圖圖層（含 L.layerGroup 內所有子 tileLayer），確保膠囊只讀正確圖層
+  const targetTileLayers = getActiveBaseTileLayers();
 
   const hide = () => {
     if (hidden) return;
@@ -6690,19 +7110,34 @@ function showSectorLoading(name) {
       clearTimeout(sectorLoadingMaxTimer);
       sectorLoadingMaxTimer = null;
     }
+    if (typeof sectorLoadingCleanupLoadListeners === 'function') {
+      sectorLoadingCleanupLoadListeners();
+      sectorLoadingCleanupLoadListeners = null;
+    }
     el.style.display = 'none';
   };
 
   // 真實檢測畫面可視範圍內所有 .leaflet-tile 圖磚是否 100% 載入完成 (ISSUE-16: 廢除固定 setTimeout(hide,1200)，圖磚真正載完才隱藏)
   const checkViewportTilesLoaded = () => {
     if (hidden) return;
-    // 至少等待 180ms 讓 map.setView 建立新視窗的 <img> 圖磚節點
+    // 至少等待 180ms 讓 map.setView / switchBaseLayer 建立新視窗的 <img> 圖磚節點
     if (Date.now() - startMs < 180) return;
 
     const mapEl = document.getElementById('map');
     if (!mapEl) return;
     const mapRect = mapEl.getBoundingClientRect();
-    const allTiles = Array.from(mapEl.querySelectorAll('.leaflet-tile-pane img.leaflet-tile'));
+
+    // #2：優先只讀取現役底圖（targetTileLayers）的容器圖磚，避免誤讀舊圖層或無關圖層
+    const tileSet = new Set();
+    targetTileLayers.forEach(layer => {
+      const layerContainer = (typeof layer.getContainer === 'function') ? layer.getContainer() : null;
+      if (layerContainer) {
+        layerContainer.querySelectorAll('img.leaflet-tile').forEach(img => tileSet.add(img));
+      }
+    });
+    const allTiles = tileSet.size > 0
+      ? Array.from(tileSet)
+      : Array.from(mapEl.querySelectorAll('.leaflet-tile-pane img.leaflet-tile'));
 
     // 過濾出目前在可視視窗範圍內的活動圖磚
     const visibleTiles = allTiles.filter(img => {
@@ -6738,10 +7173,20 @@ function showSectorLoading(name) {
     }
   };
 
-  sectorLoadingPollTimer = setInterval(checkViewportTilesLoaded, 80);
-  if (activeBaseLayer && typeof activeBaseLayer.once === 'function') {
-    activeBaseLayer.once('load', () => setTimeout(checkViewportTilesLoaded, 50));
-  }
+  sectorLoadingPollTimer = setInterval(checkViewportTilesLoaded, 500);
+  const onLayerLoad = () => setTimeout(checkViewportTilesLoaded, 50);
+  targetTileLayers.forEach(layer => {
+    if (layer && typeof layer.on === 'function') {
+      layer.on('load', onLayerLoad);
+    }
+  });
+  sectorLoadingCleanupLoadListeners = () => {
+    targetTileLayers.forEach(layer => {
+      if (layer && typeof layer.off === 'function') {
+        layer.off('load', onLayerLoad);
+      }
+    });
+  };
   // 極端斷網安全上限 20 秒
   sectorLoadingMaxTimer = setTimeout(hide, 20000);
 }
@@ -7446,6 +7891,8 @@ function attemptInteractHistoricLandmark(landmarkId) {
       actionLabel: '🎒 收納入調查員背包',
       onAction: () => {
         playTransitSound('fog_unlock');
+        // 審查後改法（2026-11-26）：真的放進背包，不再只是顯示文字
+        addItemToBackpack({ id: 'landmark:' + item.id, name: `${item.name}・探索證物`, kind: 'evidence', source: item.name });
         showNavToast(`🎒 已獲得【${item.name}】特有證物與探索紀錄！`);
       }
     });
@@ -9789,12 +10236,12 @@ function init3DBuildingsLayer() {
       this._canvas = L.DomUtil.create('canvas', 'building-3d-canvas-layer');
       this._ctx = this._canvas.getContext('2d', { alpha: true });
       m.getPanes().overlayPane.appendChild(this._canvas);
-      m.on('move moveend zoomend resize', this._render, this);
+      m.on('moveend zoomend resize', this._render, this);
       this._render();
     },
     onRemove: function(m) {
       m.getPanes().overlayPane.removeChild(this._canvas);
-      m.off('move moveend zoomend resize', this._render, this);
+      m.off('moveend zoomend resize', this._render, this);
     },
     _render: function() {
       if (!is3DBuildingsActive) {
@@ -10312,8 +10759,8 @@ function renderStreetMicroDetails() {
     return;
   }
 
-  // 若已渲染且層級相同，保留不重繪
-  if (streetMicroDetailsGroup._lastRenderedZoom === curZoom) return;
+  // 若已渲染且層級相同，保留不重繪；但若圖層被外部清掉（getLayers 為空），仍需重畫（#15）
+  if (streetMicroDetailsGroup._lastRenderedZoom === curZoom && streetMicroDetailsGroup.getLayers().length > 0) return;
   streetMicroDetailsGroup.clearLayers();
   streetMicroDetailsGroup._lastRenderedZoom = curZoom;
 
