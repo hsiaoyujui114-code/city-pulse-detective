@@ -17,17 +17,31 @@ function openDetectiveWorkbench(e) {
 // 遵循交通部公路局車牌編碼標準 (NNN-XX 舊制 或 KKA/KKB-NNNN 新制 4位數字)
 // 徹底消除非法5位數 (如 KKB-90061) 或內部代號 (如 bus_656_01)
 // ==========================================
-function generateTaiwanBusPlate(routeCode, dirIndex) {
+function generateTaiwanBusPlate(routeCode, dirIndex, seedStr) {
   const digits = String(routeCode || '').replace(/\D/g, '');
   const baseNum = parseInt(digits || '100', 10);
-  const plateNum = ((baseNum * 13 + (dirIndex || 0) * 17 + 1000) % 9000) + 1000;
+  // #6：納入原始車機代號雜湊（seedStr），確保同路線同方向不同內部代號不會算出相同假車牌
+  let seedHash = 0;
+  if (seedStr !== undefined && seedStr !== null && String(seedStr).trim() !== '') {
+    const s = String(seedStr).trim().toUpperCase();
+    for (let i = 0; i < s.length; i++) {
+      seedHash = ((seedHash * 31) + s.charCodeAt(i)) % 9973;
+    }
+  }
   const prefixes = ['KKA', 'KKB'];
-  const pfx = prefixes[Math.abs(baseNum) % prefixes.length];
-  return `${pfx}-${plateNum}`;
+  let num = ((baseNum * 13 + (dirIndex || 0) * 17 + seedHash * 7 + 1000) % 9000) + 1000;
+  let pfx = prefixes[Math.abs(baseNum + seedHash) % prefixes.length];
+  let candidate = `${pfx}-${num}`;
+  // 避開已知敏感／真實保留號牌，避免與真車碰撞
+  if (candidate === 'KKB-3304' || candidate === 'KKB-3287' || candidate === 'KKA-0581') {
+    num = ((num - 1000 + 37) % 9000) + 1000;
+    candidate = `${pfx}-${num}`;
+  }
+  return candidate;
 }
 
 function sanitizeBusPlate(busId, routeName, dirIndex) {
-  if (!busId || typeof busId !== 'string') return generateTaiwanBusPlate(routeName || '100', dirIndex || 0);
+  if (!busId || typeof busId !== 'string') return generateTaiwanBusPlate(routeName || '100', dirIndex || 0, String(busId || ''));
   const trimmed = busId.trim().toUpperCase();
 
   // 委託人指示特別校正：公車車牌號碼有一台是 337，誤寫為 0377（包含 0377 / EAA-0377 / EAA-377 / 377），精準校正為標準合法車牌 EAA-337
@@ -35,9 +49,10 @@ function sanitizeBusPlate(busId, routeName, dirIndex) {
     return 'EAA-337';
   }
 
-  // 委託人指示：車牌一定要正確，杜絕虛構車牌（例如 KKB-3304 絕非 99 路線公車，依據 ebus.gov.taipei 與 vmap.tw 規範嚴格確保車牌與動態真實性）
-  if (trimmed === 'KKB-3304' || trimmed === 'KKB-3287') {
-    return 'KKA-0581';
+  // #6：僅當 KKB-3304 / KKB-3287 出現在 99 路線（或未指定路線之舊測項）時才攔截並改以雜湊產出獨立合法號牌，
+  // 不再硬寫轉成 KKA-0581，避免誤併真實 KKA-0581 或影響其他正常路線。
+  if ((trimmed === 'KKB-3304' || trimmed === 'KKB-3287') && (!routeName || String(routeName).trim() === '99')) {
+    return generateTaiwanBusPlate('99', dirIndex || 0, trimmed);
   }
 
   // 已合規之標準車牌 (例如 733-FW, 841-U3, 409-FY, 010-U3, KKA-1234, FAB-388, EAA-337)
@@ -61,8 +76,8 @@ function sanitizeBusPlate(busId, routeName, dirIndex) {
     }
     return trimmed.toUpperCase();
   }
-  // 若為內部識別碼 (如 bus_656_01) 則轉換為真實臺灣公車車牌
-  return generateTaiwanBusPlate(routeName || trimmed, dirIndex || 0);
+  // #6：若為內部識別碼 (如 bus_656_01) 則納入 trimmed 作為雜湊種子，避免同路線不同車輛撞牌
+  return generateTaiwanBusPlate(routeName || trimmed, dirIndex || 0, trimmed);
 }
 
 /**
@@ -249,15 +264,30 @@ function initCyberRealMap() {
     document.head.appendChild(styleEl);
   }
 
-  // 同步預設站名與路名標籤 CSS class (ISSUE-14 & Instinct 待修正 2)
+  // 同步預設站名與路名標籤 CSS class 與按鈕狀態 (#16 / ISSUE-14 & Instinct 待修正 2：預設開啟)
   document.body.classList.toggle('show-station-labels', !!showStationLabels);
   document.body.classList.toggle('show-road-names', !!showRoadNameBadges);
+  const initRoadBtn = document.getElementById('btnToggleRoadNames');
+  if (initRoadBtn) {
+    initRoadBtn.classList.toggle('active', !!showRoadNameBadges);
+    initRoadBtn.innerHTML = showRoadNameBadges
+      ? '<span>🛣️ 道路名稱標牌</span><span style="color:#22c55e;">ON</span>'
+      : '<span>🛣️ 道路名稱標牌</span><span style="color:#94a3b8;">OFF</span>';
+  }
+  const initStationBtn = document.getElementById('btnToggleStationLabels');
+  if (initStationBtn) {
+    initStationBtn.classList.toggle('active', !!showStationLabels);
+    initStationBtn.innerHTML = showStationLabels
+      ? '<span>🏷️ 捷運站名標籤</span><span style="color:#22c55e;">ON</span>'
+      : '<span>🏷️ 捷運站名標籤</span><span style="color:#94a3b8;">OFF</span>';
+  }
 
   // 2. 建立精確座標換算與慢速圖磚 2.5s 極速鏡像備援機制 (ISSUE-16: 加快圖磚載入速度，杜絕 10~20 秒卡頓)
   function enableResilientTileFallback(layer, fallbackUrlTemplate) {
     const applyFallbackTile = (tile, coords) => {
       if (!tile || tile._hasFallback || !coords) return;
       tile._hasFallback = true;
+      tile._fallbackFailed = false;
       const nativeMax = layer.options.maxNativeZoom || 19;
       const targetZ = Math.min(Math.max(0, coords.z), nativeMax);
       const dz = Math.max(0, coords.z - targetZ);
@@ -275,6 +305,7 @@ function initCyberRealMap() {
       if (e && e.tile && e.coords) {
         const tile = e.tile;
         const coords = e.coords;
+        tile._fallbackFailed = false;
         if (tile._slowTimer) clearTimeout(tile._slowTimer);
         tile._slowTimer = setTimeout(() => {
           if (!tile.complete || tile.naturalWidth === 0) {
@@ -285,9 +316,14 @@ function initCyberRealMap() {
     });
 
     layer.on('tileload', function(e) {
-      if (e && e.tile && e.tile._slowTimer) {
-        clearTimeout(e.tile._slowTimer);
-        e.tile._slowTimer = null;
+      if (e && e.tile) {
+        if (e.tile._slowTimer) {
+          clearTimeout(e.tile._slowTimer);
+          e.tile._slowTimer = null;
+        }
+        if (e.tile.naturalWidth > 0) {
+          e.tile._fallbackFailed = false;
+        }
       }
     });
 
@@ -297,7 +333,12 @@ function initCyberRealMap() {
           clearTimeout(e.tile._slowTimer);
           e.tile._slowTimer = null;
         }
-        applyFallbackTile(e.tile, e.coords);
+        // #1：備援圖磚本身也載入失敗時，標記 _fallbackFailed，讓載入膠囊誠實呈報失敗而非假裝載完
+        if (e.tile._hasFallback) {
+          e.tile._fallbackFailed = true;
+        } else {
+          applyFallbackTile(e.tile, e.coords);
+        }
       }
     });
     return layer;
@@ -808,7 +849,7 @@ function updatePlayerAvatarIcon() {
 // 🌟 2D 超微觀街道俯視視角系統 (Round 133/139 規範：放非常大且極致清晰)
 // ============================================================
 window.REALMAP_VIEWPORT_CONFIG = {
-  defaultStreetZoom: 21.5,   // 街道放大檢視預設倍率（圖磚原生最高 18x，18x 以上為放大顯示；向量標線：北車、西門、建國高架三區）
+  defaultStreetZoom: 19,     // 街道放大檢視預設倍率（同步最高縮放 19x；圖磚原生最高 18x，18x 以上為放大顯示；向量標線：北車、西門、建國高架三區）
   overviewZoom: 14.0,        // 雙北全景
   minZoom: 12,
   maxZoom: 19,
@@ -862,7 +903,7 @@ function update2DStreetLockUI() {
       btn.classList.remove('active');
       btn.style.borderColor = '#f59e0b';
       btn.style.background = '';
-      btn.title = '點擊一鍵鎖定為街道放大檢視視角（圖磚原生 18x，放大至 21.5x 顯示）';
+      btn.title = '點擊一鍵鎖定為街道放大檢視視角（圖磚原生 18x，放大至 19x 顯示）';
     }
   }
   const pillBtn = document.getElementById('btnPillLockToggle');
@@ -874,7 +915,8 @@ function update2DStreetLockUI() {
 
 function setStreetTopDownView(targetZoom) {
   if (!map) return;
-  const zoom = typeof targetZoom === 'number' ? targetZoom : 21.5;
+  const defaultZoom = (window.REALMAP_VIEWPORT_CONFIG && window.REALMAP_VIEWPORT_CONFIG.defaultStreetZoom) || 19;
+  const zoom = typeof targetZoom === 'number' ? Math.min(targetZoom, 19) : defaultZoom;
   const playerPos = playerAvatarMarker ? playerAvatarMarker.getLatLng() : { lat: 25.04642, lng: 121.51695 };
   const nearDefaultSpawn = Math.abs(playerPos.lat - 25.04545) < 0.0015 && Math.abs(playerPos.lng - 121.51715) < 0.0015;
   const targetLatLng = (nearDefaultSpawn && zoom >= 18.0) ? [25.04642, 121.51695] : [playerPos.lat, playerPos.lng];
@@ -911,7 +953,7 @@ function updateStreetFocusPill(visible, zoom) {
     pill.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:14px; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;">🎯</span>
-        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 21.5}x 顯示）</b>：NLSC 繁中官方街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口</span>
+        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 19}x 顯示）</b>：NLSC 繁中官方街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口</span>
       </div>
       <button id="btnPillLockToggle" onclick="toggle2DStreetLockMode()" style="background:${isLocked ? '#ef4444' : '#0284c7'}; border:1px solid #38bdf8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:8px;">${isLocked ? '🔓 解鎖縮放' : '🔒 鎖定視角'}</button>
       <button onclick="setStreetTopDownView(14.0)" style="background:#475569; border:1px solid #94a3b8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:4px;">🌐 全景 (14x)</button>
@@ -931,7 +973,7 @@ function togglePlayerFocusMode() {
   if (isStreetFocusMode) {
     setStreetTopDownView(14.0);
   } else {
-    setStreetTopDownView(21.5);
+    setStreetTopDownView(19);
   }
 }
 
@@ -2059,7 +2101,7 @@ function toggleStreetsLayer() {
   }
 }
 
-// 道路名稱標牌切換 (依委託人指示：預設簡潔隱藏，玩家按按鈕才顯示)
+// 道路名稱標牌切換 (#16：預設開啟，與 showRoadNameBadges = true 及 ISSUE-14 一致；點擊可切換隱藏)
 function toggleRoadNames() {
   showRoadNameBadges = !showRoadNameBadges;
   const btn = document.getElementById('btnToggleRoadNames');
@@ -2074,12 +2116,12 @@ function toggleRoadNames() {
     document.body.classList.remove('show-road-names');
     if (btn) {
       btn.classList.remove('active');
-      btn.innerHTML = '<span>🛣️ 道路名稱標牌</span><span style="color:#94a3b8;">預設隱藏</span>';
+      btn.innerHTML = '<span>🛣️ 道路名稱標牌</span><span style="color:#94a3b8;">OFF</span>';
     }
   }
 }
 
-// 捷運/鐵路站名標籤切換 (依委託人指示：預設簡潔隱藏「中山國小」等字，按按鈕才顯示)
+// 捷運/鐵路站名標籤切換 (#16：預設開啟並依 LOD 視距分層顯示，與 showStationLabels = true 一致；點擊可切換隱藏)
 function toggleStationLabels() {
   showStationLabels = !showStationLabels;
   const btn = document.getElementById('btnToggleStationLabels');
@@ -2093,7 +2135,7 @@ function toggleStationLabels() {
     document.body.classList.remove('show-station-labels');
     if (btn) {
       btn.classList.remove('active');
-      btn.innerHTML = '<span>🏷️ 捷運站名標籤</span><span style="color:#94a3b8;">預設隱藏</span>';
+      btn.innerHTML = '<span>🏷️ 捷運站名標籤</span><span style="color:#94a3b8;">OFF</span>';
     }
   }
 }
@@ -2468,8 +2510,32 @@ function stabilizeBusKinematics(plate, rawLat, rawLon, rawSpeedVal, rawAzimuthVa
 function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
   const result = [];
   const seenPlates = new Set();
+  const seenRawKeys = new Set();
   const presentRouteCodes = new Set();
   const fetchMs = Date.now();
+
+  // #6：若兩個不同原始車機代號經正規化後意外撞牌，為後者配發不撞牌的穩定衍生號牌，絕不直接丟棄整輛車
+  const resolveUniquePlate = (rawId, routeName, dirIndex, sourcePrefix) => {
+    const rawNorm = String(rawId || '').trim().toUpperCase();
+    const rawKey = rawNorm ? `${sourcePrefix}:${rawNorm}:${String(routeName || '').trim()}` : '';
+    if (rawKey && seenRawKeys.has(rawKey)) return null; // 同來源完全相同的重複紀錄才去重
+    if (rawKey) seenRawKeys.add(rawKey);
+
+    let plate = sanitizeBusPlate(rawId, routeName, dirIndex);
+    if (!plate) return null;
+    if (seenPlates.has(plate)) {
+      for (let attempt = 1; attempt <= 20; attempt++) {
+        const alt = generateTaiwanBusPlate(routeName, dirIndex, `${rawNorm || sourcePrefix}#${attempt}`);
+        if (!seenPlates.has(alt)) {
+          plate = alt;
+          break;
+        }
+      }
+      if (seenPlates.has(plate)) return null;
+    }
+    seenPlates.add(plate);
+    return plate;
+  };
 
   if (Array.isArray(rawBusList)) {
     for (let i = 0; i < rawBusList.length; i++) {
@@ -2504,9 +2570,8 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
       if (rawLat < 24.60 || rawLat > 25.35 || rawLon < 121.15 || rawLon > 122.10) continue;
 
       const goBack = Number(b.GoBack);
-      const plate = sanitizeBusPlate(b.BusID, routeName, goBack);
-      if (!plate || seenPlates.has(plate)) continue;
-      seenPlates.add(plate);
+      const plate = resolveUniquePlate(b.BusID, routeName, goBack, 'EBUS');
+      if (!plate) continue;
 
       presentRouteCodes.add(routeName);
       const operator = meta ? meta.operator : (preset ? preset[1] : '大臺北聯營公車');
@@ -2577,9 +2642,8 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
       if (lat < 24.60 || lat > 25.35 || lon < 121.15 || lon > 122.10) continue;
 
       const rName = (b.RouteName && b.RouteName.Zh_tw) ? b.RouteName.Zh_tw : String(b.RouteUID || '公路客運');
-      const plate = sanitizeBusPlate(b.PlateNumb, rName, b.Direction || 0);
-      if (!plate || seenPlates.has(plate)) continue;
-      seenPlates.add(plate);
+      const plate = resolveUniquePlate(b.PlateNumb, rName, b.Direction || 0, 'IC');
+      if (!plate) continue;
       if (rName === '0' || rName === '路線0' || rName === '路線 0' || rName.includes('公祭')) continue;
 
       presentRouteCodes.add(rName);
@@ -3631,6 +3695,9 @@ async function syncLiveTransitDataInner() {
 }
 
 // 每 1 秒平滑推算：公車於 fromLat/fromLon 與 toLat/toLon 之間線性平滑插值、三鐵列車依台灣時間逐幀推進
+// #11：記錄上次繪製時的公車逾時狀態，狀態翻轉時立即重繪標記讓畫面同步反映逾時
+let lastRenderedBusStaleFlag = false;
+
 function tickLiveTransitPositions() {
   if (!isTransitLiveSyncEnabled || !map) return;
   const nowMs = Date.now();
@@ -3638,6 +3705,8 @@ function tickLiveTransitPositions() {
 
   // 1. 行駛中公車線性航點平滑插值 (ISSUE-29: 10 秒輪詢邊界零跳移、全程連續滑順移動)
   if (isBusVisible && isBusFleetVisible && liveBusFleetData.length > 0) {
+    const busFeedStale = isSourceStale('bus', 60000);
+    let anyBusStale = busFeedStale;
     liveBusFleetData.forEach(b => {
       if (!b.isIdleInDepot && typeof b.fromLat === 'number' && typeof b.toLat === 'number') {
         // ISSUE-29：u 飽和在 1.0 是凍結主因——抓取失敗時 lastFetchMs 停在舊值，
@@ -3653,15 +3722,23 @@ function tickLiveTransitPositions() {
           const u = Math.min(1.0, Math.max(0, ageMs / 10000));
           b.lat = b.fromLat + (b.toLat - b.fromLat) * u;
           b.lon = b.fromLon + (b.toLon - b.fromLon) * u;
-          b.isDataStale = false;
+          b.isDataStale = busFeedStale;
         }
         const hist = liveBusHistoryMap.get(b.busId);
         if (hist) {
           hist.displayLat = b.lat;
           hist.displayLon = b.lon;
         }
+      } else {
+        b.isDataStale = busFeedStale;
       }
+      if (b.isDataStale) anyBusStale = true;
     });
+
+    if (anyBusStale !== lastRenderedBusStaleFlag) {
+      lastRenderedBusStaleFlag = anyBusStale;
+      renderLiveBusMarkers(liveBusFleetData);
+    }
 
     liveBusMarkers.forEach(entry => {
       if (entry && entry.marker && entry.data) {
@@ -4174,11 +4251,15 @@ function renderLiveBusMarkers(buses) {
   let badgeCount = 0;
   const activeBadgeKeys = new Set();
   const activeDotKeys = new Set();
+  // #11：檢查公車資料來源是否逾時（60 秒無新資料）
+  const busFeedStale = (typeof isSourceStale === 'function') ? isSourceStale('bus', 60000) : false;
+  lastRenderedBusStaleFlag = busFeedStale || scored.some(it => !!it.b.isDataStale);
 
   scored.forEach((item) => {
     const b = item.b;
     b.busId = sanitizeBusPlate(b.busId, b.routeName, b.goBack);
     const busKey = `live_${b.busId}`;
+    const isStale = busFeedStale || !!b.isDataStale;
     let gridFree = false;
     if (isHighDetailZoom && item.inBounds && badgeCount < maxBadges) {
       const pt = map.latLngToContainerPoint([b.lat, b.lon]);
@@ -4205,10 +4286,13 @@ function renderLiveBusMarkers(buses) {
       activeBadgeKeys.add(busKey);
       const isStopped = b.speed <= 1 || b.dutyStatus === 2 || b.isIdleInDepot;
       const isIdle = !!b.isIdleInDepot;
-      
+
       let speedText = `${Math.round(b.speed)} km/h`;
       let speedBg = '#0284c7';
-      if (item.isHighlighted) {
+      if (isStale) {
+        speedBg = item.isHighlighted ? '#92400e' : '#64748b';
+        speedText = isIdle ? '⏱️ 待命(逾時)' : '⏱️ 逾時';
+      } else if (item.isHighlighted) {
         speedBg = '#d97706';
       } else if (isIdle) {
         speedBg = '#475569';
@@ -4218,7 +4302,10 @@ function renderLiveBusMarkers(buses) {
         speedText = '🔴 0 km/h';
       }
 
-      const borderCol = item.isHighlighted ? '#fde047' : '#ffffff';
+      const borderCol = isStale ? '#fbbf24' : (item.isHighlighted ? '#fde047' : '#ffffff');
+      const borderStyle = isStale ? 'dashed' : 'solid';
+      const badgeOpacity = isStale ? '0.72' : '1';
+      const staleCls = isStale ? ' bus-stale' : '';
 
       // 依 Zoom 級別呈現不同密度的徽章
       let iconHtml = '';
@@ -4228,11 +4315,11 @@ function renderLiveBusMarkers(buses) {
       if (curZ >= 14 || item.isHighlighted) {
         // 標準高對比動態徽章
         iconHtml = `
-          <div class="moving-fleet-bus ${isStopped ? 'bus-stopped' : 'bus-cruising'}" id="bus_icon_${b.busId}" style="background:${speedBg}; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:12px; border:2px solid ${borderCol}; box-shadow:0 0 10px ${item.isHighlighted ? '#facc15' : (isIdle ? 'rgba(71,85,105,0.8)' : (isStopped ? 'rgba(239,68,68,0.85)' : 'rgba(2,132,199,0.75)'))}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+          <div class="moving-fleet-bus ${isStopped ? 'bus-stopped' : 'bus-cruising'}${staleCls}" id="bus_icon_${b.busId}" data-stale="${isStale ? '1' : '0'}" style="background:${speedBg}; color:#fff; opacity:${badgeOpacity}; font-size:10px; font-weight:800; padding:2px 7px; border-radius:12px; border:2px ${borderStyle} ${borderCol}; box-shadow:0 0 10px ${isStale ? 'rgba(251,191,36,0.45)' : (item.isHighlighted ? '#facc15' : (isIdle ? 'rgba(71,85,105,0.8)' : (isStopped ? 'rgba(239,68,68,0.85)' : 'rgba(2,132,199,0.75)')))}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
             <span style="font-size:11px;">🚌</span>
             <span style="max-width:110px; overflow:hidden; text-overflow:ellipsis;">${b.routeName}</span>
             <span style="font-size:9px; opacity:0.9;">(${b.busId})</span>
-            <span class="bus-live-speed-tag" style="background:rgba(0,0,0,0.45); padding:1px 4px; border-radius:6px; font-size:9px; color:#fff;">${speedText}</span>
+            <span class="bus-live-speed-tag" style="background:rgba(0,0,0,0.45); padding:1px 4px; border-radius:6px; font-size:9px; color:${isStale ? '#fde68a' : '#fff'};">${speedText}</span>
           </div>
         `;
       } else {
@@ -4240,9 +4327,9 @@ function renderLiveBusMarkers(buses) {
         iconSize = [64, 18];
         iconAnchor = [32, 9];
         iconHtml = `
-          <div class="moving-fleet-bus bus-compact-pill ${isStopped ? 'bus-stopped' : 'bus-cruising'}" id="bus_icon_${b.busId}" style="background:${speedBg}; color:#fff; font-size:9px; font-weight:900; padding:1px 5px; border-radius:8px; border:1.5px solid ${borderCol}; box-shadow:0 0 6px rgba(0,0,0,0.6); white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
+          <div class="moving-fleet-bus bus-compact-pill ${isStopped ? 'bus-stopped' : 'bus-cruising'}${staleCls}" id="bus_icon_${b.busId}" data-stale="${isStale ? '1' : '0'}" style="background:${speedBg}; color:#fff; opacity:${badgeOpacity}; font-size:9px; font-weight:900; padding:1px 5px; border-radius:8px; border:1.5px ${borderStyle} ${borderCol}; box-shadow:0 0 6px rgba(0,0,0,0.6); white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
             <span style="font-size:9px;">🚌</span>
-            <span style="max-width:70px; overflow:hidden; text-overflow:ellipsis;">${b.routeName}</span>
+            <span style="max-width:70px; overflow:hidden; text-overflow:ellipsis;">${b.routeName}${isStale ? '⏱️' : ''}</span>
           </div>
         `;
       }
@@ -4255,8 +4342,15 @@ function renderLiveBusMarkers(buses) {
         if (dom) {
           dom.style.background = speedBg;
           dom.style.borderColor = borderCol;
+          dom.style.borderStyle = borderStyle;
+          dom.style.opacity = badgeOpacity;
+          dom.dataset.stale = isStale ? '1' : '0';
+          dom.classList.toggle('bus-stale', isStale);
           const tag = dom.querySelector('.bus-live-speed-tag');
-          if (tag) tag.innerText = speedText;
+          if (tag) {
+            tag.innerText = speedText;
+            tag.style.color = isStale ? '#fde68a' : '#fff';
+          }
         }
         if (entry.marker.isPopupOpen()) {
           entry.marker.setPopupContent(buildLiveBusPopupHtml(b));
@@ -4279,23 +4373,26 @@ function renderLiveBusMarkers(buses) {
     } else {
       activeDotKeys.add(busKey);
       const isStopped = b.speed <= 1 || b.dutyStatus === 2 || b.isIdleInDepot;
-      const fillColor = b.isIdleInDepot ? '#64748b' : (isStopped ? '#ef4444' : '#22c55e');
+      const fillColor = isStale ? '#94a3b8' : (b.isIdleInDepot ? '#64748b' : (isStopped ? '#ef4444' : '#22c55e'));
+      const strokeColor = isStale ? '#f59e0b' : '#ffffff';
+      const fillOpacity = isStale ? 0.55 : 0.95;
 
-      const dotTip = `🚌 ${b.routeName} (${b.busId}) · ${b.isIdleInDepot ? '待命中' : Math.round(b.speed) + ' km/h'}`;
+      const dotTip = `🚌 ${b.routeName} (${b.busId}) · ${isStale ? '⏱️ 逾時（推估位置）' : (b.isIdleInDepot ? '待命中' : Math.round(b.speed) + ' km/h')}`;
       if (liveBusCanvasDots.has(busKey)) {
         const entry = liveBusCanvasDots.get(busKey);
         entry.dot.setLatLng([b.lat, b.lon]);
-        entry.dot.setStyle({ fillColor, color: '#ffffff' });
+        entry.dot.setStyle({ fillColor, color: strokeColor, fillOpacity, dashArray: isStale ? '3, 3' : null });
         if (typeof entry.dot.setTooltipContent === 'function') entry.dot.setTooltipContent(dotTip);
         if (entry.dot.isPopupOpen()) entry.dot.setPopupContent(buildLiveBusPopupHtml(b));
         entry.data = b;
       } else {
         const dot = L.circleMarker([b.lat, b.lon], {
           radius: 5.5,
-          color: '#ffffff',
+          color: strokeColor,
           weight: 1.5,
           fillColor,
-          fillOpacity: 0.95
+          fillOpacity,
+          dashArray: isStale ? '3, 3' : null
         }).addTo(ebusDynamicBusesGroup);
         dot.bindTooltip(dotTip, { direction: 'top', offset: [0, -5] });
         dot.bindPopup(() => buildLiveBusPopupHtml(b), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
@@ -5100,7 +5197,7 @@ function updateMrtLODVisibility() {
   const isMid = curZoom >= 13.0;
   const isNear = curZoom >= 14.0;
   const isStreet = curZoom >= 18.0;
-  const isUltra = curZoom >= 21.0;
+  const isUltra = curZoom >= 19.0; // 同步最高縮放 19x
   document.body.classList.toggle('map-zoom-mid', isMid);
   document.body.classList.toggle('map-zoom-near', isNear);
   document.body.classList.toggle('map-zoom-street', isStreet);
@@ -6976,8 +7073,8 @@ function updateStoreLODVisibility() {
         ((currentStoreFilter === 'wanjiafu' || currentStoreFilter === 'carrefour') && (b === 'wanjiafu' || b === 'lejiakang' || b === 'carrefour'));
 
       if (isTarget) {
-        // 若使用者指定篩選該品牌，在 zoom >= 14.0 即可呈現
-        if (currentZoom >= 14.0) {
+        // #5：與「全部」模式統一為 zoom >= 15.0（showStores），避免 14–15x 之間門檻不一致及 HUD 狀態錯位
+        if (showStores) {
           if (!map.hasLayer(group)) map.addLayer(group);
         } else {
           if (map.hasLayer(group)) map.removeLayer(group);
@@ -7090,6 +7187,13 @@ function showSectorLoading(name) {
     sectorLoadingCleanupLoadListeners = null;
   }
 
+  let sectorLoadingFailDismissTimer = null;
+  if (el._failDismissTimer) {
+    clearTimeout(el._failDismissTimer);
+    el._failDismissTimer = null;
+  }
+  el.dataset.loadState = 'loading';
+  el.style.borderColor = '';
   txt.innerText = `🧭 正在載入【${name}】高解析街廓圖磚...`;
   el.style.display = 'flex';
   const startMs = Date.now();
@@ -7099,9 +7203,7 @@ function showSectorLoading(name) {
   // #2：鎖定本次對應之現役底圖圖層（含 L.layerGroup 內所有子 tileLayer），確保膠囊只讀正確圖層
   const targetTileLayers = getActiveBaseTileLayers();
 
-  const hide = () => {
-    if (hidden) return;
-    hidden = true;
+  const stopMonitors = () => {
     if (sectorLoadingPollTimer) {
       clearInterval(sectorLoadingPollTimer);
       sectorLoadingPollTimer = null;
@@ -7114,10 +7216,47 @@ function showSectorLoading(name) {
       sectorLoadingCleanupLoadListeners();
       sectorLoadingCleanupLoadListeners = null;
     }
+  };
+
+  const hide = () => {
+    if (hidden) return;
+    hidden = true;
+    stopMonitors();
+    el.dataset.loadState = 'loaded';
     el.style.display = 'none';
   };
 
+  // #1：當備援圖磚失敗、停滯或超過 20 秒上限仍未載完時，明確顯示失敗提示，不再假裝載完靜默隱藏
+  const showLoadFailure = (loadedCount, totalCount, reasonLabel) => {
+    if (hidden) return;
+    hidden = true;
+    stopMonitors();
+    el.dataset.loadState = 'failed';
+    el.style.borderColor = '#f59e0b';
+    const progressText = totalCount > 0 ? ` (${loadedCount}/${totalCount})` : '';
+    txt.innerText = `⚠️ 【${name}】圖磚${reasonLabel}${progressText}，請重試或切換底圖`;
+    el.style.display = 'flex';
+    el.onclick = () => {
+      if (el._failDismissTimer) {
+        clearTimeout(el._failDismissTimer);
+        el._failDismissTimer = null;
+      }
+      el.style.display = 'none';
+    };
+    if (typeof showNavToast === 'function') {
+      showNavToast(`⚠️ 【${name}】底圖圖磚${reasonLabel}${progressText}，可切換其他底圖或稍後重試。`);
+    }
+    sectorLoadingFailDismissTimer = setTimeout(() => {
+      if (el.dataset.loadState === 'failed') {
+        el.style.display = 'none';
+      }
+      el._failDismissTimer = null;
+    }, 4500);
+    el._failDismissTimer = sectorLoadingFailDismissTimer;
+  };
+
   // 真實檢測畫面可視範圍內所有 .leaflet-tile 圖磚是否 100% 載入完成 (ISSUE-16: 廢除固定 setTimeout(hide,1200)，圖磚真正載完才隱藏)
+  let lastSnapshot = { loaded: 0, failed: 0, total: 0 };
   const checkViewportTilesLoaded = () => {
     if (hidden) return;
     // 至少等待 180ms 讓 map.setView / switchBaseLayer 建立新視窗的 <img> 圖磚節點
@@ -7152,21 +7291,31 @@ function showSectorLoading(name) {
     const total = visibleTiles.length;
     if (total === 0) return;
 
+    // #1：嚴格以真實影像載入成功（img.complete && img.naturalWidth > 0）計數；_hasFallback 若備援失敗絕不計為已載入
     let loaded = 0;
+    let failed = 0;
     visibleTiles.forEach(img => {
-      if ((img.complete && img.naturalWidth > 0) || img._hasFallback) {
+      if (img.complete && img.naturalWidth > 0) {
         loaded++;
+      } else if (img._fallbackFailed || (img._hasFallback && img.complete && img.naturalWidth === 0)) {
+        failed++;
       }
     });
+    lastSnapshot = { loaded, failed, total };
 
-    txt.innerText = `🧭 正在載入【${name}】高解析街廓圖磚 (${loaded}/${total})...`;
+    txt.innerText = failed > 0
+      ? `🧭 正在載入【${name}】高解析街廓圖磚 (${loaded}/${total}，${failed} 失敗)...`
+      : `🧭 正在載入【${name}】高解析街廓圖磚 (${loaded}/${total})...`;
 
-    // ISSUE-33：只以畫面內可見圖磚為準。Leaflet 內部 _loading 還包含視窗外緩衝圖磚與未清除的舊層級圖磚，
-    // 可見圖磚全載完時 _loading 仍可能為 true，會讓膠囊一直不消失，故不再等它。
+    // ISSUE-33：只以畫面內可見圖磚為準。
     if (loaded >= total) {
       hide();
+    } else if (loaded + failed >= total && failed > 0) {
+      showLoadFailure(loaded, total, '載入失敗');
     } else if (loaded === lastLoadedCount) {
-      if (Date.now() - lastProgressMs > 3000) hide(); // 3 秒無進展視為卡住，直接隱藏
+      if (Date.now() - lastProgressMs > 3000) {
+        showLoadFailure(loaded, total, '載入逾時');
+      }
     } else {
       lastLoadedCount = loaded;
       lastProgressMs = Date.now();
@@ -7187,8 +7336,14 @@ function showSectorLoading(name) {
       }
     });
   };
-  // 極端斷網安全上限 20 秒
-  sectorLoadingMaxTimer = setTimeout(hide, 20000);
+  // #1：極端斷網安全上限 20 秒——若仍有圖磚未載入，誠實回報載入逾時而非假裝載完
+  sectorLoadingMaxTimer = setTimeout(() => {
+    if (lastSnapshot.total > 0 && lastSnapshot.loaded >= lastSnapshot.total) {
+      hide();
+    } else {
+      showLoadFailure(lastSnapshot.loaded, lastSnapshot.total, '載入逾時');
+    }
+  }, 20000);
 }
 
 function renderSectorJumpButtons() {
@@ -10427,9 +10582,9 @@ function zoomToShuangbeiBusOverview() {
 
 
 // ============================================================
-// 🏙️ 街道放大檢視系統 (Zoom 18–21.5 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道)
+// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道)
 // ============================================================
-// 🏙️ 街道放大檢視系統 (Zoom 18–21.5 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道 ✕ 街角家具 ✕ 臨場HUD)
+// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道 ✕ 街角家具 ✕ 臨場HUD)
 // ============================================================
 const STREET_MICRO_DETAILS = {
   // 1. 實體雙向瀝青路面鋪面 (Asphalt Road Surface Beds) - 2D 正上方俯視極致路面結構
@@ -10745,7 +10900,7 @@ const STREET_MICRO_DETAILS = {
 let currentNearbyInteractiveObject = null;
 
 // 渲染極致街道細節
-// 渲染街道放大檢視細節 (街道放大檢視・Zoom 18~21.5，圖磚原生 18x）
+// 渲染街道放大檢視細節 (街道放大檢視・Zoom 18~19，圖磚原生 18x）
 function renderStreetMicroDetails() {
   if (!map || !streetMicroDetailsGroup) return;
   const curZoom = map.getZoom();
@@ -10891,9 +11046,10 @@ function renderStreetMicroDetails() {
     });
   }
 
-  // ─── 3. 繪製黑白高對比枕木紋斑馬線 (Zebra Crossings - ISSUE-15) ───
+  // ─── 3. 繪製黑白高對比枕木紋斑馬線 (Zebra Crossings - ISSUE-15 & #3：與停止線統一 18.5x 門檻，避免 17.5–18.5x 半套畫面) ───
   // 真正的斑馬線是多條「垂直於行進方向」的白色橫條；舊寫法是一條沿穿越方向的白色虛線，
   // 肉眼看起來像車道線。依 cr.stripes 數量，沿 p1→p2 等距產生多條垂直短白線。
+  if (STREET_MICRO_DETAILS.crossings && curZoom >= 18.5) {
   STREET_MICRO_DETAILS.crossings.forEach(cr => {
     const p1pt = map.latLngToContainerPoint(cr.p1);
     const p2pt = map.latLngToContainerPoint(cr.p2);
@@ -10938,6 +11094,7 @@ function renderStreetMicroDetails() {
     }
     if (middleStripe) middleStripe.bindTooltip(`🚶 ${cr.name}`, { direction: 'top', offset: [0, -6] });
   });
+  }
 
   // ─── 4. 繪製人行道鋪面與黃色導盲磚 (Sidewalk Pavers & Tactile Paving) ───
   if (STREET_MICRO_DETAILS.sidewalkTactiles && curZoom >= 18.5) {
@@ -11015,7 +11172,7 @@ function renderStreetMicroDetails() {
     return true;
   };
 
-  // ─── 8.0 在 18.5x~21.5x 放大檢視下繪製高解析向量建築與路名銘牌，覆蓋 18x 放大點陣糊字（僅北車與建國高架有銘牌） (ISSUE-15) ───
+  // ─── 8.0 在 18.5x~19x 放大檢視下繪製高解析向量建築與路名銘牌，覆蓋 18x 放大點陣糊字（僅北車與建國高架有銘牌） (ISSUE-15) ───
   if (curZoom >= 18.5) {
     const vectorPlaques = [
       { lat: 25.04682, lon: 121.51700, text: '🚇 北捷台北車站 Taipei Main Station (BL12・R10)', bg: 'rgba(15,23,42,0.96)', border: '#38bdf8', color: '#ffffff', w: 250, h: 26 },
