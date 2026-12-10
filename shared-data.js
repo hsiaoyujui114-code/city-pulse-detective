@@ -5401,6 +5401,43 @@ function getSectorById(sectorId) {
   return SHUANGBEI_41_SECTORS.find(s => s.id === sectorId || s.code === sectorId);
 }
 
+// ──────────────────────────────────────────
+// 審查後改法（2026-11-26）：真實照片點・日常調查道具・錢包與代幣
+// 評審意見 → Alan 決定。照片由團隊實地拍攝後補上；相機價錢與問卷獎勵金額待 Alan 決定。
+// 價錢全部取自 377 間店 supply 裡現成的台灣價，沒有重新發明；相機店裡沒賣，價錢待定。
+// ──────────────────────────────────────────
+
+// 5 個真實照片點（座標取自 41 特區資料；photo 為空字串＝尚未拍照，
+// 地圖彈窗會顯示「照片拍攝中」而不是破圖。拍一張、填一個路徑，不用一次拍完。）
+const PHOTO_SPOTS = [
+  { id: 'photo_longshan', name: '龍山寺', sector: 'TPE-02 萬華特區', lat: 25.035, lon: 121.498, desc: '艋舺龍山寺，清代乾隆年間創建的觀音信仰中心，青草巷就在旁邊。', photo: '' }, // TODO(Alan)：待拍照後補上照片檔案路徑，例如 'photos/longshan.jpg'
+  { id: 'photo_dadaocheng', name: '迪化街／大稻埕', sector: 'TPE-03 大同特區', lat: 25.063, lon: 121.513, desc: '大稻埕迪化街，百年南北貨、中藥與布行的老街。', photo: '' }, // TODO(Alan)：待拍照後補上照片檔案路徑
+  { id: 'photo_shilin', name: '士林夜市＋故宮', sector: 'TPE-10 士林特區', lat: 25.093, lon: 121.524, desc: '士林夜市與國立故宮博物院，夜市小吃與中華文物收藏。', photo: '' }, // TODO(Alan)：待拍照後補上照片檔案路徑
+  { id: 'photo_yingge', name: '鶯歌陶瓷老街', sector: 'NTP-09 鶯歌特區', lat: 24.954, lon: 121.354, desc: '鶯歌陶瓷老街，台灣陶瓷工藝重鎮，鶯歌陶瓷博物館也在這裡。', photo: '' }, // TODO(Alan)：待拍照後補上照片檔案路徑
+  { id: 'photo_sanxia', name: '三峽老街＋清水祖師廟', sector: 'NTP-10 三峽特區', lat: 24.934, lon: 121.369, desc: '三峽老街紅磚拱廊與清水祖師廟，三峽藍染的發源地之一。', photo: '' } // TODO(Alan)：待拍照後補上照片檔案路徑
+];
+
+// 5 樣日常調查道具（家裡平常拿得到的東西；價錢與販售門市皆取自店裡現成的 supply 資料）
+// price 為 null＝價錢未定，不可購買（目前只有相機）。
+const DETECTIVE_ITEMS = [
+  { id: 'magnifier', name: '放大鏡', use: '看線索', price: 40, store: '7-Eleven 迪化二店', storeLat: 25.0562, storeLon: 121.5098, priceSource: '7-Eleven 迪化二店 supply：放大鏡 ($40)' },
+  { id: 'flashlight', name: '手電筒', use: '照暗的地方', price: 65, store: '7-Eleven 寧夏夜市店', storeLat: 25.0571, storeLon: 121.5148, priceSource: '7-Eleven 寧夏夜市店 supply：LED 驗鈔手電筒 ($65)' },
+  { id: 'tape', name: '膠帶', use: '採指紋', price: 30, store: '7-Eleven 中正衡陽店', storeLat: 25.0425, storeLon: 121.5122, priceSource: '7-Eleven 中正衡陽店 supply：3M 採樣膠帶 ($30)' },
+  { id: 'notebook', name: '筆記本', use: '記線索', price: 20, store: '7-Eleven 學城門市', storeLat: 25.0112, storeLon: 121.4589, priceSource: '7-Eleven 學城門市 supply：文具筆記本 ($20)' },
+  { id: 'camera', name: '相機', use: '拍證據', price: null, store: null, storeLat: null, storeLon: null, priceSource: '待定：店裡沒有賣相機，等 Alan 定價' } // TODO(Alan)：相機價錢未定，price 為 null 時不可購買
+];
+
+// 錢包起始金額（清楚標示的常數，Alan 可直接改數字）
+// 錢：日常花費（買道具、搭車、吃東西），照店裡的台灣價；代幣：只有破案或填問卷才拿得到，不可在店裡花用。
+const WALLET_CONFIG = {
+  startingMoney: 200, // 起始虛擬金額（台幣價）
+  startingTokens: 0, // 起始代幣
+  tokensPerCaseSolved: 1, // 破案發幾個代幣（待 Alan 確認，可直接改數字）
+  // TODO(Alan)：問卷填完發多少錢／幾個代幣尚未決定，填好數字後 grantQuestionnaireReward() 才會發放
+  questionnaireMoneyReward: null,
+  questionnaireTokenReward: null
+};
+
 // 供 Node.js 環境相容匯出 (若有需要)
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -5409,6 +5446,9 @@ if (typeof module !== 'undefined' && module.exports) {
     SHUANGBEI_REAL_PARKS,
     DEMO_10_CASES,
     ALL_50_CASES,
+    PHOTO_SPOTS,
+    DETECTIVE_ITEMS,
+    WALLET_CONFIG,
     getCaseById,
     getSectorById
   };
@@ -5416,4 +5456,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
 if (typeof window !== 'undefined') {
   window.ALL_50_CASES = ALL_50_CASES;
+  window.PHOTO_SPOTS = PHOTO_SPOTS;
+  window.DETECTIVE_ITEMS = DETECTIVE_ITEMS;
+  window.WALLET_CONFIG = WALLET_CONFIG;
 }

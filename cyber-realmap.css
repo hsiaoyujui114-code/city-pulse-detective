@@ -3053,3 +3053,58 @@ body:not(.map-zoom-mid) .moving-mrt-train {
     margin-bottom: 44px !important;
   }
 }
+
+/* ── 審查後改法（2026-11-26）§4：文化元素 ──────────────────────────────
+   全部沿用遊戲裡已有的 motif，不加新圖片檔：
+   燈籠／牌樓＝市場夜市標記的金木＋大紅燈籠；天燈＝暖黃新造型；
+   藍染＝三峽老街藍染（靛藍漸層）；陶瓷＝鶯歌陶瓷（青瓷邊框）。 */
+
+/* 大紅燈籠按鍵：沿用市場／夜市標記的金木牌樓加大紅燈籠配色 */
+.btn-lantern {
+  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+  border: 1px solid #fbbf24 !important;
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.55), 0 0 4px rgba(251, 191, 36, 0.7) !important;
+}
+.btn-lantern:hover {
+  background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(220, 38, 38, 0.75), 0 0 6px rgba(253, 224, 71, 0.9) !important;
+}
+
+/* 天燈按鍵：暖黃天燈造型（圓頂燈身＋暖光） */
+.btn-sky-lantern {
+  background: linear-gradient(180deg, #fde68a, #f59e0b) !important;
+  border: 1px solid #fcd34d !important;
+  color: #451a03 !important;
+  font-weight: 800;
+  border-radius: 999px 999px 8px 8px !important;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.6) !important;
+  cursor: pointer;
+}
+.btn-sky-lantern:hover {
+  background: linear-gradient(180deg, #fef3c7, #fbbf24) !important;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.85) !important;
+}
+
+/* 藍染底紋：三峽老街藍染靛藍漸層（用於照片點彈窗標頭） */
+.pattern-indigo {
+  background: linear-gradient(135deg, #1e3a8a, #0284c7);
+  border: 1px solid rgba(147, 197, 253, 0.5);
+}
+
+/* 陶瓷青瓷邊框：鶯歌陶瓷青瓷色（用於背包面板小標題） */
+.pattern-ceramic {
+  border-left: 4px solid #7fb5a8;
+  background: rgba(127, 181, 168, 0.15);
+  padding: 2px 0 2px 6px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* 真實照片點標記：紅燈籠描邊＋金光，緩慢呼吸光暈 */
+.photo-spot-pin {
+  animation: photoSpotGlow 2.4s ease-in-out infinite;
+}
+@keyframes photoSpotGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(220, 38, 38, 0.7), 0 0 4px rgba(251, 191, 36, 0.9); }
+  50% { box-shadow: 0 0 20px rgba(220, 38, 38, 0.95), 0 0 10px rgba(251, 191, 36, 1); }
+}
