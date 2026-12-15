@@ -116,6 +116,35 @@ let map = null;
 let currentBaseLayerKey = 'nlsc';
 let activeBaseLayer = null;
 let baseLayers = {};
+// 🏙️ 雙北 3D 大地圖（MapLibre GL JS 雙引擎試作狀態，不覆蓋 window.map）
+let map3d = null;
+let map3dReady = false;
+let isMapLibre3DActive = false;
+let map3dProtocolRegistered = false;
+let map3dPitch = 0;
+let preMap3DBuildingsActive = null;
+let map3dStopsLayerGroup = null;
+let isMap3DStopsVisible = false;
+const MAPLIBRE_3D_TILE_URL = 'pmtiles://tiles/shuangbei-full.pmtiles';
+
+function getMapLibre3DTileUrl() {
+  if (typeof window !== 'undefined' && window.location && window.location.href) {
+    return 'pmtiles://' + new URL('tiles/shuangbei-full.pmtiles', window.location.href).href;
+  }
+  return MAPLIBRE_3D_TILE_URL;
+}
+
+function toLngLat(lat, lon) {
+  return [lon, lat]; // MapLibre: [lon, lat]；Leaflet: [lat, lon]
+}
+
+function fromLngLat(lngLat) {
+  return [lngLat[1], lngLat[0]]; // [lon, lat] -> Leaflet [lat, lon]
+}
+
+function isCoarsePointerOrSmallScreen() {
+  return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 820;
+}
 let streetsLayerGroup = null;
 let parksLayerGroup = null;
 let thsrLayerGroup = null;
@@ -302,12 +331,14 @@ function initCyberRealMap() {
     };
 
     layer.on('tileloadstart', function(e) {
+      if (isMapLibre3DActive) return;
       if (e && e.tile && e.coords) {
         const tile = e.tile;
         const coords = e.coords;
         tile._fallbackFailed = false;
         if (tile._slowTimer) clearTimeout(tile._slowTimer);
         tile._slowTimer = setTimeout(() => {
+          if (isMapLibre3DActive) return;
           if (!tile.complete || tile.naturalWidth === 0) {
             applyFallbackTile(tile, coords);
           }
@@ -328,6 +359,7 @@ function initCyberRealMap() {
     });
 
     layer.on('tileerror', function(e) {
+      if (isMapLibre3DActive) return;
       if (e && e.tile) {
         if (e.tile._slowTimer) {
           clearTimeout(e.tile._slowTimer);
@@ -560,10 +592,13 @@ function initCyberRealMap() {
       if (playerSenseCircle) playerSenseCircle.setLatLng([pLat, pLon]);
     }
     if (savedState.playerHeading != null) setPlayerHeading(savedState.playerHeading);
-    if (savedState.baseLayerKey && baseLayers && baseLayers[savedState.baseLayerKey]) {
-      switchBaseLayer(savedState.baseLayerKey);
+    if (savedState.baseLayerKey && savedState.baseLayerKey !== 'maplibre3d') {
+      const validKey = (baseLayers && baseLayers[savedState.baseLayerKey]) ? savedState.baseLayerKey : 'nlsc';
+      if (validKey !== currentBaseLayerKey) {
+        switchBaseLayer(validKey);
+      }
       const sel = document.getElementById('tileSelect');
-      if (sel) sel.value = savedState.baseLayerKey;
+      if (sel) sel.value = validKey;
     }
   }
 
@@ -612,6 +647,17 @@ function initCyberRealMap() {
 
   // 啟動雙北全域 3D 真實建築物系統 (60 FPS 視錐剔除 ✕ 空間網格 ✕ LOD 批次幾何)
   init3DBuildingsLayer();
+
+  // 註冊 MapLibre 3D 雙引擎鏡頭同步與 HUD 建築計數（僅在 moveend/zoomend 查詢，絕不每幀跑）
+  map.on('move zoom', syncMapLibre3DFromLeaflet);
+  map.on('moveend zoomend', updateMapLibre3DBuildingCountHUD);
+
+  // A9 存檔相容：若上次存檔為 maplibre3d，待 Leaflet map 與舊 3D 層都建好後再切換並同步 #tileSelect
+  if (savedState && savedState.baseLayerKey === 'maplibre3d') {
+    switchBaseLayer('maplibre3d');
+    const sel = document.getElementById('tileSelect');
+    if (sel) sel.value = currentBaseLayerKey;
+  }
 
   console.log('✅ 1:1 真實雙北網路街道全景圖與四軌大眾運輸已全數載入完成！');
 }
@@ -1045,7 +1091,7 @@ function harmonizeMapTheme(themeKey) {
 
   // 自適應雷達視野圈色調 (850m 生活圈保持無填色全透明，絕不覆蓋暗色)
   if (localFoVRadarCircle) {
-    if (themeKey === 'esri_street' || themeKey === 'nlsc') {
+    if (themeKey === 'esri_street' || themeKey === 'nlsc' || themeKey === 'maplibre3d') {
       localFoVRadarCircle.setStyle({ color: '#2563eb', fillColor: 'transparent', fillOpacity: 0 });
     } else if (themeKey === 'satellite') {
       localFoVRadarCircle.setStyle({ color: '#facc15', fillColor: 'transparent', fillOpacity: 0 });
@@ -7106,17 +7152,614 @@ function updateVisibleStoreCountHUD(showStores) {
 }
 
 // ──────────────────────────────────────────
-// 10. 切換 1:1 真實網路底圖 (NLSC / Esri / OSM / 賽博暗黑 / 衛星)
+// 10. 切換 1:1 真實網路底圖 (雙北 3D 大地圖 / NLSC / Esri / OSM / 賽博暗黑 / 衛星)
 // ──────────────────────────────────────────
-function switchBaseLayer(layerKey) {
-  if (!baseLayers[layerKey] || layerKey === currentBaseLayerKey) return;
 
-  map.removeLayer(activeBaseLayer);
-  activeBaseLayer = baseLayers[layerKey];
+// 方案 1（2026-12-12 精細化圖層）：保留建築屋頂提亮、分級路名、分級地標標籤；
+// 依 Alan 決議：3D 底圖不重複畫捷運線（由上層 Leaflet 既有捷運線與即時列車呈現）；
+// 手機依 A8 護欄自動隱藏 building-line / road-label-* / poi-label-* 與關閉 fill-extrusion-vertical-gradient。
+function buildMapLibre3DStyle() {
+  const mobile = isCoarsePointerOrSmallScreen();
+  return {
+    version: 8,
+    sources: {
+      merged: {
+        type: 'vector',
+        url: getMapLibre3DTileUrl(),
+        attribution: '© OpenStreetMap contributors'
+      }
+    },
+    layers: [
+      {
+        id: 'background',
+        type: 'background',
+        paint: { 'background-color': '#f2efe9' }
+      },
+      {
+        id: 'park-overview',
+        type: 'fill',
+        source: 'merged',
+        'source-layer': 'park',
+        maxzoom: 12,
+        filter: ['<', ['get', 'area'], 300000],
+        paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 }
+      },
+      {
+        id: 'park',
+        type: 'fill',
+        source: 'merged',
+        'source-layer': 'park',
+        minzoom: 12,
+        paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 }
+      },
+      {
+        id: 'water',
+        type: 'fill',
+        source: 'merged',
+        'source-layer': 'water',
+        paint: { 'fill-color': '#a3c6e8', 'fill-opacity': 0.9 }
+      },
+      {
+        id: 'road',
+        type: 'line',
+        source: 'merged',
+        'source-layer': 'road',
+        paint: {
+          'line-color': ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            10, ['match', ['get', 'class'], 'major', 1.2, 'secondary', 0.8, 0.5],
+            14, ['match', ['get', 'class'], 'major', 3, 'secondary', 2, 1],
+            18, ['match', ['get', 'class'], 'major', 7, 'secondary', 5, 2.5]
+          ]
+        }
+      },
+      {
+        id: 'building-3d',
+        type: 'fill-extrusion',
+        source: 'merged',
+        'source-layer': 'building',
+        minzoom: mobile ? 13 : 12,
+        paint: {
+          'fill-extrusion-color': [
+            'match', ['get', 'kind'],
+            ['apartments', 'residential', 'house', 'detached', 'terrace',
+              'semidetached_house', 'bungalow', 'dormitory',
+              'static_caravan', 'houseboat'], '#f2a65a',
+            ['school', 'university', 'kindergarten', 'college'], '#2f6fed',
+            ['temple', 'church', 'chapel', 'cathedral', 'mosque',
+              'religious', 'shrine', 'monastery', 'place_of_worship',
+              'wayside_shrine', 'pagoda'], '#d92b2b',
+            ['commercial', 'office', 'retail', 'hotel', 'kiosk',
+              'supermarket', 'mall', 'restaurant', 'marketplace',
+              'department_store', '(department_store'], '#8b5cf6',
+            ['industrial', 'warehouse', 'factory', 'manufacture',
+              'hangar', 'storage_tank', 'silo', 'data_center'], '#64748b',
+            ['civic', 'public', 'government', 'train_station',
+              'transportation', 'fire_station', 'police', 'library',
+              'museum', 'theatre', 'stadium', 'grandstand', 'pavilion',
+              'sports_hall', 'sports_centre', 'bridge', 'toll_booth',
+              'civil', 'public_transport', 'bus_station', 'railway',
+              'infrastructure', 'train_station;yes'], '#0e9594',
+            ['hospital', 'clinic', '醫院建築'], '#ec4899',
+            '#d6c7a8'
+          ],
+          'fill-extrusion-height': ['get', 'height'],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.92,
+          'fill-extrusion-vertical-gradient': !mobile
+        }
+      },
+      {
+        id: 'building-roof',
+        type: 'fill-extrusion',
+        source: 'merged',
+        'source-layer': 'building',
+        minzoom: 15,
+        layout: { visibility: mobile ? 'none' : 'visible' },
+        paint: {
+          'fill-extrusion-color': [
+            'match', ['get', 'kind'],
+            ['apartments', 'residential', 'house', 'detached', 'terrace',
+              'semidetached_house', 'bungalow', 'dormitory',
+              'static_caravan', 'houseboat'], '#f7c48c',
+            ['school', 'university', 'kindergarten', 'college'], '#6f9bf2',
+            ['temple', 'church', 'chapel', 'cathedral', 'mosque',
+              'religious', 'shrine', 'monastery', 'place_of_worship',
+              'wayside_shrine', 'pagoda'], '#e86a6a',
+            ['commercial', 'office', 'retail', 'hotel', 'kiosk',
+              'supermarket', 'mall', 'restaurant', 'marketplace',
+              'department_store', '(department_store'], '#b18cf9',
+            ['industrial', 'warehouse', 'factory', 'manufacture',
+              'hangar', 'storage_tank', 'silo', 'data_center'], '#93a3b5',
+            ['civic', 'public', 'government', 'train_station',
+              'transportation', 'fire_station', 'police', 'library',
+              'museum', 'theatre', 'stadium', 'grandstand', 'pavilion',
+              'sports_hall', 'sports_centre', 'bridge', 'toll_booth',
+              'civil', 'public_transport', 'bus_station', 'railway',
+              'infrastructure', 'train_station;yes'], '#4db8b7',
+            ['hospital', 'clinic', '醫院建築'], '#f28abb',
+            '#e6dcc4'
+          ],
+          'fill-extrusion-height': ['+', ['get', 'height'], 1],
+          'fill-extrusion-base': ['get', 'height'],
+          'fill-extrusion-opacity': 0.95,
+          'fill-extrusion-vertical-gradient': false
+        }
+      },
+      {
+        id: 'building-line',
+        type: 'line',
+        source: 'merged',
+        'source-layer': 'building',
+        minzoom: mobile ? 15 : 13,
+        layout: { visibility: mobile ? 'none' : 'visible' },
+        paint: { 'line-color': '#6b5d4f', 'line-width': 0.5, 'line-opacity': 0.5 }
+      },
+      {
+        id: 'road-label-major',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'road',
+        minzoom: 12.5,
+        filter: ['all', ['==', ['get', 'class'], 'major'], ['!=', ['get', 'name'], '']],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'symbol-placement': 'line',
+          'text-field': ['get', 'name'],
+          'text-size': 13,
+          'symbol-spacing': 350
+        },
+        paint: {
+          'text-color': '#4a4238',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.6
+        }
+      },
+      {
+        id: 'road-label-secondary',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'road',
+        minzoom: 14,
+        filter: ['all', ['==', ['get', 'class'], 'secondary'], ['!=', ['get', 'name'], '']],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'symbol-placement': 'line',
+          'text-field': ['get', 'name'],
+          'text-size': 12,
+          'symbol-spacing': 300
+        },
+        paint: {
+          'text-color': '#5a5148',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.5
+        }
+      },
+      {
+        id: 'road-label-minor',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'road',
+        minzoom: 15.5,
+        filter: ['all', ['==', ['get', 'class'], 'minor'], ['!=', ['get', 'name'], '']],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'symbol-placement': 'line',
+          'text-field': ['get', 'name'],
+          'text-size': 11,
+          'symbol-spacing': 250
+        },
+        paint: {
+          'text-color': '#6b6156',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.4
+        }
+      },
+      {
+        id: 'poi-label-1',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'poi',
+        minzoom: 12,
+        filter: ['==', ['get', 'rank'], 1],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'text-field': ['get', 'name'],
+          'text-size': 13,
+          'text-max-width': 9,
+          'text-padding': 2,
+          'symbol-sort-key': ['get', 'rank']
+        },
+        paint: {
+          'text-color': '#3d362e',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.8
+        }
+      },
+      {
+        id: 'poi-label-2',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'poi',
+        minzoom: 14,
+        filter: ['==', ['get', 'rank'], 2],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'text-field': ['get', 'name'],
+          'text-size': 12,
+          'text-max-width': 9,
+          'text-padding': 2,
+          'symbol-sort-key': ['get', 'rank']
+        },
+        paint: {
+          'text-color': '#4a4238',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.6
+        }
+      },
+      {
+        id: 'poi-label-3',
+        type: 'symbol',
+        source: 'merged',
+        'source-layer': 'poi',
+        minzoom: 15.5,
+        filter: ['==', ['get', 'rank'], 3],
+        layout: {
+          visibility: mobile ? 'none' : 'visible',
+          'text-field': ['get', 'name'],
+          'text-size': 11,
+          'text-max-width': 8,
+          'text-padding': 2,
+          'symbol-sort-key': ['get', 'rank']
+        },
+        paint: {
+          'text-color': '#5a5148',
+          'text-halo-color': '#f7f4ec',
+          'text-halo-width': 1.4
+        }
+      }
+    ]
+  };
+}
+
+function initMapLibre3D() {
+  if (map3d) return map3d;
+  if (typeof maplibregl === 'undefined' || typeof pmtiles === 'undefined') {
+    console.warn('[3D地圖] MapLibre/PMTiles 未載入，保留 Leaflet 底圖');
+    return null;
+  }
+
+  try {
+    if (!map3dProtocolRegistered) {
+      const protocol = new pmtiles.Protocol();
+      maplibregl.addProtocol('pmtiles', protocol.tile);
+      map3dProtocolRegistered = true;
+    }
+
+    const center = map ? map.getCenter() : { lat: 25.05, lng: 121.55 };
+    const leafletZoom = map ? map.getZoom() : 14;
+
+    map3d = new maplibregl.Map({
+      container: 'map3d',
+      style: buildMapLibre3DStyle(),
+      center: toLngLat(center.lat, center.lng),
+      zoom: Math.max(8, Math.min(18, leafletZoom - 1)),
+      pitch: 0,
+      bearing: 0,
+      minZoom: 8,
+      maxZoom: 18,
+      localIdeographFontFamily: 'PingFang TC, Microsoft JhengHei, Noto Serif CJK TC, sans-serif',
+      attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors' },
+      interactive: false // 第一版由 Leaflet 接拖曳/點擊，MapLibre 只跟隨鏡頭
+    });
+
+    window.map3d = map3d; // 不要覆蓋 window.map；那是 Leaflet
+    map3d.on('load', () => {
+      map3dReady = true;
+      syncMapLibre3DFromLeaflet();
+      updateMapLibre3DBuildingCountHUD();
+    });
+    map3d.on('error', (e) => {
+      console.warn('[3D地圖] 載入錯誤', e && e.error ? e.error.message : e);
+      if (!map3dReady && isMapLibre3DActive) {
+        if (typeof showNavToast === 'function') {
+          showNavToast('⚠️ 3D 圖磚載入失敗，已自動退回 2D 底圖');
+        }
+        switchBaseLayer('nlsc');
+      }
+    });
+    const canvas = typeof map3d.getCanvas === 'function' ? map3d.getCanvas() : null;
+    if (canvas) {
+      canvas.addEventListener('webglcontextlost', (ev) => {
+        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+        console.warn('[3D地圖] WebGL context lost，自動退回 2D 底圖');
+        if (isMapLibre3DActive) {
+          if (typeof showNavToast === 'function') {
+            showNavToast('⚠️ WebGL 3D 繪圖環境中斷，已自動退回 2D 底圖');
+          }
+          switchBaseLayer('nlsc');
+        }
+      });
+    }
+    return map3d;
+  } catch (err) {
+    console.warn('[3D地圖] WebGL 或 MapLibre 初始化失敗，安全退回 Leaflet:', err);
+    map3d = null;
+    map3dReady = false;
+    return null;
+  }
+}
+
+function syncMapLibre3DFromLeaflet() {
+  if (!map3d || !map || !isMapLibre3DActive) return;
+  const c = map.getCenter();
+  map3d.jumpTo({
+    center: toLngLat(c.lat, c.lng),
+    zoom: Math.max(8, Math.min(18, map.getZoom() - 1)),
+    bearing: 0
+    // pitch 由 3D 按鈕控制；不要在每次 move 把 pitch 洗掉
+  });
+}
+
+function updateMapLibre3DBuildingCountHUD() {
+  if (!isMapLibre3DActive) return;
+  const hud = document.getElementById('hud3DBuildingCount');
+  if (!hud) return;
+  if (!map3d || !map3dReady) {
+    hud.innerText = '載入中…';
+    return;
+  }
+  if (!map3d.isStyleLoaded() || !map3d.getLayer('building-3d')) return;
+  const minZ = isCoarsePointerOrSmallScreen() ? 13 : 12;
+  if (map3d.getZoom() < minZ) {
+    hud.innerText = `放大至 z${minZ + 1} 顯示建築`;
+    return;
+  }
+  try {
+    const feats = map3d.queryRenderedFeatures({ layers: ['building-3d'] });
+    hud.innerText = `${feats.length.toLocaleString()} 棟 (WebGL 3D)`;
+  } catch (err) {
+    hud.innerText = '—';
+  }
+}
+
+function updateMap3DPitchButtonUI() {
+  const btn = document.getElementById('btnToggle3DBuildings');
+  if (!btn || !isMapLibre3DActive) return;
+  const isTilted = map3dPitch > 0;
+  btn.classList.toggle('active', isTilted);
+  btn.innerHTML = `<span>🏙️ 3D 建築傾斜視角 (WebGL)</span><span style="color:${isTilted ? '#38bdf8' : '#94a3b8'};">${isTilted ? `3D ${map3dPitch}°` : '平面 0°'}</span>`;
+}
+
+function setMap3DPitch(deg) {
+  const target = Math.max(0, Math.min(60, Number(deg) || 0));
+  map3dPitch = target;
+  if (map3d && isMapLibre3DActive) {
+    map3d.jumpTo({ pitch: map3dPitch, bearing: 0 });
+  }
+  updateMap3DPitchButtonUI();
+  return map3dPitch;
+}
+window.setMap3DPitch = setMap3DPitch;
+
+// A6 36 個走訪紅點（座標 100% 依清單，與遊戲 50 案件標記分開；畫在 Leaflet 獨立圖層以確保雙引擎點擊與 popup 正常）
+const MAP3D_STOPS = [
+  { label: '1-1', name: '第一趟 廣州街胡椒餅攤', lngLat: [121.5002, 25.0368] },
+  { label: '1-2', name: '第一趟 剝皮寮', lngLat: [121.4997, 25.0373] },
+  { label: '1-3', name: '第一趟 青山宮', lngLat: [121.4997, 25.0383] },
+  { label: '1-4', name: '第一趟 清水巖', lngLat: [121.5010, 25.0366] },
+  { label: '1-5', name: '第一趟 西門町', lngLat: [121.5081, 25.0422] },
+  { label: '1-6', name: '第一趟 龍山寺（地標）', lngLat: [121.4995, 25.0355] },
+  { label: '2-1', name: '第二趟 迪化街中藥行（05）', lngLat: [121.5108, 25.0555] },
+  { label: '2-2', name: '第二趟 永樂布莊（19）', lngLat: [121.5105, 25.0550] },
+  { label: '2-3', name: '第二趟 北門廣場（18）', lngLat: [121.5108, 25.0486] },
+  { label: '2-4', name: '第二趟 台北郵局（49）', lngLat: [121.5114, 25.0477] },
+  { label: '2-5', name: '第二趟 當代藝術館（40）', lngLat: [121.5195, 25.0500] },
+  { label: '2-6', name: '第二趟 中山地下街（20，地下）', lngLat: [121.5195, 25.0530] },
+  { label: '2-7', name: '第二趟 華山（44）', lngLat: [121.5294, 25.0448] },
+  { label: '站', name: '台北車站', lngLat: [121.5170, 25.0478] },
+  { label: '3-1', name: '第三趟 海關碼頭（07）', lngLat: [121.43195, 25.1745] },
+  { label: '3-2', name: '第三趟 紅毛城（11）', lngLat: [121.43292, 25.17538] },
+  { label: '3-3', name: '第三趟 偕醫館（17）', lngLat: [121.43853, 25.17182] },
+  { label: '3-4', name: '第三趟 重建街防空洞（15）', lngLat: [121.4418, 25.1708] },
+  { label: '3-5', name: '第三趟 渡船頭阿給老店（12）', lngLat: [121.4414, 25.16968] },
+  { label: '4-1', name: '第四趟 北投旅館（08）', lngLat: [121.5138, 25.1392] },
+  { label: '4-2', name: '第四趟 溫泉博物館（24）', lngLat: [121.50715, 25.13659] },
+  { label: '4-3', name: '第四趟 科教館（09）', lngLat: [121.51671, 25.09612] },
+  { label: '4-4', name: '第四趟 天文館（26）', lngLat: [121.51833, 25.09617] },
+  { label: '4-5', name: '第四趟 士林夜市冰品攤（29）', lngLat: [121.5245, 25.0885] },
+  { label: '5-1', name: '第五趟 林家花園（21）', lngLat: [121.4563, 25.0114] },
+  { label: '5-2', name: '第五趟 林家花園（39）', lngLat: [121.4543, 25.0098] },
+  { label: '5-3', name: '第五趟 製鼓館（32）', lngLat: [121.4510, 25.0345] },
+  { label: '5-4', name: '第五趟 緬甸街（33）', lngLat: [121.50753, 24.98506] },
+  { label: '5-5', name: '第五趟 世界豆漿大王（37）', lngLat: [121.51612, 25.01548] },
+  { label: '5-6', name: '第五趟 空軍一村（34）', lngLat: [121.49880, 25.05764] },
+  { label: '6-1', name: '第六趟 三峽染坊（46）', lngLat: [121.3695, 24.9335] },
+  { label: '6-2', name: '第六趟 鶯歌陶瓷老街（47）', lngLat: [121.3495, 24.9525] },
+  { label: '7-1', name: '第七趟 貓空纜車站（25）', lngLat: [121.588, 24.968] },
+  { label: '7-2', name: '第七趟 黃金博物館（48）', lngLat: [121.85612, 25.10846] },
+  { label: '7-3', name: '第七趟 醉月湖（50）', lngLat: [121.53767, 25.01997] },
+  { label: '7-4', name: '第七趟 竹子湖花田（23）', lngLat: [121.535, 25.174] }
+];
+
+function ensureMap3DStopsLayer() {
+  if (map3dStopsLayerGroup || !map) return map3dStopsLayerGroup;
+  map3dStopsLayerGroup = L.layerGroup();
+  MAP3D_STOPS.forEach((s) => {
+    const icon = L.divIcon({
+      className: 'map3d-stop-divicon',
+      html: `<div class="stop-marker">${s.label}</div>`,
+      iconSize: [28, 24],
+      iconAnchor: [14, 12]
+    });
+    // MAP3D_STOPS.lngLat 是 [lon, lat]，統一經由 fromLngLat helper 轉為 Leaflet [lat, lon]
+    const marker = L.marker(fromLngLat(s.lngLat), { icon, zIndexOffset: 500 });
+    marker.bindPopup(`<div style="font-size:13px;font-weight:700;color:#0f172a;">📍 ${s.label} ${s.name}</div>`);
+    marker.addTo(map3dStopsLayerGroup);
+  });
+  return map3dStopsLayerGroup;
+}
+
+function toggleMap3DStopsLayer(forceState) {
+  if (!map) return;
+  ensureMap3DStopsLayer();
+  isMap3DStopsVisible = typeof forceState === 'boolean' ? forceState : !isMap3DStopsVisible;
+  if (isMap3DStopsVisible) {
+    if (map3dStopsLayerGroup && !map.hasLayer(map3dStopsLayerGroup)) {
+      map3dStopsLayerGroup.addTo(map);
+    }
+  } else {
+    if (map3dStopsLayerGroup && map.hasLayer(map3dStopsLayerGroup)) {
+      map.removeLayer(map3dStopsLayerGroup);
+    }
+  }
+  const btn = document.getElementById('btnToggleMap3DStops');
+  if (btn) {
+    btn.classList.toggle('active', isMap3DStopsVisible);
+    btn.innerHTML = `<span>📍 36 走訪路線紅點</span><span style="color:${isMap3DStopsVisible ? '#f87171' : '#94a3b8'};">${isMap3DStopsVisible ? 'ON (36)' : 'OFF'}</span>`;
+  }
+}
+
+function enableMapLibre3DMode() {
+  const prevBaseKey = (currentBaseLayerKey && baseLayers[currentBaseLayerKey]) ? currentBaseLayerKey : 'nlsc';
+  const inst = initMapLibre3D();
+  if (!inst) {
+    if (typeof showNavToast === 'function') {
+      showNavToast('⚠️ 雙北 3D 大地圖（WebGL／PMTiles）無法啟動，已自動保留原 2D 底圖');
+    }
+    const sel = document.getElementById('tileSelect');
+    if (sel) sel.value = prevBaseKey;
+    if (!activeBaseLayer && baseLayers[prevBaseKey]) {
+      activeBaseLayer = baseLayers[prevBaseKey];
+      activeBaseLayer.addTo(map);
+    }
+    return;
+  }
+
+  isMapLibre3DActive = true;
+  currentBaseLayerKey = 'maplibre3d';
+  document.body.dataset.mapEngine = 'maplibre3d';
+
+  // 移除 Leaflet raster 底圖（避免背景載入浪費資源與觸發備援誤判）
+  if (activeBaseLayer && map.hasLayer(activeBaseLayer)) {
+    map.removeLayer(activeBaseLayer);
+  }
+  activeBaseLayer = null;
+
+  // 停用舊 Canvas 偽 3D 建築，杜絕雙重渲染
+  if (preMap3DBuildingsActive === null) {
+    preMap3DBuildingsActive = !!is3DBuildingsActive;
+  }
+  is3DBuildingsActive = false;
+  if (buildings3DLabelGroup) buildings3DLabelGroup.clearLayers();
+  if (buildings3DCanvasLayer && map) {
+    buildings3DCanvasLayer._render();
+    if (buildings3DCanvasLayer._canvas) {
+      buildings3DCanvasLayer._canvas.style.display = 'none';
+    }
+  }
+
+  // 顯示 3D 專屬控制盒、圖例與 ODbL 出處徽章（手機預設收合圖例）
+  const controlsBox = document.getElementById('map3dControlsBox');
+  if (controlsBox) controlsBox.hidden = false;
+  const legendEl = document.getElementById('map3dLegend');
+  if (legendEl) legendEl.hidden = false;
+  const legendDetails = document.getElementById('map3dLegendDetails');
+  if (legendDetails) legendDetails.open = !isCoarsePointerOrSmallScreen();
+  const attrEl = document.getElementById('map3dAttribution');
+  if (attrEl) attrEl.hidden = false;
+
+  const sel = document.getElementById('tileSelect');
+  if (sel) sel.value = 'maplibre3d';
+
+  const hudSource = document.getElementById('hudSource');
+  if (hudSource) hudSource.innerText = '雙北 3D 大地圖 (OpenStreetMap 向量圖磚・ODbL)';
+
+  // 隱藏可能殘留的 raster 載入膠囊
+  const loadingEl = document.getElementById('sectorLoadingIndicator');
+  if (loadingEl) loadingEl.style.display = 'none';
+
+  harmonizeMapTheme('maplibre3d');
+  updateMap3DPitchButtonUI();
+
+  if (typeof map3d.resize === 'function') map3d.resize();
+  syncMapLibre3DFromLeaflet();
+  updateMapLibre3DBuildingCountHUD();
+  saveMapState();
+}
+
+function disableMapLibre3DMode() {
+  if (!isMapLibre3DActive) return;
+  isMapLibre3DActive = false;
+  delete document.body.dataset.mapEngine;
+
+  if (isMap3DStopsVisible) toggleMap3DStopsLayer(false);
+
+  const controlsBox = document.getElementById('map3dControlsBox');
+  if (controlsBox) controlsBox.hidden = true;
+  const legendEl = document.getElementById('map3dLegend');
+  if (legendEl) legendEl.hidden = true;
+  const attrEl = document.getElementById('map3dAttribution');
+  if (attrEl) attrEl.hidden = true;
+
+  // MapLibre pitch 回 0、bearing 回 0
+  map3dPitch = 0;
+  if (map3d) {
+    map3d.jumpTo({ pitch: 0, bearing: 0 });
+  }
+
+  // 依切換前狀態恢復舊 Canvas 建築（不無條件打開造成卡頓）
+  if (preMap3DBuildingsActive !== null) {
+    is3DBuildingsActive = preMap3DBuildingsActive;
+    preMap3DBuildingsActive = null;
+  }
+  if (buildings3DCanvasLayer && buildings3DCanvasLayer._canvas) {
+    buildings3DCanvasLayer._canvas.style.display = '';
+  }
+  const btn = document.getElementById('btnToggle3DBuildings');
+  if (btn) {
+    btn.classList.toggle('active', is3DBuildingsActive);
+    let stateText = '3D OFF';
+    if (is3DBuildingsActive) {
+      const themeBadge = buildingWireframeTheme === 'neon'
+        ? '霓虹鋼骨'
+        : (buildingWireframeTheme === 'blueprint' ? '工程藍圖' : '水晶玻璃');
+      stateText = `${themeBadge} ON`;
+    }
+    btn.innerHTML = `<span>🏙️ 雙北建築物框架 (60FPS)</span><span style="color:${is3DBuildingsActive ? '#38bdf8' : '#94a3b8'};">${stateText}</span>`;
+  }
+  if (buildings3DCanvasLayer && map) {
+    buildings3DCanvasLayer._render();
+  }
+}
+
+function switchBaseLayer(layerKey) {
+  if (layerKey === 'maplibre3d') {
+    enableMapLibre3DMode();
+    return;
+  }
+
+  const targetKey = baseLayers[layerKey] ? layerKey : 'nlsc';
+  const wasMapLibre3D = isMapLibre3DActive;
+  if (wasMapLibre3D) {
+    disableMapLibre3DMode();
+  }
+
+  if (!baseLayers[targetKey]) return;
+  if (!wasMapLibre3D && targetKey === currentBaseLayerKey && activeBaseLayer) return;
+
+  if (activeBaseLayer && map.hasLayer(activeBaseLayer)) {
+    map.removeLayer(activeBaseLayer);
+  }
+  activeBaseLayer = baseLayers[targetKey];
   activeBaseLayer.addTo(map);
 
+  const sel = document.getElementById('tileSelect');
+  if (sel) sel.value = targetKey;
+
   // 動態主題換裝 (自適應切換道路色系、包邊厚度與聚光暗角)
-  harmonizeMapTheme(layerKey);
+  harmonizeMapTheme(targetKey);
 
   // 確保街道高光圖層、高速公路與路牌標籤始終置頂於底圖之上，街道 100% 清楚可辨
   if (streetsLayerGroup && map.hasLayer(streetsLayerGroup)) {
@@ -7133,9 +7776,11 @@ function switchBaseLayer(layerKey) {
     dark: '賽博暗黑夜間圖 (黑曜石霓虹街道複合)',
     satellite: '實體高空衛星 ✕ 1:1 真實街道複合圖層'
   };
-  const layerDisplayName = names[layerKey] || layerKey;
+  const layerDisplayName = names[targetKey] || targetKey;
   const hudSource = document.getElementById('hudSource');
   if (hudSource) hudSource.innerText = layerDisplayName;
+
+  saveMapState();
 
   // #2：切換底圖時呼叫 showSectorLoading 顯示載入提示並監控新底圖圖層
   showSectorLoading(layerDisplayName);
@@ -7156,7 +7801,7 @@ let sectorLoadingCleanupLoadListeners = null;
 
 function getActiveBaseTileLayers() {
   const layers = [];
-  if (!activeBaseLayer) return layers;
+  if (isMapLibre3DActive || !activeBaseLayer) return layers;
   if (typeof activeBaseLayer.eachLayer === 'function') {
     activeBaseLayer.eachLayer(child => {
       if (child && typeof child.getContainer === 'function') {
@@ -7185,6 +7830,12 @@ function showSectorLoading(name) {
   if (typeof sectorLoadingCleanupLoadListeners === 'function') {
     sectorLoadingCleanupLoadListeners();
     sectorLoadingCleanupLoadListeners = null;
+  }
+
+  // MapLibre 3D 向量圖磚模式無 Leaflet raster tile container，直接跳過避免膠囊卡住
+  if (isMapLibre3DActive || !activeBaseLayer) {
+    el.style.display = 'none';
+    return;
   }
 
   let sectorLoadingFailDismissTimer = null;
@@ -10399,6 +11050,11 @@ function init3DBuildingsLayer() {
       m.off('moveend zoomend resize', this._render, this);
     },
     _render: function() {
+      if (isMapLibre3DActive) {
+        if (this._ctx) this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
+        if (buildings3DLabelGroup) buildings3DLabelGroup.clearLayers();
+        return;
+      }
       if (!is3DBuildingsActive) {
         if (this._ctx) this._ctx.clearRect(0, 0, this._canvas.width, this._canvas.height);
         if (buildings3DLabelGroup) buildings3DLabelGroup.clearLayers();
@@ -10535,6 +11191,18 @@ function inspect3DBuilding(buildingId) {
 }
 
 function toggle3DBuildingsLayer() {
+  // 在 MapLibre 3D 模式下，按鈕改控 pitch：平面 (0°) ↔ 3D (45°)，不啟用舊 Canvas 建築避免雙重渲染
+  if (isMapLibre3DActive) {
+    const nextPitch = map3dPitch === 0 ? 45 : 0;
+    setMap3DPitch(nextPitch);
+    if (typeof showNavToast === 'function') {
+      showNavToast(nextPitch > 0
+        ? `🏙️ 3D 建築傾斜視角已切換至 ${nextPitch}°（雙引擎試作：上層標記在傾斜時可能產生透視偏移）`
+        : '🏙️ 3D 地圖已切回平面正俯視 0°（標記對齊最準確）');
+    }
+    return;
+  }
+
   if (!is3DBuildingsActive) {
     is3DBuildingsActive = true;
     buildingWireframeTheme = 'neon';

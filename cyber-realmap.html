@@ -7,6 +7,9 @@
   
   <!-- Leaflet CSS (本機 vendor 優先，CDN 備援，支援 1:1 真實網路地圖 OSM/CARTO/衛星) -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';">
+
+  <!-- MapLibre GL JS CSS (本機 vendor 優先，CDN 備援，支援雙北 3D 向量大地圖) -->
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
   
   <!-- 專屬全息賽博樣式表 -->
   <link rel="stylesheet" href="cyber-realmap.css">
@@ -18,8 +21,10 @@
   <!-- 全息雷達掃描遮罩動畫 -->
   <div class="radar-scan-wave" id="radarScanWave"></div>
 
-  <!-- 1:1 真實網路圖資畫布 (Leaflet 支援 OSM / CARTO / 衛星 / 巷弄門牌) -->
+  <!-- 1:1 真實網路圖資畫布 (雙引擎：下層 MapLibre 3D 向量圖磚 ✕ 上層 Leaflet 遊戲圖層) -->
+  <div id="map3d" aria-hidden="true"></div>
   <div id="map"></div>
+  <div id="map3dAttribution" class="map3d-attribution-badge" hidden>© OpenStreetMap contributors</div>
   <div id="vignetteSpotlight" class="vignette-spotlight-layer"></div>
 
   <!-- 🧭 Google Maps 風格導航方位羅盤 (Compass HUD) -->
@@ -207,12 +212,37 @@
 
     <div style="font-size:10px; color:#38bdf8; font-weight:800; margin-bottom:4px;">🗺️ 1:1 真實網路底圖切換 (NLSC 原生 18x・微觀向量標線疊圖):</div>
     <select id="tileSelect" onchange="switchBaseLayer(this.value)" style="width:100%; background:rgba(30,41,59,0.9); border:1px solid #00f0ff; color:#fff; padding:6px; border-radius:4px; font-size:11px; margin-bottom:10px; outline:none; cursor:pointer;">
+      <option value="maplibre3d">🏙️ 雙北 3D 大地圖 (OpenStreetMap 向量圖磚・建築照種類上色)</option>
       <option value="nlsc" selected>🇹🇼 臺灣通用電子地圖 (內政部國土測繪 繁中街道全圖・最清晰（至 18x）)</option>
       <option value="esri_street">🗺️ Esri 真實街道全景圖 (高對比街廓・中文路名清楚標註)</option>
       <option value="osm">🌐 OpenStreetMap 繁體中文標準街道 (高覆蓋率巷弄路網)</option>
       <option value="dark">🛰️ 賽博暗黑夜間圖 (黑曜石底圖 ✕ 高對比霓虹街道複合)</option>
       <option value="satellite">🌍 1:1 實體高空衛星 ✕ 真實街道路網全息複合圖層</option>
     </select>
+
+    <!-- 雙北 3D 大地圖專屬控制：36 走訪紅點開關 ＋ 建築種類圖例（右側面板內，手機可收合） -->
+    <div id="map3dControlsBox" class="map3d-controls-box" hidden>
+      <button type="button" class="tactical-tool-btn" id="btnToggleMap3DStops" onclick="toggleMap3DStopsLayer()" style="width:100%; margin-bottom:6px;">
+        <span>📍 36 走訪路線紅點</span>
+        <span style="color:#94a3b8;">OFF</span>
+      </button>
+      <details id="map3dLegendDetails" class="map3d-legend-details" open>
+        <summary>🎨 3D 建築種類與地景圖例</summary>
+        <div id="map3dLegend" hidden>
+          <span class="sw" style="background:#f2a65a"></span>住宅
+          <span class="sw" style="background:#2f6fed"></span>學校
+          <span class="sw" style="background:#d92b2b"></span>廟宇／宗教
+          <span class="sw" style="background:#8b5cf6"></span>商業／商辦
+          <span class="sw" style="background:#64748b"></span>工業
+          <span class="sw" style="background:#0e9594"></span>公共／政府
+          <span class="sw" style="background:#ec4899"></span>醫療
+          <span class="sw" style="background:#d6c7a8"></span>其他（種類未知）<br>
+          <span class="ln"></span>道路
+          <span class="sw" style="background:#a9cba0"></span>公園綠地
+          <span class="sw" style="background:#a3c6e8"></span>水體
+        </div>
+      </details>
+    </div>
 
     <div style="font-size:10px; color:#34d399; font-weight:800; margin:8px 0 4px 0;">🚊 雙北大眾運輸四軌與實時交通圖層:</div>
     <div class="tool-btn-grid">
@@ -478,7 +508,11 @@
 
   <!-- Leaflet JS (本機 vendor 優先，CDN 備援) -->
   <script src="vendor/leaflet/leaflet.js" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';"></script>
-  
+
+  <!-- PMTiles v3 & MapLibre GL JS 5.24.1 (本機 vendor 優先，CDN 備援；順序：pmtiles → maplibre) -->
+  <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
+  <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
+
   <!-- 核心地圖邏輯腳本 (1:1 真實網路地圖純實體) -->
   <script src="cyber-realmap.js"></script>
 </body>
