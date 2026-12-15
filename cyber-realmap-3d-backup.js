@@ -658,12 +658,20 @@ function initCyberRealMap() {
   map.on('move zoom', syncMapLibre3DFromLeaflet);
   map.on('moveend zoomend', updateMapLibre3DBuildingCountHUD);
 
-  // A9 存檔相容：若上次存檔為 maplibre3d，待 Leaflet map 與舊 3D 層都建好後再切換並同步 #tileSelect
-  if (savedState && savedState.baseLayerKey === 'maplibre3d') {
+  // 依 Alan 決議：高負載圖層預設關閉（你要開才會開、你要關就會關），預設開啟 3D 地圖保順暢
+  applyMap3DLeanDefaultsOnce();
+
+  // 預設啟動雙北 3D 大地圖（若存檔有明確選過其他 2D 底圖則尊重存檔；未知 key 退回 maplibre3d）
+  const targetInitialBase = (savedState && savedState.baseLayerKey && baseLayers[savedState.baseLayerKey])
+    ? savedState.baseLayerKey
+    : 'maplibre3d';
+  if (targetInitialBase === 'maplibre3d') {
     switchBaseLayer('maplibre3d');
-    const sel = document.getElementById('tileSelect');
-    if (sel) sel.value = currentBaseLayerKey;
+  } else {
+    switchBaseLayer(targetInitialBase);
   }
+  const sel = document.getElementById('tileSelect');
+  if (sel) sel.value = currentBaseLayerKey;
 
   console.log('✅ 1:1 真實雙北網路街道全景圖與四軌大眾運輸已全數載入完成！');
 }
@@ -7094,7 +7102,7 @@ function filterStoreMarkers(brandKey, btnElement) {
 function updateStoreLODVisibility() {
   const currentZoom = map.getZoom();
   // 核心：放大至 >= 15.0 (街道/街廓等級) 才浮現商店官方樣式標示；縮小至雙北廣域概覽時完全隱藏，保持視界純淨清爽！
-  const showStores = currentZoom >= 15.0;
+  const showStores = (typeof isStoresMasterVisible === 'undefined' ? true : isStoresMasterVisible) && currentZoom >= 15.0;
 
   const commercialBrands = [
     'wanjiafu', 'lejiakang', 'carrefour', 'seven', 'familymart',
@@ -7265,7 +7273,7 @@ function buildMapLibre3DStyle() {
         source: 'merged',
         'source-layer': 'building',
         minzoom: mobile ? 16 : 14.5,
-        layout: { visibility: mobile ? 'none' : 'visible' },
+        layout: { visibility: isMap3DBuildingLineVisible ? 'visible' : 'none' },
         paint: { 'line-color': '#6b5d4f', 'line-width': 0.5, 'line-opacity': 0.5 }
       },
       {
@@ -7336,7 +7344,7 @@ function buildMapLibre3DStyle() {
         minzoom: 12,
         filter: ['==', ['get', 'rank'], 1],
         layout: {
-          visibility: mobile ? 'none' : 'visible',
+          visibility: isMap3DPoiLabelsVisible ? 'visible' : 'none',
           'text-field': ['get', 'name'],
           'text-size': 13,
           'text-max-width': 9,
@@ -7357,7 +7365,7 @@ function buildMapLibre3DStyle() {
         minzoom: 14,
         filter: ['==', ['get', 'rank'], 2],
         layout: {
-          visibility: mobile ? 'none' : 'visible',
+          visibility: isMap3DPoiLabelsVisible ? 'visible' : 'none',
           'text-field': ['get', 'name'],
           'text-size': 12,
           'text-max-width': 9,
@@ -7378,7 +7386,7 @@ function buildMapLibre3DStyle() {
         minzoom: 15.5,
         filter: ['==', ['get', 'rank'], 3],
         layout: {
-          visibility: mobile ? 'none' : 'visible',
+          visibility: isMap3DPoiLabelsVisible ? 'visible' : 'none',
           'text-field': ['get', 'name'],
           'text-size': 11,
           'text-max-width': 8,
@@ -7606,6 +7614,102 @@ function toggleMap3DStopsLayer(forceState) {
     btn.classList.toggle('active', isMap3DStopsVisible);
     btn.innerHTML = `<span>📍 36 走訪路線紅點</span><span style="color:${isMap3DStopsVisible ? '#f87171' : '#94a3b8'};">${isMap3DStopsVisible ? 'ON (36)' : 'OFF'}</span>`;
   }
+}
+
+let isMap3DBuildingLineVisible = false;
+let isMap3DPoiLabelsVisible = false;
+let isStoresMasterVisible = false;
+let isSectorsMasterVisible = false;
+let hasAppliedMap3DLeanDefaults = false;
+
+function toggleMap3DBuildingLine(forceState) {
+  isMap3DBuildingLineVisible = typeof forceState === 'boolean' ? forceState : !isMap3DBuildingLineVisible;
+  if (map3d && map3d.isStyleLoaded() && map3d.getLayer('building-line')) {
+    map3d.setLayoutProperty('building-line', 'visibility', isMap3DBuildingLineVisible ? 'visible' : 'none');
+  }
+  const btn = document.getElementById('btnToggleMap3DBuildingLine');
+  if (btn) {
+    btn.classList.toggle('active', isMap3DBuildingLineVisible);
+    btn.innerHTML = `<span>📐 3D 建築邊線</span><span style="color:${isMap3DBuildingLineVisible ? '#38bdf8' : '#94a3b8'};">${isMap3DBuildingLineVisible ? 'ON' : 'OFF'}</span>`;
+  }
+}
+
+function toggleMap3DPoiLabels(forceState) {
+  isMap3DPoiLabelsVisible = typeof forceState === 'boolean' ? forceState : !isMap3DPoiLabelsVisible;
+  if (map3d && map3d.isStyleLoaded()) {
+    ['poi-label-1', 'poi-label-2', 'poi-label-3'].forEach((id) => {
+      if (map3d.getLayer(id)) {
+        map3d.setLayoutProperty(id, 'visibility', isMap3DPoiLabelsVisible ? 'visible' : 'none');
+      }
+    });
+  }
+  const btn = document.getElementById('btnToggleMap3DPoiLabels');
+  if (btn) {
+    btn.classList.toggle('active', isMap3DPoiLabelsVisible);
+    btn.innerHTML = `<span>🏷️ 3D 地標文字</span><span style="color:${isMap3DPoiLabelsVisible ? '#38bdf8' : '#94a3b8'};">${isMap3DPoiLabelsVisible ? 'ON' : 'OFF'}</span>`;
+  }
+}
+
+function toggleStoresMasterLayer(forceState) {
+  isStoresMasterVisible = typeof forceState === 'boolean' ? forceState : !isStoresMasterVisible;
+  if (map) {
+    if (storeClusterGroup) {
+      if (isStoresMasterVisible && !map.hasLayer(storeClusterGroup)) storeClusterGroup.addTo(map);
+      if (!isStoresMasterVisible && map.hasLayer(storeClusterGroup)) map.removeLayer(storeClusterGroup);
+    }
+    if (typeof storeMarkerGroups === 'object' && storeMarkerGroups) {
+      Object.values(storeMarkerGroups).forEach((grp) => {
+        if (!grp) return;
+        if (isStoresMasterVisible && !map.hasLayer(grp)) grp.addTo(map);
+        if (!isStoresMasterVisible && map.hasLayer(grp)) map.removeLayer(grp);
+      });
+    }
+    if (isStoresMasterVisible && typeof updateStoreLODVisibility === 'function') {
+      updateStoreLODVisibility();
+    }
+  }
+  const btn = document.getElementById('btnToggleStoresMaster');
+  if (btn) {
+    btn.classList.toggle('active', isStoresMasterVisible);
+    btn.innerHTML = `<span>🏪 377 店家標記</span><span style="color:${isStoresMasterVisible ? '#38bdf8' : '#94a3b8'};">${isStoresMasterVisible ? 'ON' : 'OFF'}</span>`;
+  }
+}
+
+function toggleSectorsMasterLayer(forceState) {
+  isSectorsMasterVisible = typeof forceState === 'boolean' ? forceState : !isSectorsMasterVisible;
+  if (map) {
+    [sectorsLayerGroup, typeof historicLandmarksLayerGroup !== 'undefined' ? historicLandmarksLayerGroup : null].forEach((grp) => {
+      if (!grp) return;
+      if (isSectorsMasterVisible && !map.hasLayer(grp)) grp.addTo(map);
+      if (!isSectorsMasterVisible && map.hasLayer(grp)) map.removeLayer(grp);
+    });
+  }
+  const btn = document.getElementById('btnToggleSectorsMaster');
+  if (btn) {
+    btn.classList.toggle('active', isSectorsMasterVisible);
+    btn.innerHTML = `<span>🗺️ 41 區與古蹟</span><span style="color:${isSectorsMasterVisible ? '#38bdf8' : '#94a3b8'};">${isSectorsMasterVisible ? 'ON' : 'OFF'}</span>`;
+  }
+}
+
+// 預設關閉 6 大高負載圖層（你要開才會開，你要關就會關），確保 3D 預設畫面絲滑順暢
+function applyMap3DLeanDefaultsOnce() {
+  if (hasAppliedMap3DLeanDefaults) return;
+  hasAppliedMap3DLeanDefaults = true;
+  if (typeof isTransitLiveSyncEnabled !== 'undefined' && isTransitLiveSyncEnabled && typeof toggleTransitLiveSync === 'function') toggleTransitLiveSync();
+  if (typeof isBusVisible !== 'undefined' && isBusVisible && typeof toggleBusLayer === 'function') toggleBusLayer();
+  if (typeof isBusFleetVisible !== 'undefined' && isBusFleetVisible && typeof toggleBusFleetLayer === 'function') toggleBusFleetLayer();
+  if (typeof isThsrVisible !== 'undefined' && isThsrVisible && typeof toggleThsrLayer === 'function') toggleThsrLayer();
+  if (typeof isTraVisible !== 'undefined' && isTraVisible && typeof toggleTraLayer === 'function') toggleTraLayer();
+  if (typeof isMrtVisible !== 'undefined' && isMrtVisible && typeof toggleMrtLayer === 'function') toggleMrtLayer();
+  if (typeof isMrtTrainsVisible !== 'undefined' && isMrtTrainsVisible && typeof toggleMrtTrainsLayer === 'function') toggleMrtTrainsLayer();
+  if (typeof isStationLabelsVisible !== 'undefined' && isStationLabelsVisible && typeof toggleStationLabels === 'function') toggleStationLabels();
+  if (typeof isUnderConstructionVisible !== 'undefined' && isUnderConstructionVisible && typeof toggleUnderConstructionLayer === 'function') toggleUnderConstructionLayer();
+  if (typeof isConstructionSyncEnabled !== 'undefined' && isConstructionSyncEnabled && typeof toggleConstructionSync === 'function') toggleConstructionSync();
+  if (typeof isCoachHubsVisible !== 'undefined' && isCoachHubsVisible && typeof toggleCoachHubsLayer === 'function') toggleCoachHubsLayer();
+  toggleStoresMasterLayer(false);
+  toggleSectorsMasterLayer(false);
+  toggleMap3DBuildingLine(false);
+  toggleMap3DPoiLabels(false);
 }
 
 function enableMapLibre3DMode() {
