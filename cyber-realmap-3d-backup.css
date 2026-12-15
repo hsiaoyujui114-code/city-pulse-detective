@@ -1,3246 +1,750 @@
 /* ==========================================================================
-   NEO-TAIPEI 1:1 REAL HOLO-MAP (雙北全息科技地圖 - 附檔樣式表)
-   風格：賽博龐克・黑曜石深邃底板・全息霓虹光譜・高科技戰術 HUD
+   雙北漫遊：都會行蹤 — 純 MapLibre GL JS 5.24.1 單引擎 3D 地圖樣式表
    ========================================================================== */
 
 :root {
-  --bg-space: #070d24;
-  --panel-bg: rgba(13, 22, 45, 0.9);
-  --panel-border: rgba(0, 240, 255, 0.35);
-  --cyan-glow: #00f0ff;
-  --blue-neon: #0088ff;
-  --emerald-neon: #10b981;
-  --magenta-neon: #f43f5e;
-  --amber-neon: #f59e0b;
-  --text-main: #e2e8f0;
-  --text-dim: #94a3b8;
-  --font-mono: 'SF Mono', Monaco, Menlo, 'Consolas', 'Courier New', monospace;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --bg-panel: rgba(15, 23, 42, 0.88);
+  --bg-card: rgba(15, 23, 42, 0.96);
+  --border-glow: rgba(56, 189, 248, 0.4);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-cyan: #38bdf8;
+  --accent-amber: #fbbf24;
+  --accent-red: #ef4444;
+  --accent-green: #22c55e;
 }
 
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
 }
 
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--bg-space);
-  font-family: var(--font-sans);
+  background: #f2efe9;
   color: var(--text-main);
-  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* 1:1 真實 MapLibre / Leaflet 畫布容器 (深星空藍底色，絕不黑屏) */
+/* 唯一主地圖容器 */
 #map {
+  position: fixed;
+  inset: 0;
   width: 100vw;
   height: 100vh;
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  background-color: #070d24;
-  transform: translateZ(0); /* 啟用獨立 GPU 渲染層 */
-  will-change: transform;
-}
-
-/* 🏙️ 雙北 3D 大地圖底層容器 (MapLibre GL JS 雙引擎試作版：下層 3D、上層 Leaflet) */
-#map3d {
-  width: 100vw;
-  height: 100vh;
-  position: absolute;
-  top: 0;
-  left: 0;
   z-index: 1;
   background: #f2efe9;
-  visibility: hidden;
-  pointer-events: none;
 }
 
-body[data-map-engine="maplibre3d"] #map3d {
-  visibility: visible;
+/* MapLibre NavigationControl 避開頂部與右側面板 */
+.maplibregl-ctrl-top-right {
+  top: 66px !important;
+  right: 12px !important;
+  z-index: 20 !important;
 }
 
-body[data-map-engine="maplibre3d"] #map,
-body[data-map-engine="maplibre3d"] .leaflet-container {
-  background: transparent !important;
-  background-image: none !important;
+.maplibregl-ctrl-bottom-right {
+  bottom: 34px !important;
+  right: 12px !important;
 }
 
-body[data-map-engine="maplibre3d"] .leaflet-tile-pane {
-  display: none;
-}
-
-/* 3D WebGL 模式下暫停全螢幕雷達掃描與暗角聚光燈重繪，避免與 WebGL 搶佔 GPU 合成頻寬 */
-body[data-map-engine="maplibre3d"] .radar-scan-wave,
-body[data-map-engine="maplibre3d"] .vignette-spotlight-layer {
-  display: none !important;
-  animation: none !important;
-}
-
-.map3d-controls-box {
-  margin: 0 0 8px 0;
-}
-
-.map3d-legend-details {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 6px;
-  padding: 5px 8px;
-}
-
-.map3d-legend-details > summary {
-  font-size: 11px;
-  font-weight: 700;
-  color: #38bdf8;
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-
-.map3d-legend-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-#map3dLegend {
-  font-size: 11px;
-  line-height: 1.7;
-  margin: 6px 0 4px;
-  color: #e2e8f0;
-}
-
-#map3dLegend .sw {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  margin: 0 4px 0 8px;
-  vertical-align: -1px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
-#map3dLegend .sw:first-child {
-  margin-left: 0;
-}
-
-#map3dLegend .ln {
-  display: inline-block;
-  width: 14px;
-  height: 0;
-  border-top: 3px solid #b3aa97;
-  margin-right: 5px;
-  vertical-align: 2px;
-}
-
-.stop-marker {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 5px;
-  border-radius: 12px;
-  background: #dc2626;
-  color: #fff;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: bold;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.map3d-stop-divicon {
-  background: transparent;
-  border: none;
-}
-
-/* ODbL 出處固定可見徽章（避免被上層 Leaflet 或 HUD 面板遮擋，桌機與手機皆可見） */
+/* ODbL 出處固定可見徽章（桌機與手機皆不被 HUD 遮擋） */
 .map3d-attribution-badge {
   position: fixed;
   left: 12px;
   bottom: 34px;
-  z-index: 650;
-  padding: 2px 8px;
+  z-index: 50;
+  padding: 3px 9px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.82);
   color: #e2e8f0;
-  border: 1px solid rgba(148, 163, 184, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.45);
   font-size: 11px;
   line-height: 1.4;
   pointer-events: none;
 }
 
-@media (max-width: 768px) {
-  .map3d-attribution-badge {
-    left: 8px;
-    bottom: 36px;
-    font-size: 10px;
-    padding: 2px 6px;
-  }
-}
-
-/* 頂部全息戰術導航條 (Top Tactical Navigation Bar) */
-.holo-top-bar {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  right: 12px;
-  height: 52px;
-  z-index: 100;
+/* 頂部導覽列 */
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  background: var(--panel-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  padding: 0 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7), inset 0 0 12px rgba(0, 240, 255, 0.08);
-  overflow: hidden;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid var(--border-glow);
+  backdrop-filter: blur(8px);
 }
 
-.brand-section {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.brand-block {
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
-.holo-badge-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(0, 136, 255, 0.3));
-  border: 1px solid var(--cyan-glow);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
-  animation: pulse-border 2.5s infinite;
-}
-
-.brand-title-wrap {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-section {
-  flex-shrink: 0;
-}
-.brand-main-title {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-  color: #ffffff;
+.brand-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
   display: flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
 }
 
-.companion-badge {
+.badge-3d {
   font-size: 10px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid var(--emerald-neon);
-  color: #34d399;
-  font-weight: 800;
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #7dd3fc;
 }
 
-.brand-sub-title {
-  font-size: 10px;
-  color: var(--cyan-glow);
-  letter-spacing: 0.3px;
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 245px;
 }
 
-/* 特區快速躍遷按鈕列 (Quick Jump Sectors Bar) */
-.jump-scroll-wrap {
+.top-controls {
   display: flex;
   align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 240, 255, 0.45) transparent;
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 4px 0;
-}
-.strip-scroll-btn {
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(0, 240, 255, 0.4);
-  color: #38bdf8;
-  border-radius: 6px;
-  width: 24px;
-  height: 28px;
-  flex-shrink: 0;
-  cursor: pointer;
-  font-size: 10px;
-  font-weight: 900;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-}
-.strip-scroll-btn:hover {
-  background: rgba(0, 240, 255, 0.2);
-  color: #ffffff;
-}
-.strip-scroll-btn.strip-scroll-sm {
-  width: 22px;
-  height: 24px;
-  font-size: 9px;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.jump-scroll-wrap::-webkit-scrollbar {
-  display: none;
+.top-select {
+  background: rgba(30, 41, 59, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  max-width: 175px;
+  cursor: pointer;
+  outline: none;
 }
 
-.jump-chip {
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(0, 240, 255, 0.25);
-  color: #e2e8f0;
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.2s ease;
+.top-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.jump-chip:hover {
-  background: rgba(0, 240, 255, 0.2);
-  border-color: var(--cyan-glow);
-  color: #ffffff;
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
-  transform: translateY(-1px);
-}
-
-.jump-chip.active {
-  background: linear-gradient(135deg, rgba(2, 132, 199, 0.8), rgba(3, 105, 161, 0.9));
-  border-color: var(--cyan-glow);
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
-}
-
-/* 主附切換按鈕 */
-.dual-track-btn {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border: 1px solid #38bdf8;
-  color: #ffffff;
+  padding: 5px 10px;
   border-radius: 6px;
-  padding: 7px 14px;
-  font-size: 11px;
-  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(30, 41, 59, 0.92);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  display: inline-flex;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.top-btn:hover {
+  background: rgba(51, 65, 85, 0.96);
+  border-color: var(--accent-cyan);
+}
+
+.top-btn.active {
+  background: rgba(139, 92, 246, 0.35);
+  border-color: #c084fc;
+  color: #f5d0fe;
+}
+
+.btn-lantern {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.9), rgba(217, 119, 6, 0.85));
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+
+.btn-lantern:hover {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.95), rgba(245, 158, 11, 0.92));
+}
+
+.mobile-only {
+  display: none;
+}
+
+/* 左上角遙測 HUD */
+.telemetry-hud {
+  position: fixed;
+  top: 66px;
+  left: 12px;
+  z-index: 30;
+  width: 256px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  box-shadow: 0 0 14px rgba(37, 99, 235, 0.5);
-  transition: all 0.2s ease;
+  gap: 8px;
+}
+
+.hud-label {
+  color: var(--text-muted);
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.dual-track-btn:hover {
-  background: linear-gradient(135deg, #0369a1, #1d4ed8);
-  border-color: #7dd3fc;
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.7);
-  transform: translateY(-1px);
+.hud-val {
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 左側即時遙測 HUD 面板 (Left Telemetry Panel) */
-.left-telemetry-panel {
-  position: absolute;
-  top: 192px;
-  left: 12px;
-  width: 288px;
-  z-index: 100;
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-  font-family: var(--font-mono);
-  max-height: calc(100vh - 250px);
+.hud-val.accent { color: #7dd3fc; }
+.hud-val.cyan { color: #38bdf8; }
+.hud-val.amber { color: #fbbf24; }
+
+/* 右側圖層與圖例面板 */
+.layers-panel {
+  position: fixed;
+  top: 174px;
+  right: 12px;
+  z-index: 30;
+  width: 266px;
+  max-height: calc(100vh - 216px);
   overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  backdrop-filter: blur(8px);
 }
 
 .panel-header {
-  font-size: 10px;
-  font-weight: 900;
-  color: var(--cyan-glow);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.2);
-  padding-bottom: 6px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.panel-close-btn {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #e2e8f0;
+  border-radius: 4px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.panel-section {
   margin-bottom: 10px;
 }
 
-.telemetry-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+.panel-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
   font-size: 10.5px;
+  font-weight: 700;
+  color: #93c5fd;
   margin-bottom: 6px;
 }
-.telemetry-label {
+
+.btn-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.layer-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.8);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.layer-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(51, 65, 85, 0.9);
+}
+
+.layer-btn.active {
+  border-color: rgba(56, 189, 248, 0.7);
+  background: rgba(14, 116, 144, 0.32);
+}
+
+.layer-btn .state-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
   white-space: nowrap;
-  flex-shrink: 0;
-}
-.telemetry-val {
-  text-align: right;
-  word-break: keep-all;
 }
 
-.telemetry-label {
-  color: var(--text-dim);
-}
-
-.telemetry-val {
-  color: #38bdf8;
-  font-weight: 700;
-}
-
-.telemetry-val.highlight {
+.layer-btn.active .state-tag {
   color: #4ade80;
 }
 
-/* 特區探測器大標籤 */
-.sector-detector-box {
-  margin-top: 10px;
-  padding: 8px 10px;
-  background: rgba(2, 6, 23, 0.6);
-  border: 1px dashed rgba(0, 240, 255, 0.3);
-  border-radius: 6px;
+.sub-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 5px 8px;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
-.sector-title {
-  font-size: 12px;
-  font-weight: 900;
+.mini-select {
+  flex: 1;
+  background: rgba(15, 23, 42, 0.92);
   color: #f8fafc;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
 }
 
-.sector-sub {
-  font-size: 10px;
-  color: var(--text-dim);
-  margin-top: 3px;
-}
-
-/* 右側戰術圖層控制與掃描工具箱 (Right Tactical Control Panel) */
-.right-tactical-panel {
-  position: absolute;
-  top: 192px;
-  right: 12px;
-  width: 274px;
-  z-index: 100;
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-  max-height: calc(100vh - 250px);
-  overflow-y: auto;
-}
-
-.tool-btn-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.tactical-tool-btn {
-  background: rgba(30, 41, 59, 0.85);
-  border: 1px solid rgba(0, 240, 255, 0.25);
-  color: #f1f5f9;
+/* 建築圖例（可收合） */
+.legend-details {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 6px;
-  padding: 6px 9px;
-  font-size: 10.5px;
+  padding: 6px 8px;
+}
+
+.legend-details > summary {
+  font-size: 11px;
   font-weight: 700;
+  color: #38bdf8;
   cursor: pointer;
+  user-select: none;
+}
+
+.legend-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin-top: 7px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.legend-body .sw {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: -1px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.legend-body .ln {
+  display: inline-block;
+  width: 13px;
+  height: 0;
+  border-top: 3px solid #b3aa97;
+  margin-right: 5px;
+  vertical-align: 3px;
+}
+
+/* 玩家單一 MapLibre Marker */
+.player-avatar-marker {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #38bdf8 0%, #0284c7 70%, #0f172a 100%);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  transition: all 0.2s ease;
-  width: 100%;
-  white-space: nowrap;
-}
-.tactical-tool-btn span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
-}
-.tactical-tool-btn span:last-child {
-  flex-shrink: 0;
-  font-size: 10px;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+  user-select: none;
 }
 
-.tactical-tool-btn:hover {
-  background: rgba(0, 240, 255, 0.2);
-  border-color: var(--cyan-glow);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+.player-avatar-marker.ghost {
+  background: radial-gradient(circle, #e879f9 0%, #9333ea 70%, #1e1b4b 100%);
+  box-shadow: 0 0 18px rgba(192, 132, 252, 0.95);
 }
 
-.tactical-tool-btn.active {
-  background: rgba(16, 185, 129, 0.25);
-  border-color: var(--emerald-neon);
-  color: #34d399;
-}
-
-/* 底部操作提示 (Bottom Hint Bar) */
+/* 底部操作提示條 */
 .bottom-hint-bar {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--panel-border);
-  border-radius: 16px;
-  padding: 4px 14px;
-  font-size: 10.5px;
-  line-height: 1.45;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 5px 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 11px;
+  color: #cbd5e1;
+  text-align: center;
   white-space: nowrap;
-  width: max-content;
-  max-width: calc(100vw - 32px);
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-dim);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  pointer-events: none;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
 }
 
-.hint-key {
-  color: var(--cyan-glow);
-  font-weight: 800;
-  font-family: var(--font-mono);
+.bottom-hint-bar kbd {
+  background: rgba(51, 65, 85, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 3px;
+  padding: 0 4px;
+  font-size: 10px;
+  color: #38bdf8;
+  font-family: inherit;
 }
 
-/* 全息雷達掃描動畫遮罩 (Radar Scan Wave) */
-.radar-scan-wave {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 50;
-  background: radial-gradient(circle at center, rgba(0, 240, 255, 0.15) 0%, rgba(0, 240, 255, 0.03) 40%, transparent 70%);
+/* Toast 通知 */
+.nav-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 1200;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid var(--accent-cyan);
+  color: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 600;
   opacity: 0;
-  transition: opacity 0.5s ease;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  max-width: 90vw;
+  text-align: center;
 }
 
-.radar-scan-wave.active {
+.nav-toast.show {
   opacity: 1;
-  animation: radar-pulse 2s infinite ease-out;
+  transform: translateX(-50%) translateY(0);
 }
 
-@keyframes radar-pulse {
-  0% { transform: scale(0.6); opacity: 0.8; }
-  100% { transform: scale(1.6); opacity: 0; }
-}
-
-@keyframes pulse-border {
-  0%, 100% { box-shadow: 0 0 8px rgba(0, 240, 255, 0.3); }
-  50% { box-shadow: 0 0 16px rgba(0, 240, 255, 0.7); }
-}
-
-/* MapLibre 彈窗高科技賽博樣式 (Holographic Store Popup) */
+/* MapLibre Popup 樣式微調 */
 .maplibregl-popup {
+  z-index: 60;
   max-width: 300px !important;
-  z-index: 200;
 }
 
 .maplibregl-popup-content {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid var(--cyan-glow) !important;
-  border-radius: 8px !important;
-  padding: 12px 14px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 16px rgba(0, 240, 255, 0.4) !important;
+  background: rgba(15, 23, 42, 0.96) !important;
   color: #f1f5f9 !important;
-}
-
-.maplibregl-popup-tip {
-  border-top-color: var(--cyan-glow) !important;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 8px !important;
+  padding: 10px 12px !important;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
 }
 
 .maplibregl-popup-close-button {
-  color: var(--cyan-glow) !important;
+  color: #94a3b8 !important;
   font-size: 16px !important;
-  padding: 4px 8px !important;
+  padding: 2px 6px !important;
 }
 
-.store-popup-header {
+.maplibregl-popup-tip {
+  border-top-color: rgba(15, 23, 42, 0.96) !important;
+  border-bottom-color: rgba(15, 23, 42, 0.96) !important;
+}
+
+.popup-title {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 800;
   color: #38bdf8;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.2);
-  padding-bottom: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
-.store-popup-type {
-  font-size: 10px;
+.popup-meta {
+  color: #cbd5e1;
+  font-size: 11.5px;
+  margin-bottom: 3px;
+}
+
+.popup-badge {
+  display: inline-block;
   padding: 1px 6px;
   border-radius: 4px;
-  font-weight: 800;
-}
-
-.type-wanjiafu {
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid #ef4444;
-  color: #f87171;
-}
-
-.type-lejiakang {
-  background: rgba(0, 240, 255, 0.2);
-  border: 1px solid var(--cyan-glow);
-  color: #38bdf8;
-}
-
-.type-cvs {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid var(--emerald-neon);
-  color: #34d399;
-}
-
-.store-popup-address {
-  font-size: 11px;
-  color: var(--text-dim);
-  margin-bottom: 6px;
-}
-
-.store-popup-supplies {
-  font-size: 10px;
-  background: rgba(2, 6, 23, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  padding: 6px 8px;
-  margin-top: 6px;
-}
-
-.supply-tag {
-  display: inline-block;
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.2);
-  border-radius: 3px;
-  padding: 2px 6px;
-  margin: 2px 2px 2px 0;
-  color: #cbd5e1;
-}
-
-/* ─── 🚨 10 大生活科學探究示範案件跳轉條 (Top Strip) ─── */
-.cases-top-strip {
-  position: absolute;
-  top: 68px;
-  left: 12px;
-  right: 12px;
-  height: 38px;
-  z-index: 95;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(10, 18, 38, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(244, 63, 94, 0.35);
-  border-radius: 8px;
-  padding: 0 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-  overflow: hidden;
-}
-
-.cases-strip-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 900;
-  color: #f43f5e;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.cases-chips-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  flex: 1;
-}
-.cases-chips-wrap::-webkit-scrollbar {
-  display: none;
-}
-
-.case-chip-btn {
-  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
-  padding: 3px 7px;
-  background: rgba(244, 63, 94, 0.12);
-  border: 1px solid rgba(244, 63, 94, 0.4);
-  border-radius: 6px;
-  color: #fda4af;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.2s ease;
+  margin-top: 3px;
 }
 
-.case-chip-btn:hover, .case-chip-btn.active {
-  background: linear-gradient(135deg, rgba(244, 63, 94, 0.4), rgba(225, 29, 72, 0.6));
-  border-color: #f43f5e;
-  color: #ffffff;
-  box-shadow: 0 0 10px rgba(244, 63, 94, 0.6);
-  transform: translateY(-1px);
-}
+.popup-badge.live { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.5); }
+.popup-badge.sim { background: rgba(251, 191, 36, 0.2); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.5); }
+.popup-badge.stale { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
 
-.case-chip-subject {
-  font-size: 9px;
-  padding: 1px 4px;
-  background: rgba(0, 240, 255, 0.2);
-  border-radius: 3px;
-  color: #67e8f9;
-}
-
-/* ─── 🚨 現場發光警報標記 (Beacon Marker) ─── */
-.crime-beacon-marker {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #f43f5e 40%, rgba(244, 63, 94, 0.2) 80%);
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 16px #f43f5e, 0 0 32px rgba(244, 63, 94, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  cursor: pointer;
-  position: relative;
-  animation: beacon-pulse 1.8s infinite ease-out;
-}
-
-@keyframes beacon-pulse {
-  0% { transform: scale(0.9); box-shadow: 0 0 8px #f43f5e; }
-  50% { transform: scale(1.15); box-shadow: 0 0 24px #f43f5e, 0 0 40px rgba(244, 63, 94, 0.7); }
-  100% { transform: scale(0.9); box-shadow: 0 0 8px #f43f5e; }
-}
-
-.crime-beacon-label {
-  position: absolute;
-  top: 34px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(3, 7, 18, 0.95);
-  border: 1px solid #f43f5e;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 10px;
-  font-weight: 800;
-  color: #fecdd3;
-  white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
-}
-
-/* ─── 案件戰術詳情彈窗 (Case Brief Modal) ─── */
-.case-brief-modal {
+/* 彈窗 Modal（z-index 2000 確保絕不被遮擋） */
+.modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2500;
-  background: rgba(2, 6, 23, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  z-index: 2000;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
 }
 
-.case-brief-card {
+.modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.modal-card {
   width: 100%;
   max-width: 680px;
-  max-height: 85vh;
-  background: linear-gradient(145deg, #0f172a, #0b1120);
-  border: 1px solid var(--cyan-glow);
+  max-height: 86vh;
+  background: var(--bg-card);
+  border: 1px solid rgba(56, 189, 248, 0.55);
   border-radius: 12px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 240, 255, 0.3);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modal-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
 }
 
-@keyframes modal-pop {
-  0% { opacity: 0; transform: scale(0.95); }
-  100% { opacity: 1; transform: scale(1); }
+.modal-card-sm {
+  max-width: 520px;
 }
 
-.case-card-header {
-  padding: 16px 20px;
-  background: rgba(15, 23, 42, 0.95);
-  border-bottom: 1px solid rgba(0, 240, 255, 0.25);
+.modal-header {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
 }
 
-.case-card-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.case-card-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
+.modal-case-id {
+  display: inline-block;
   font-size: 11px;
-  font-weight: 900;
-  color: #f43f5e;
+  font-weight: 800;
+  color: #fecaca;
+  background: rgba(220, 38, 38, 0.35);
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-bottom: 4px;
 }
 
-.case-card-title {
-  font-size: 17px;
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 0.5px;
+.modal-header h2 {
+  font-size: 16px;
+  color: #f8fafc;
+  line-height: 1.35;
 }
 
-.case-card-sub {
+.modal-subtitle {
   font-size: 12px;
-  color: #38bdf8;
+  color: #93c5fd;
+  margin-top: 3px;
 }
 
-.case-card-close {
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #cbd5e1;
-  font-size: 18px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+.modal-close-btn {
+  background: rgba(30, 41, 59, 0.9);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 14px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-.case-card-close:hover {
-  background: #f43f5e;
-  border-color: #f43f5e;
-  color: #ffffff;
 }
 
-.case-card-body {
-  padding: 20px;
+.modal-body {
+  padding: 14px 16px;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
   font-size: 13px;
-  line-height: 1.6;
-}
-
-.case-meta-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  background: rgba(2, 6, 23, 0.5);
-  border: 1px solid rgba(0, 240, 255, 0.15);
-  border-radius: 8px;
-  padding: 12px;
-}
-
-.case-meta-item {
+  line-height: 1.65;
+  color: #e2e8f0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-.case-meta-label {
-  font-size: 11px;
-  color: var(--text-dim);
-  font-weight: 700;
-}
-.case-meta-val {
-  font-size: 12.5px;
-  color: #f1f5f9;
-  font-weight: 800;
+  gap: 10px;
 }
 
-.safe-kit-box {
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.4);
+.case-block {
+  background: rgba(30, 41, 59, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 8px;
-  padding: 12px 14px;
+  padding: 10px 12px;
 }
-.safe-kit-title {
-  color: #34d399;
-  font-weight: 900;
+
+.case-block-title {
   font-size: 12px;
-  margin-bottom: 4px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.case-section-box {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 12px 14px;
-}
-.case-section-title {
+  font-weight: 800;
   color: #38bdf8;
-  font-weight: 900;
-  font-size: 12px;
-  margin-bottom: 6px;
-}
-
-.suspect-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
   margin-bottom: 4px;
-  font-size: 12px;
-}
-.suspect-name {
-  color: #fbbf24;
-  font-weight: 800;
-  white-space: nowrap;
 }
 
-.case-card-footer {
-  padding: 14px 20px;
-  background: rgba(15, 23, 42, 0.95);
-  border-top: 1px solid rgba(0, 240, 255, 0.2);
+.modal-footer {
+  padding: 10px 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-}
-
-.btn-fly-to-scene {
-  background: linear-gradient(135deg, #0284c7, #00f0ff);
-  border: none;
-  color: #030712;
-  font-weight: 900;
-  padding: 8px 18px;
-  border-radius: 6px;
-  cursor: pointer;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
-  transition: all 0.2s;
-}
-.btn-fly-to-scene:hover {
-  transform: scale(1.03);
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.8);
-}
-
-/* ─── Leaflet 1:1 真實網路地圖賽博覆蓋樣式 (CARTO / OSM / 衛星) ─── */
-.leaflet-container {
-  background-color: #070d24 !important;
-  background-image: radial-gradient(circle, rgba(0, 240, 255, 0.08) 1px, transparent 1px) !important;
-  background-size: 24px 24px !important;
-  font-family: var(--font-sans) !important;
-  transform: translateZ(0);
-}
-
-.leaflet-pane {
-  will-change: transform;
-}
-
-.leaflet-tile {
-  /* 底圖圖磚原生最高 18x，18x 以上為平滑放大（不用 crisp-edges，避免文字變硬馬賽克） */
-  image-rendering: auto;
-}
-
-body.map-zoom-street .leaflet-tile,
-body[data-map-zoom="street"] .leaflet-tile,
-body.map-zoom-ultra .leaflet-tile {
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-
-body.map-zoom-ultra .leaflet-tile {
-  filter: contrast(108%) saturate(106%) brightness(103%);
-}
-
-/* 👻 幽靈天眼自由巡航專用樣式 (Ghost Spectator Drone View) */
-.player-ghost-avatar-marker {
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.tactical-tool-btn.ghost-active {
-  border-color: #c084fc !important;
-  background: rgba(168, 85, 247, 0.28) !important;
-  box-shadow: 0 0 14px rgba(192, 132, 252, 0.7) !important;
-  color: #f3e8ff !important;
-}
-
-.leaflet-tile-pane {
-  /* ISSUE-33：拿掉 filter——filter 會把整個圖磚層光柵化，圖磚間次像素縫隙會透出底色變成接縫線 */
-  transform: translateZ(0);
-}
-
-/* ──────────────────────────────────────────
-   ☀️ 各風格底圖全域高亮透徹化 (Map Tile Brightness Enhancements)
-   ────────────────────────────────────────── */
-/* ISSUE-33：各主題底圖不再對圖磚層加 filter（會光柵化整層、露出接縫線）；亮度改由向量圖層補。 */
-
-/* 底層畫布自適應亮色，防止深色底透過切換與縫隙使地圖顯暗 */
-body[data-map-theme="nlsc"] #map,
-body[data-map-theme="esri_street"] #map,
-body[data-map-theme="osm"] #map {
-  background-color: #f8fafc !important;
-}
-
-body[data-map-theme="satellite"] #map {
-  background-color: #0f172a !important;
-}
-
-body[data-map-theme="dark"] #map {
-  background-color: #070d24 !important;
-}
-
-.leaflet-overlay-pane canvas {
-  will-change: transform;
-  transform: translateZ(0);
-}
-
-.leaflet-bar {
-  border: 1px solid var(--panel-border) !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.6) !important;
-  border-radius: 6px !important;
-  overflow: hidden;
-}
-
-.leaflet-bar a {
-  background-color: rgba(15, 23, 42, 0.95) !important;
-  color: var(--cyan-glow) !important;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.2) !important;
-  transition: all 0.2s;
-}
-
-.leaflet-bar a:hover {
-  background-color: rgba(2, 132, 199, 0.6) !important;
-  color: #ffffff !important;
-}
-
-.leaflet-popup-content-wrapper {
-  background: rgba(15, 23, 42, 0.96) !important;
-  border: 1px solid var(--cyan-glow) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 16px rgba(0, 240, 255, 0.4) !important;
-  color: #f1f5f9 !important;
-  padding: 0 !important;
-}
-
-.leaflet-popup-content {
-  margin: 12px 14px !important;
-  line-height: 1.4 !important;
-}
-
-.leaflet-popup-tip {
-  background: rgba(15, 23, 42, 0.96) !important;
-  border: 1px solid var(--cyan-glow) !important;
-}
-
-.leaflet-container a.leaflet-popup-close-button {
-  color: var(--cyan-glow) !important;
-  top: 8px !important;
-  right: 8px !important;
-  font-size: 16px !important;
-}
-
-/* 實體門市專屬官方品牌樣式標記 (Official Brand Style Signboard & Vector Pins) */
-.store-div-icon {
-  background: transparent !important;
-  border: none !important;
-}
-
-.store-holo-pin {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.65), 0 0 8px rgba(0,240,255,0.2);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-  user-select: none;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.store-holo-pin:hover {
-  transform: scale(1.3) translateY(-4px);
-  z-index: 1000 !important;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.85), 0 0 16px rgba(0,240,255,0.7);
-}
-
-/* 1. 7-Eleven 正統官方綠框白底橘綠紅三色標誌 */
-.pin-seven {
-  background: #ffffff !important;
-  border: 1.5px solid #008054 !important;
-  box-shadow: 0 0 10px rgba(0, 128, 84, 0.4), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-seven svg {
-  width: 28px;
-  height: 18px;
-  display: block;
-}
-
-/* 2. FamilyMart 全家便利商店 官方藍綠雙色橫條招牌 */
-.pin-familymart {
-  background: #ffffff !important;
-  border: 1.5px solid #009944 !important;
-  box-shadow: 0 0 10px rgba(0, 153, 68, 0.4), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-familymart svg {
-  width: 30px;
-  height: 20px;
-  display: block;
-}
-
-/* 3. 家樂福 Carrefour 經典 45度菱形紅白雙翼白C標誌 */
-.pin-carrefour,
-.pin-wanjiafu,
-.pin-lejiakang {
-  background: #ffffff !important;
-  border: 1.5px solid #254F9B !important;
-  box-shadow: 0 0 10px rgba(37, 79, 155, 0.45), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-  padding: 2px !important;
-}
-.pin-carrefour svg,
-.pin-wanjiafu svg,
-.pin-lejiakang svg {
-  width: 26px;
-  height: 17px;
-  display: block;
-}
-
-/* 4. 全聯福利中心 PX-Mart 經典深藍底雙環彩帶標誌 */
-.pin-pxmart {
-  background: #ffffff !important;
-  border: 1.5px solid #003da5 !important;
-  box-shadow: 0 0 10px rgba(0, 61, 165, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-pxmart svg {
-  width: 28px;
-  height: 18px;
-  display: block;
-}
-
-/* 5. 麥當勞 McDonald's 經典紅底金黃雙拱門 M 標誌 */
-.pin-mcdonalds {
-  background: #da291c !important;
-  border: 1.5px solid #ffc72c !important;
-  box-shadow: 0 0 12px rgba(218, 41, 28, 0.6), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-mcdonalds svg {
-  width: 26px;
-  height: 18px;
-  display: block;
-}
-
-/* 6. 星巴克 Starbucks 經典深綠圓形海妖雙尾賽蓮標誌 */
-.pin-starbucks {
-  background: #006241 !important;
-  border: 1.5px solid #ffffff !important;
-  box-shadow: 0 0 12px rgba(0, 98, 65, 0.6), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: 50% !important;
-}
-.pin-starbucks svg {
-  width: 22px;
-  height: 22px;
-  display: block;
-}
-
-/* 7. 摩斯漢堡 MOS Burger 官方紅底純白流線 M 標誌 */
-.pin-mosburger {
-  background: #d9251d !important;
-  border: 1.5px solid #ffffff !important;
-  box-shadow: 0 0 10px rgba(217, 37, 29, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-mosburger svg {
-  width: 26px;
-  height: 18px;
-  display: block;
-}
-
-/* 8. 屈臣氏 Watsons 官方湖水青綠底純白字樣招牌 */
-.pin-watsons {
-  background: #009aa6 !important;
-  border: 1.5px solid #ffffff !important;
-  box-shadow: 0 0 10px rgba(0, 154, 166, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 34px !important;
-  height: 20px !important;
-}
-.pin-watsons svg {
-  width: 30px;
-  height: 16px;
-  display: block;
-}
-
-/* 9. 康是美 Cosmed 官方鮮橘底白紅蝶花十字標誌 */
-.pin-cosmed {
-  background: #ff6600 !important;
-  border: 1.5px solid #ffffff !important;
-  box-shadow: 0 0 10px rgba(255, 102, 0, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 26px !important;
-  height: 26px !important;
-}
-.pin-cosmed svg {
-  width: 22px;
-  height: 22px;
-  display: block;
-}
-
-/* 10. CoCo 都可手搖飲 官方溫暖亮橘圓角笑臉標誌 */
-.pin-coco {
-  background: #f97316 !important;
-  border: 1.5px solid #ffffff !important;
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 32px !important;
-  height: 22px !important;
-}
-.pin-coco svg {
-  width: 28px;
-  height: 18px;
-  display: block;
-}
-
-/* 11. 雙北傳統市場與觀光夜市 經典金木牌樓與大紅燈籠樣式 */
-.pin-market {
-  background: linear-gradient(135deg, #78350f, #451a03) !important;
-  border: 1.5px solid #f59e0b !important;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 30px !important;
-  height: 24px !important;
-}
-.pin-market svg {
-  width: 26px;
-  height: 20px;
-  display: block;
-}
-
-/* 12. 大眾運輸捷運/公車/臺鐵/高鐵 官方代表色標誌 */
-.pin-transport {
-  background: #0f172a !important;
-  border: 1.5px solid #38bdf8 !important;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 50% !important;
-}
-.pin-transport svg {
-  width: 22px;
-  height: 22px;
-  display: block;
-}
-
-/* 13. 文化歷史古蹟與名勝 */
-.pin-landmark {
-  background: linear-gradient(135deg, #1e293b, #0f172a) !important;
-  border: 1.5px solid #c084fc !important;
-  box-shadow: 0 0 12px rgba(192, 132, 252, 0.5), 0 3px 8px rgba(0,0,0,0.6) !important;
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 50% !important;
-}
-.pin-landmark svg {
-  width: 20px;
-  height: 20px;
-  display: block;
-}
-
-/* 門市彈窗詳細卡片 */
-.store-popup-card {
-  min-width: 250px;
-  max-width: 320px;
-}
-.store-brand-pill {
-  font-size: 10px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  display: inline-block;
-  margin-right: 6px;
-}
-.store-coords-bar {
-  display: flex;
   gap: 8px;
-  font-size: 9px;
-  font-family: var(--font-mono);
-  color: #38bdf8;
-  background: rgba(2, 6, 23, 0.7);
-  padding: 3px 6px;
-  border-radius: 4px;
-  margin: 4px 0 6px 0;
-  border: 1px dashed rgba(0, 240, 255, 0.3);
 }
 
-/* 品牌過濾快捷列 (Store Filter Strip) */
-.store-filter-strip {
-  position: absolute;
-  top: 112px;
-  left: 12px;
-  right: 12px;
-  height: 36px;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(10, 18, 38, 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(0, 240, 255, 0.25);
-  border-radius: 8px;
-  padding: 0 10px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-  overflow: hidden;
-}
-.store-chips-wrap {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  flex: 1;
-  min-width: 0;
-}
-.store-chips-wrap::-webkit-scrollbar { display: none; }
-.store-filter-strip::-webkit-scrollbar { display: none; }
-.store-filter-label {
-  font-size: 10px;
-  font-weight: 800;
-  color: #38bdf8;
-  white-space: nowrap;
-}
-.filter-chip-btn {
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(0, 240, 255, 0.2);
-  color: #cbd5e1;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.filter-chip-btn:hover {
-  background: rgba(0, 240, 255, 0.25);
-  border-color: var(--cyan-glow);
-  color: #ffffff;
-}
-.filter-chip-btn.active {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border-color: #38bdf8;
-  color: #ffffff;
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
-}
-
-/* 街道高光與台灣經典路牌標籤 (Taiwan Street Name Tooltip) */
-.street-name-tooltip {
-  background: rgba(15, 23, 42, 0.95) !important;
-  border: 1px solid #38bdf8 !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  font-size: 11px !important;
-  padding: 3px 8px !important;
-  border-radius: 4px !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 10px rgba(0, 240, 255, 0.4) !important;
-  white-space: nowrap !important;
-}
-
-.street-name-tooltip::before {
-  border-top-color: #38bdf8 !important;
-}
-
-.road-badge-marker {
-  background: linear-gradient(135deg, #047857, #065f46);
-  border: 1.5px solid #a7f3d0;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 8px rgba(52, 211, 153, 0.5);
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.park-badge-marker {
-  background: linear-gradient(135deg, #059669, #065f46);
-  border: 1.5px solid #6ee7b7;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 6px;
-  border-radius: 4px;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 8px rgba(16, 185, 129, 0.5);
-  pointer-events: auto;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  transition: transform 0.2s ease;
-}
-
-.park-badge-marker:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
-}
-
-/* 🚅 高鐵、🚆 臺鐵、🚇 捷運與 🚌 公車 Marker 專屬全息樣式 */
-.transit-badge-pin {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 900;
+.modal-action-btn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(2, 132, 199, 0.85);
   color: #fff;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
-  border: 1.5px solid #fff;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s ease;
-}
-
-.transit-badge-pin:hover {
-  transform: translate(-50%, -50%) scale(1.15);
-  z-index: 1000 !important;
-}
-
-.pin-thsr {
-  background: linear-gradient(135deg, #ea580c, #c2410c);
-  border-color: #fdba74;
-  box-shadow: 0 0 10px rgba(234, 88, 12, 0.6);
-}
-
-.pin-tra {
-  background: linear-gradient(135deg, #0284c7, #0369a1);
-  border-color: #7dd3fc;
-  box-shadow: 0 0 10px rgba(2, 132, 199, 0.6);
-}
-
-.pin-mrt {
-  background: linear-gradient(135deg, #0f172a, #1e293b);
-  border-color: #00f0ff;
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
-}
-
-/* 🚇 台北捷運超高畫質向量標記 (Taipei Metro High-Res Official Pin) */
-.pin-mrt-vector {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  background: rgba(15, 23, 42, 0.94) !important;
-  backdrop-filter: blur(8px) !important;
-  border: 1.8px solid #00f0ff !important;
-  border-radius: 20px !important;
-  padding: 3px 9px 3px 5px !important;
-  box-shadow: 0 0 14px rgba(0, 240, 255, 0.4), 0 4px 10px rgba(0,0,0,0.6) !important;
-  color: #ffffff !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  white-space: nowrap !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease !important;
-}
-
-.pin-mrt-vector:hover {
-  transform: scale(1.18) translateY(-3px) !important;
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.75), 0 6px 14px rgba(0,0,0,0.85) !important;
-  z-index: 1000 !important;
-}
-
-.mrt-logo-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  background: #ffffff;
-  border-radius: 50%;
-  padding: 1px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
-}
-
-.mrt-logo-box svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
-.mrt-line-pill {
-  font-size: 9px;
-  font-weight: 900;
-  padding: 1px 5px;
-  border-radius: 10px;
-  letter-spacing: 0.5px;
-}
-
-.mrt-station-title {
-  letter-spacing: 0.5px;
-}
-
-.pin-mrt-compact-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.pin-mrt-compact-dot:hover {
-  transform: scale(2.0);
-  box-shadow: 0 0 14px rgba(0, 240, 255, 1.0);
-}
-
-.compact-dot-wrap {
-  width: 10px !important;
-  height: 10px !important;
-}
-
-.pin-ebus {
-  background: linear-gradient(135deg, #059669, #047857);
-  border-color: #6ee7b7;
-  box-shadow: 0 0 10px rgba(5, 150, 105, 0.6);
-}
-
-/* 🚌 大臺北公車即時檢索面板 (Taipei eBus Realtime Navigator Drawer) */
-.ebus-navigator-panel {
-  position: absolute;
-  top: 168px;
-  left: 274px;
-  width: 320px;
-  max-height: 480px;
-  background: rgba(15, 23, 42, 0.96);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--emerald-neon);
-  border-radius: 8px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(16, 185, 129, 0.2);
-  z-index: 120;
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  font-family: var(--font-sans);
-}
-
-.ebus-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid rgba(16, 185, 129, 0.3);
-  padding-bottom: 8px;
-  margin-bottom: 8px;
-}
-
-.ebus-panel-title {
-  font-size: 12px;
-  font-weight: 900;
-  color: #34d399;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ebus-search-input-wrap {
-  position: relative;
-  margin-bottom: 8px;
-}
-
-.ebus-search-input {
-  width: 100%;
-  background: rgba(30, 41, 59, 0.9);
-  border: 1px solid #10b981;
-  color: #ffffff;
-  padding: 6px 10px;
-  border-radius: 4px;
-  font-size: 11px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.ebus-search-input:focus {
-  border-color: #34d399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
-}
-
-.ebus-quick-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.ebus-chip-btn {
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  color: #cbd5e1;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.ebus-chip-btn:hover, .ebus-chip-btn.active {
-  background: rgba(16, 185, 129, 0.3);
-  border-color: #34d399;
-  color: #34d399;
+.modal-action-btn.secondary {
+  background: rgba(51, 65, 85, 0.9);
+  border-color: rgba(148, 163, 184, 0.45);
 }
 
-.ebus-results-list {
-  flex: 1;
-  overflow-y: auto;
-  max-height: 280px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 4px;
-}
-
-.ebus-result-card {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 6px;
-  padding: 8px;
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.ebus-result-card:hover {
-  background: rgba(16, 185, 129, 0.15);
-  border-color: #10b981;
-}
-
-.ebus-card-title {
-  font-size: 11px;
-  font-weight: 800;
-  color: #f8fafc;
+.backpack-item {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
 }
 
-.ebus-card-meta {
-  font-size: 10px;
+.backpack-item-name {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.backpack-item-desc {
+  font-size: 11.5px;
   color: #94a3b8;
-  margin-top: 3px;
-  line-height: 1.4;
 }
 
-.ebus-card-eta {
-  display: inline-block;
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border-radius: 3px;
-  padding: 1px 4px;
+.backpack-buy-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(14, 116, 144, 0.75);
+  color: #fff;
+  font-size: 11.5px;
   font-weight: 700;
-  font-size: 9px;
-  margin-top: 4px;
-}
-
-/* ──────────────────────────────────────────
-   🚦 台灣標準三色交通號誌樣式 (Traffic Light Signals)
-   ────────────────────────────────────────── */
-.traffic-light-signal-box {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1.5px solid #38bdf8;
-  border-radius: 16px;
-  padding: 3px 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
   cursor: pointer;
   white-space: nowrap;
-  backdrop-filter: blur(8px);
 }
 
-.tl-housing {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  background: #020617;
-  padding: 2px 4px;
-  border-radius: 10px;
-  border: 1px solid #334155;
+.backpack-buy-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.tl-lamp {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-  opacity: 0.22;
-  transition: all 0.25s ease;
-}
-
-.tl-lamp.tl-red { background: #ef4444; }
-.tl-lamp.tl-yellow { background: #eab308; }
-.tl-lamp.tl-green { background: #22c55e; }
-
-.tl-lamp.tl-red.active {
-  opacity: 1;
-  box-shadow: 0 0 10px #ef4444, 0 0 16px #ef4444;
-}
-
-.tl-lamp.tl-yellow.active {
-  opacity: 1;
-  box-shadow: 0 0 10px #eab308, 0 0 16px #eab308;
-}
-
-.tl-lamp.tl-green.active {
-  opacity: 1;
-  box-shadow: 0 0 10px #22c55e, 0 0 16px #22c55e;
-}
-
-.tl-countdown-pill {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.5);
-  font-family: monospace;
-}
-
-/* ──────────────────────────────────────────
-   🚧 興建中捷運站點標籤
-   ────────────────────────────────────────── */
-.pin-uc-station {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: rgba(15, 23, 42, 0.9);
-  color: #67e8f9;
-  font-size: 10px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 8px;
-  border: 1.5px dashed #06b6d4;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-}
-
-/* ──────────────────────────────────────────
-   🛣️ 國道高速公路編號盾牌
-   ────────────────────────────────────────── */
-.hwy-shield-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: #1e3a8a;
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 7px;
-  border-radius: 6px;
-  border: 1.5px solid #60a5fa;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
-  white-space: nowrap;
-}
-
-/* ──────────────────────────────────────────
-   🏢 國道客運轉運中樞標籤
-   ────────────────────────────────────────── */
-.coach-hub-pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: linear-gradient(135deg, #1e293b, #0f172a);
-  color: #f59e0b;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 3px 8px;
-  border-radius: 12px;
-  border: 1.5px solid #f59e0b;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
-  white-space: nowrap;
-}
-
-/* ──────────────────────────────────────────
-   ⚡ 地圖介面極致簡化 ✕ 依按鈕按需啟用站名與路名標籤
-   ────────────────────────────────────────── */
-.mrt-pin-hybrid {
-  display: inline-flex;
-  align-items: center;
-}
-
-/* 預設狀態 (未開按鈕)：全圖絕對簡潔！全面隱藏「中山國小」等冗長站名，僅顯示精緻微光點 */
-body:not(.show-station-labels) .mrt-pin-hybrid .pin-mrt-vector {
-  display: none !important;
-}
-body:not(.show-station-labels) .mrt-pin-hybrid .pin-mrt-compact-dot {
-  display: block !important;
-}
-body:not(.show-station-labels) .transit-badge-pin {
-  display: none !important;
-}
-
-/* 按下按鈕啟用 (預設啟用)：顯露捷運雙色標誌、路線膠囊與站名，並配合 LOD 視距分層 */
-body.show-station-labels .mrt-pin-hybrid .pin-mrt-vector {
-  display: inline-flex;
-}
-body.show-station-labels .mrt-pin-hybrid .pin-mrt-compact-dot,
-body.show-station-labels .mrt-pin-hybrid .mrt-hub-concentric-dot {
-  display: none;
-}
-body.show-station-labels .transit-badge-pin {
-  display: inline-flex;
-}
-
-/* 廣域與中觀視距 (Zoom < 16.5) 自動隱藏次要靜態站牌與轉運站標籤，徹底消除重新載入後站前徽章堆疊與長橘色遮蔽條 (ISSUE-14) */
-body:not(.map-zoom-street) .pin-ebus,
-body:not(.map-zoom-street) .coach-hub-pin,
-body:not(.map-zoom-street) .pin-uc-station,
-body:not(.map-zoom-street) .construction-hazard-badge,
-body:not(.map-zoom-street) .construction-clear-badge {
-  display: none !important;
-}
-
-/* 道路名稱標牌：預設啟用，顯露「忠孝西路一段」等高對比綠底白字路牌（路牌本身為向量文字所以清晰；底圖圖磚超過 18x 會模糊） */
-body:not(.show-road-names) .road-badge-wrap {
-  display: none !important;
-}
-body.show-road-names .road-badge-wrap {
-  display: block !important;
-}
-
-/* ──────────────────────────────────────────
-   🔭 局部導航視野限制 (Local Navigation FoV Radar)
-   ────────────────────────────────────────── */
-.radar-fov-circle {
-  stroke: #00f0ff;
-  stroke-width: 1.5px;
-  stroke-dasharray: 6, 6;
-  animation: radarScanRotate 16s linear infinite;
-}
-@keyframes radarScanRotate {
-  0% { stroke-dashoffset: 0; }
-  100% { stroke-dashoffset: 72; }
-}
-
-/* ──────────────────────────────────────────
-   🏪 商圈密集門市聚類標籤 (MarkerCluster)
-   ────────────────────────────────────────── */
-.store-cluster-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  background: rgba(15, 23, 42, 0.94);
-  border: 2px solid #38bdf8;
-  border-radius: 18px;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.6);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.store-cluster-badge:hover {
-  transform: scale(1.1);
-  border-color: #facc15;
-  box-shadow: 0 0 20px rgba(250, 204, 21, 0.8);
-}
-
-/* ──────────────────────────────────────────
-   🚀 硬體加速列車與公車移動平滑化
-   ────────────────────────────────────────── */
-.mrt-train-div-icon, .bus-fleet-div-icon {
-  will-change: transform;
-  transition: transform 0.4s linear;
-}
-
-/* ──────────────────────────────────────────
-   🚍 即時公車行止狀態微光樣式
-   ────────────────────────────────────────── */
-.moving-fleet-bus.bus-stopped {
-  animation: busStoppedPulse 1.8s infinite ease-in-out;
-}
-@keyframes busStoppedPulse {
-  0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.7); }
-  50% { box-shadow: 0 0 20px rgba(239, 68, 68, 1.0); }
-}
-
-.moving-fleet-bus.bus-cruising {
-  animation: busCruisingPulse 2.2s infinite ease-in-out;
-}
-@keyframes busCruisingPulse {
-  0%, 100% { box-shadow: 0 0 10px rgba(2, 132, 199, 0.6); }
-  50% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.9); }
-}
-
-/* ──────────────────────────────────────────
-   🚧 施工狀態即時同步標籤樣式
-   ────────────────────────────────────────── */
-.construction-hazard-badge {
-  animation: hazardFlicker 2s infinite ease-in-out;
-  transition: transform 0.2s ease;
-}
-.construction-hazard-badge:hover {
-  transform: scale(1.12);
-}
-@keyframes hazardFlicker {
-  0%, 100% { border-color: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
-  50% { border-color: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, 0.9); }
-}
-
-.construction-clear-badge {
-  transition: transform 0.2s ease;
-}
-.construction-clear-badge:hover {
-  transform: scale(1.12);
-}
-
-/* ──────────────────────────────────────────
-   🧭 Google Maps 風格導航方位羅盤 (Compass HUD)
-   ────────────────────────────────────────── */
-.compass-rose-hud {
-  position: absolute;
-  top: 232px;
-  right: 298px;
-  z-index: 1000;
-  background: rgba(15, 23, 42, 0.94);
-  backdrop-filter: blur(8px);
-  border: 1.5px solid #38bdf8;
-  border-radius: 24px;
-  padding: 4px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 12px rgba(56, 189, 248, 0.45);
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.compass-rose-hud:hover {
-  transform: scale(1.08);
-  border-color: #facc15;
-  box-shadow: 0 4px 20px rgba(250, 204, 21, 0.65);
-}
-.compass-dial {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.compass-needle-n {
-  position: absolute;
-  top: 1px;
-  width: 0;
-  height: 0;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-bottom: 9px solid #ef4444;
-}
-.compass-needle-s {
-  position: absolute;
-  bottom: 1px;
-  width: 0;
-  height: 0;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
-  border-top: 9px solid #94a3b8;
-}
-.compass-pivot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #ffffff;
-  z-index: 3;
-  box-shadow: 0 0 3px rgba(0,0,0,0.8);
-}
-.compass-text {
-  font-size: 11px;
-  font-weight: 800;
-  color: #38bdf8;
-  white-space: nowrap;
-}
-
-/* ──────────────────────────────────────────
-   🎯 生活圈聚光暗角層 (Spotlight Vignette Overlay - 預設關閉無暗角)
-   ────────────────────────────────────────── */
-.vignette-spotlight-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 450;
-  opacity: 0;
-  background: none;
-  transition: opacity 0.35s ease;
-}
-
-/* ──────────────────────────────────────────
-   🏛️ 捷運轉乘樞紐大站「同心多色光環」 (Interchange Multi-Ring)
-   ────────────────────────────────────────── */
-.mrt-hub-concentric-dot {
-  position: relative;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.mrt-hub-concentric-dot:hover {
-  transform: scale(1.6);
-  z-index: 1000;
-}
-.mrt-hub-concentric-dot .hub-ring-outer {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border-width: 2.5px;
-  border-style: solid;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
-  animation: hubRingPulse 2.4s infinite ease-in-out;
-}
-.mrt-hub-concentric-dot .hub-ring-inner {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border-width: 2px;
-  border-style: solid;
-  background: rgba(15, 23, 42, 0.85);
-}
-.mrt-hub-concentric-dot .hub-dot-core {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  box-shadow: 0 0 6px #ffffff;
-}
-@keyframes hubRingPulse {
-  0%, 100% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.22); opacity: 1; }
-}
-
-/* ──────────────────────────────────────────
-   🌊 大眾運輸微動態流向光條 (Transit Flow Ribbons)
-   ────────────────────────────────────────── */
-.transit-flow-line {
-  stroke-dasharray: 10, 16;
-  animation: transitFlowAnim 16s linear infinite;
-}
-@keyframes transitFlowAnim {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -320; }
-}
-
-.bus-flow-line {
-  stroke-dasharray: 8, 14;
-  animation: busFlowAnim 14s linear infinite;
-}
-@keyframes busFlowAnim {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -260; }
-}
-
-/* ──────────────────────────────────────────
-   🎨 各風格底圖之道路與標籤環境光動態適應 (Dynamic Theme Adaptations)
-   ────────────────────────────────────────── */
-body[data-map-theme="dark"] .road-badge-marker {
-  background: rgba(15, 23, 42, 0.95);
-  border-color: #00f0ff;
-  color: #00f0ff;
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
-}
-
-body[data-map-theme="esri_street"] .road-badge-marker {
-  background: #ffffff;
-  border: 1.5px solid #059669;
-  color: #065f46;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  font-weight: 900;
-}
-
-body[data-map-theme="satellite"] .road-badge-marker {
-  background: #000000;
-  border: 2px solid #facc15;
-  color: #ffffff;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.8), 0 4px 10px rgba(0,0,0,0.9);
-}
-
-body[data-map-theme="osm"] .road-badge-marker {
-  background: #f8fafc;
-  border: 1.5px solid #2563eb;
-  color: #1e3a8a;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-body[data-map-theme="nlsc"] .road-badge-marker {
-  background: #065f46;
-  border: 1.5px solid #a7f3d0;
-  color: #ffffff;
-}
-
-
-
-
-/* ──────────────────────────────────────────
-   🛰️ 雙北四軌即時出入境通報跑馬燈 (Live Transit Dispatch Ticker HUD)
-   ────────────────────────────────────────── */
-.transit-ticker-bar {
-  position: absolute;
-  top: 154px;
-  left: 12px;
-  right: 12px;
-  height: 26px;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  z-index: 999;
-  overflow: hidden;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.ticker-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  height: 100%;
-  background: linear-gradient(90deg, #0284c7 0%, #0369a1 100%);
-  color: #f8fafc;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5);
-  z-index: 2;
-}
-
-.ticker-content-track {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-  overflow: hidden;
-  padding-left: 20px;
-}
-
-.ticker-marquee-text {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  color: #38bdf8;
-  letter-spacing: 0.3px;
-  animation: marqueeRoll 32s linear infinite;
-}
-
-.ticker-marquee-text:hover {
-  animation-play-state: paused;
-}
-
-@keyframes marqueeRoll {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
-}
-
-/* ──────────────────────────────────────────
-   🌫️ 親臨探索感應圈與迷霧機制 (Fog of War)
-   ────────────────────────────────────────── */
-.fog-locked-marker {
-  filter: grayscale(90%) opacity(0.38) !important;
-  transform: scale(0.85);
-  transition: all 0.4s ease-out;
-  cursor: pointer;
-}
-
-.fog-locked-marker:hover {
-  filter: grayscale(50%) opacity(0.7) !important;
-  transform: scale(0.95);
-}
-
-.fog-unlocked-marker {
-  filter: none !important;
-  transform: scale(1.1);
-  animation: unlockGlowPulse 2.2s infinite alternate ease-in-out;
-  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-  cursor: pointer;
-}
-
-@keyframes unlockGlowPulse {
-  0% {
-    box-shadow: 0 0 10px rgba(250, 204, 21, 0.6), 0 0 20px rgba(250, 204, 21, 0.3);
-  }
-  100% {
-    box-shadow: 0 0 22px rgba(250, 204, 21, 0.95), 0 0 35px rgba(245, 158, 11, 0.7);
-  }
-}
-
-.sense-radius-circle {
-  animation: senseRadiusPulse 3s infinite ease-in-out;
-}
-
-@keyframes senseRadiusPulse {
-  0% {
-    opacity: 0.2;
-    transform: scale(0.98);
-  }
-  50% {
-    opacity: 0.5;
-    transform: scale(1.02);
-  }
-  100% {
-    opacity: 0.2;
-    transform: scale(0.98);
-  }
-}
-
-/* ──────────────────────────────────────────
-   🚶 實體人行步道導航流動霓虹虛線 (Walking Navigation Flowline)
-   ────────────────────────────────────────── */
-.walking-nav-flowline {
-  stroke-dasharray: 8, 10;
-  animation: flowlineDash 1.2s linear infinite;
-  filter: drop-shadow(0 0 6px #00f0ff);
-}
-
-@keyframes flowlineDash {
-  to {
-    stroke-dashoffset: -36;
-  }
-}
-
-.walking-nav-badge {
-  background: rgba(15, 23, 42, 0.95);
-  border: 1.5px solid #00f0ff;
-  color: #f8fafc;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.7);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* ──────────────────────────────────────────
-   📜 1935 昭和鐵道百年文史時空圖層樣式
-   ────────────────────────────────────────── */
-.history-station-pin {
-  width: 32px;
-  height: 32px;
-  background: radial-gradient(circle, #78350f 0%, #1c1917 100%);
-  border: 2px solid #f59e0b;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.8), 0 2px 8px rgba(0, 0, 0, 0.7);
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.history-station-pin:hover {
-  transform: scale(1.25);
-  box-shadow: 0 0 22px rgba(251, 191, 36, 1);
-}
-
-.history-popup-container {
-  font-family: serif, 'Noto Serif TC', system-ui, sans-serif;
-  min-width: 290px;
-  color: #fef3c7;
-  background: #1c1917;
-  padding: 2px;
-}
-
-/* ──────────────────────────────────────────
-   🏙️ 雙北全域真實 3D 建築圖層樣式 (Real 3D Buildings ✕ 60 FPS)
-   ────────────────────────────────────────── */
-.building-3d-canvas-layer {
-  pointer-events: none;
-  z-index: 400;
-}
-
-.building-3d-pin-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: max-content;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid #38bdf8;
-  color: #f8fafc;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 10.5px;
-  font-weight: 800;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.75), 0 0 10px rgba(56, 189, 248, 0.45);
-  white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.building-3d-pin-label:hover {
-  transform: scale(1.15);
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.9);
-}
-
-/* ──────────────────────────────────────────
-   📱 響應式面板與視窗優化 (Responsive Panels & Modal Buttons)
-   徹底解決手機 320px/390px/768px 面板重疊與按鈕排版擁擠
-   ────────────────────────────────────────── */
-.mobile-panel-toggles {
-  display: none;
-}
-
-.mobile-panel-close-btn {
-  display: none;
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.6);
-  color: #f87171;
-  font-size: 11px;
-  font-weight: 800;
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-}
-
-/* 🏷️ 捷運站點標籤 LOD 視距分級 (避免廣域 1280px / 13.0x 標籤互相疊加遮蓋) */
-/* Zoom < 13: 樞紐站與非樞紐站標題皆隱藏，消除 1280px 預設畫面標籤互疊 (待修正 3/10) */
-body:not(.map-zoom-mid) .station-marker-wrap.is-hub .mrt-station-title {
-  display: none;
-}
-
-body:not(.map-zoom-near) .station-marker-wrap:not(.is-hub) .mrt-station-title {
-  display: none;
-}
-body:not(.map-zoom-near) .station-marker-wrap:not(.is-hub) .pin-mrt-vector {
-  padding: 1px 4px;
-}
-body:not(.map-zoom-near) .station-marker-wrap:not(.is-hub) .mrt-logo-box {
-  display: none;
-}
-body.map-zoom-near .station-marker-wrap .mrt-station-title {
-  display: inline;
-}
-
-/* 🚄 軌道列車在 Zoom < 13 廣域視野下簡化標籤，隱藏速度副標籤避免與捷運線互疊 (待修正 5/5) */
-body:not(.map-zoom-mid) .moving-mrt-train .mrt-live-speed-tag {
-  display: none !important;
-}
-body:not(.map-zoom-mid) .moving-mrt-train {
-  padding: 1px 5px !important;
-  font-size: 9px !important;
-}
-
-@media (max-width: 768px) {
-  /* 🚌 公車導航面板手機版防超出螢幕 (待修正 1/10) */
-  .ebus-navigator-panel {
-    left: 10px !important;
-    right: 10px !important;
-    width: auto !important;
-    top: 96px !important;
-    max-height: 60vh !important;
-    overflow-y: auto !important;
+/* 行動版響應式佈局（無水平溢出，圖例與面板不擋操作） */
+@media (max-width: 820px) {
+  .brand-sub {
+    display: none;
   }
 
-  /* 📱 面板切換浮動條嵌入頂部導航第4列，永不重疊壓字 (待修正 1/10) */
-  .holo-top-bar .mobile-panel-toggles {
-    order: 4 !important;
-    width: 100% !important;
-    position: static !important;
-    display: flex !important;
-    justify-content: flex-end !important;
-    margin-top: 4px !important;
-    gap: 6px !important;
-  }
-
-  /* 頂部全息標題列防截斷縮放 */
-  .holo-top-bar {
-    height: auto !important;
-    padding: 6px 10px !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-  }
-  .brand-section {
-    max-width: 100% !important;
-  }
-  .brand-main-title {
-    font-size: 13px !important;
-    flex-wrap: wrap !important;
-  }
-  .brand-sub-title {
-    display: none !important; /* 手機端隱藏超長裝飾性副標，保證主標題 100% 完整無截斷 */
-  }
-  .companion-badge {
-    font-size: 9px !important;
-    padding: 1px 4px !important;
-  }
-  .jump-scroll-wrap {
-    order: 3 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    flex: 1 1 auto !important;
-    margin: 2px 0 !important;
-  }
-  .top-nav-actions {
-    order: 2 !important;
-    width: 100% !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 4px !important;
-    margin: 2px 0 !important;
-  }
-  .top-nav-actions .dual-track-btn {
-    font-size: 10px !important;
-    padding: 3px 6px !important;
-    flex: 1 1 auto !important;
-    text-align: center !important;
-    justify-content: center !important;
-    min-width: 0 !important;
-  }
-  .dual-track-btn {
-    font-size: 10px !important;
-    padding: 3px 6px !important;
-  }
-
-  /* 跑馬燈移至底部或緊湊顯示，避免壓迫地圖視野 */
-  .transit-ticker-bar {
-    top: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    z-index: 1200 !important;
-    border-radius: 0 !important;
-  }
-
-  .cases-top-strip, .store-filter-strip {
-    display: none !important; /* 避免手機端垂直推疊過多橫條吃滿螢幕 */
-  }
-
-  /* 手機端左右側面板防重疊：預設收合，提供切換按鈕，單次僅能開啟一個 */
-  .mobile-panel-toggles {
-    display: flex !important;
-    position: absolute;
-    top: 52px;
-    right: 10px;
-    z-index: 1100;
+  .top-bar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
     gap: 6px;
   }
 
-  .mobile-toggle-btn {
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid #00f0ff;
-    color: #38bdf8;
-    padding: 4px 10px;
-    border-radius: 6px;
+  .top-controls {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+  }
+
+  .top-select {
+    max-width: 130px;
     font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    padding: 4px 6px;
   }
 
-  .mobile-toggle-btn.active {
-    background: linear-gradient(135deg, #0284c7, #00f0ff);
-    color: #030712;
+  .top-btn {
+    font-size: 11px;
+    padding: 4px 8px;
   }
 
-  .left-telemetry-panel,
-  .right-tactical-panel {
-    top: 90px !important;
-    left: 10px !important;
-    right: 10px !important;
-    width: auto !important;
-    max-width: 360px !important;
-    margin: 0 auto;
-    max-height: 60vh !important;
-    display: none !important;
-    z-index: 1500 !important;
+  .mobile-only {
+    display: inline-flex;
   }
 
-  .left-telemetry-panel.mobile-active,
-  .right-tactical-panel.mobile-active {
-    display: block !important;
-  }
-
-  .mobile-panel-close-btn {
-    display: inline-flex !important;
-  }
-}
-
-@media (max-width: 600px) {
-  /* 案件戰術簡報彈窗底部按鈕：雙欄網格佈局，徹底解決 390px/320px 直排擠壓 */
-  .case-card-footer {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-    padding: 10px 12px !important;
-  }
-  .case-card-footer .case-card-close-btn {
-    grid-column: span 2 !important;
-  }
-  .case-card-footer button,
-  .case-card-footer a,
-  .case-card-footer .case-card-close-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 46px !important;
-    box-sizing: border-box !important;
-    padding: 13px 8px !important;
-    font-size: 11px !important;
-    white-space: normal !important;
-    line-height: 1.3 !important;
-  }
-
-  /* 📱 Leaflet 彈窗手機版防裁切 (待修正 2/10) */
-  .leaflet-popup-content {
-    max-width: calc(100vw - 56px) !important;
-  }
-  .leaflet-popup-content > div {
-    min-width: 0 !important;
-  }
-}
-
-
-/* ─── 🚌 巴視達 (BusTa) 風格：公車即時軌跡與沿線站牌看板樣式 ─── */
-.busta-route-panel {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 320px;
-  max-width: calc(100vw - 32px);
-  max-height: 480px;
-  background: rgba(15, 23, 42, 0.94);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.25);
-  border-radius: 12px;
-  z-index: 1800;
-  display: none;
-  flex-direction: column;
-  overflow: hidden;
-  font-family: var(--font-mono, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  animation: bustaSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes bustaSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.busta-pin-wrap {
-  background: transparent;
-  border: none;
-}
-
-.busta-stop-pin {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #0284c7;
-  border: 2px solid #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  box-shadow: 0 0 10px rgba(2, 132, 199, 0.8), 0 2px 5px rgba(0,0,0,0.5);
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.busta-stop-pin:hover {
-  transform: scale(1.3);
-  background: #38bdf8;
-}
-
-.busta-stop-pin.next-stop {
-  background: #ef4444 !important;
-  border-color: #fef08a !important;
-  box-shadow: 0 0 16px #ef4444, 0 0 28px rgba(239, 68, 68, 0.8);
-  animation: bustaNextPulse 1.2s infinite ease-in-out;
-}
-
-@keyframes bustaNextPulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.35); }
-  100% { transform: scale(1); }
-}
-
-.busta-stop-row {
-  transition: background 0.15s ease;
-}
-
-.busta-stop-row:hover {
-  background: rgba(56, 189, 248, 0.15) !important;
-}
-
-.busta-stop-row.is-next {
-  background: rgba(239, 68, 68, 0.18) !important;
-  border-left: 3px solid #ef4444 !important;
-}
-
-.busta-stop-row.is-passed {
-  opacity: 0.6;
-}
-
-@media (max-width: 600px) {
-  .busta-route-panel {
-    bottom: 12px;
-    right: 8px;
+  .telemetry-hud {
+    top: 86px;
     left: 8px;
-    width: auto;
-    max-height: 45vh;
+    width: 210px;
+    padding: 7px 9px;
+    font-size: 10.5px;
   }
-}
-/* 🎯 公車專注過濾指示浮動膠囊 (Floating Bus Filter Active Pill) */
-.bus-filter-active-pill {
-  position: absolute;
-  top: 92px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1200;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid #f59e0b;
-  border-radius: 20px;
-  padding: 6px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.45), 0 4px 12px rgba(0, 0, 0, 0.6);
-  font-family: inherit;
-  font-size: 11px;
-  color: #f8fafc;
-  pointer-events: auto;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: filterPillPulse 2.5s infinite;
-}
-@keyframes filterPillPulse {
-  0%, 100% { border-color: #f59e0b; box-shadow: 0 0 12px rgba(245, 158, 11, 0.4); }
-  50% { border-color: #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.7); }
-}
-.bus-filter-active-pill .pill-dot {
-  font-size: 13px;
-}
-.bus-filter-active-pill .pill-clear-btn {
-  background: rgba(239, 68, 68, 0.85);
-  border: none;
-  color: #ffffff;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 10px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.bus-filter-active-pill .pill-clear-btn:hover {
-  background: #dc2626;
-}
-@media (max-width: 768px) {
-  .bus-filter-active-pill {
-    top: 130px;
-    width: 92%;
-    max-width: 360px;
-    font-size: 10px;
-    padding: 5px 10px;
-    justify-content: space-between;
+
+  .maplibregl-ctrl-top-right {
+    top: 86px !important;
+    right: 8px !important;
   }
-}
 
-
-/* ─── 🧭 特區跳轉圖資載入指示膠囊 (ISSUE-16) ─── */
-.sector-loading-pill {
-  position: fixed;
-  top: 140px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 960;
-  background: rgba(15, 23, 42, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid #38bdf8;
-  border-radius: 20px;
-  padding: 5px 16px;
-  color: #38bdf8;
-  font-size: 11px;
-  font-weight: 800;
-  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.4), 0 0 12px rgba(0, 0, 0, 0.8);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: none;
-  animation: sectorPillFade 0.25s ease-out;
-}
-
-.sector-loading-pill .loading-spin {
-  display: inline-block;
-  animation: loadingSpin 1.2s linear infinite;
-  font-size: 13px;
-}
-
-@keyframes loadingSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes sectorPillFade {
-  from { opacity: 0; transform: translate(-50%, -8px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-/* 🚏 緊湊候車亭標記 (避免大字遮擋路名站名) */
-.bus-shelter-pin.shelter-compact {
-  padding: 1px 5px !important;
-  border-radius: 8px !important;
-  font-size: 9px !important;
-}
-
-/* ─── 🎯 街廓親臨模式浮動指示膠囊 ─── */
-.street-focus-pill {
-  position: fixed;
-  top: 192px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 950;
-  background: rgba(15, 23, 42, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid #00f0ff;
-  border-radius: 20px;
-  padding: 5px 14px;
-  color: #f8fafc;
-  font-size: 10.5px;
-  font-weight: 800;
-  box-shadow: 0 4px 20px rgba(0, 240, 255, 0.4), 0 0 12px rgba(0, 0, 0, 0.8);
-  display: none;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 600px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: auto;
-  animation: streetPillPulse 2s infinite ease-in-out;
-}
-
-@keyframes streetPillPulse {
-  0% { box-shadow: 0 4px 16px rgba(0, 240, 255, 0.3); }
-  50% { box-shadow: 0 4px 28px rgba(0, 240, 255, 0.7); }
-  100% { box-shadow: 0 4px 16px rgba(0, 240, 255, 0.3); }
-}
-
-.subway-exit-marker {
-  transition: transform 0.15s ease;
-}
-.subway-exit-marker:hover {
-  transform: scale(1.15);
-}
-
-@media (max-width: 768px) {
-  .strip-scroll-btn {
-    display: none !important;
-  }
-  .compass-rose-hud {
-    top: auto !important;
-    bottom: 50px !important;
-    left: 10px !important;
-  }
-  .street-focus-pill {
-    top: 215px !important;
-    font-size: 9.5px;
-    padding: 4px 10px;
-    width: max-content;
-    max-width: calc(100vw - 24px);
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-}
-
-/* ─── 🏙️ 街廓親臨微觀探索 HUD (Street Proximity HUD) ─── */
-.street-proximity-card {
-  position: fixed;
-  bottom: 42px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1750;
-  background: rgba(15, 23, 42, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1.5px solid #00f0ff;
-  border-radius: 16px;
-  padding: 5px 14px;
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: nowrap;
-  max-width: calc(100vw - 32px);
-  overflow-x: auto;
-  color: #f8fafc;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  box-shadow: 0 4px 25px rgba(0, 240, 255, 0.4), 0 0 16px rgba(0, 0, 0, 0.85);
-  pointer-events: auto;
-  font-family: var(--font-sans);
-  animation: streetProximityFadeIn 0.3s ease-out;
-}
-
-@keyframes streetProximityFadeIn {
-  from { opacity: 0; transform: translate(-50%, 15px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
-}
-
-.street-proximity-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.street-pulse-icon {
-  font-size: 16px;
-  animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-
-.street-name-text {
-  font-size: 13px;
-  font-weight: 900;
-  color: #38bdf8;
-  letter-spacing: 0.5px;
-}
-
-.street-district-badge {
-  font-size: 10px;
-  font-weight: 800;
-  color: #facc15;
-  background: rgba(250, 204, 21, 0.15);
-  border: 1px solid rgba(250, 204, 21, 0.4);
-  padding: 1px 6px;
-  border-radius: 10px;
-}
-
-.street-doorplate-text {
-  font-size: 11px;
-  color: #cbd5e1;
-  font-weight: 600;
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
-  padding-left: 12px;
-}
-
-.street-interact-prompt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, #0284c7, #0369a1);
-  border: 1px solid #38bdf8;
-  padding: 4px 10px;
-  border-radius: 12px;
-  cursor: pointer;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
-  transition: all 0.2s;
-  animation: promptPulse 1.6s infinite ease-in-out;
-}
-
-.street-interact-prompt:hover {
-  transform: scale(1.05);
-  background: linear-gradient(135deg, #0369a1, #0284c7);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.9);
-}
-
-@keyframes promptPulse {
-  0% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.4); }
-  50% { box-shadow: 0 0 18px rgba(56, 189, 248, 0.9); }
-  100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.4); }
-}
-
-.interact-key-pill {
-  background: #facc15;
-  color: #0f172a;
-  font-size: 11px;
-  font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 4px;
-}
-
-.interact-action-text {
-  font-size: 11px;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-/* 🔍 實體街道微觀調查彈窗 (Street Micro Investigation Modal) */
-.street-investigation-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 2500;
-  background: rgba(10, 15, 29, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.street-investigation-card {
-  width: 100%;
-  max-width: 520px;
-  background: rgba(15, 23, 42, 0.96);
-  border: 1.5px solid #00f0ff;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(0, 240, 255, 0.35);
-  color: #f8fafc;
-  font-family: var(--font-sans);
-  position: relative;
-  animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes modalScaleUp {
-  from { opacity: 0; transform: scale(0.92); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.investigation-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.25);
-  padding-bottom: 12px;
-  margin-bottom: 16px;
-}
-
-.investigation-title-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.investigation-title-text {
-  font-size: 16px;
-  font-weight: 900;
-  color: #38bdf8;
-}
-
-.investigation-type-tag {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgba(56, 189, 248, 0.15);
-  color: #7dd3fc;
-  border: 1px solid rgba(56, 189, 248, 0.4);
-}
-
-.investigation-close-btn {
-  background: none;
-  border: none;
-  color: #94a3b8;
-  font-size: 18px;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  transition: all 0.15s;
-}
-
-.investigation-close-btn:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.15);
-}
-
-.investigation-body-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.investigation-info-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.investigation-info-label {
-  color: #94a3b8;
-  font-weight: 700;
-  min-width: 65px;
-}
-
-.investigation-info-val {
-  color: #f1f5f9;
-}
-
-.investigation-notes-box {
-  background: rgba(2, 132, 199, 0.12);
-  border-left: 3px solid #00f0ff;
-  padding: 10px 14px;
-  border-radius: 0 8px 8px 0;
-  font-size: 12px;
-  color: #e2e8f0;
-  line-height: 1.6;
-}
-
-.investigation-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.investigation-btn {
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s;
-}
-
-.investigation-btn-primary {
-  background: #0284c7;
-  color: #ffffff;
-  border: 1px solid #38bdf8;
-  box-shadow: 0 0 12px rgba(2, 132, 199, 0.5);
-}
-
-.investigation-btn-primary:hover {
-  background: #0369a1;
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.8);
-}
-
-.investigation-btn-secondary {
-  background: rgba(30, 41, 59, 0.8);
-  color: #cbd5e1;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-}
-
-.investigation-btn-secondary:hover {
-  background: rgba(51, 65, 85, 0.9);
-  color: #ffffff;
-}
-
-/* 微觀街廓實體圖標微調 */
-.bus-shelter-pin, .traffic-light-pin, .postbox-pin, .hydrant-pin, .cvs-badge-pin, .doorplate-pin {
-  transition: transform 0.15s ease, filter 0.15s ease;
-  cursor: pointer;
-}
-
-.bus-shelter-pin:hover, .traffic-light-pin:hover, .postbox-pin:hover, .hydrant-pin:hover, .cvs-badge-pin:hover, .doorplate-pin:hover {
-  transform: scale(1.18);
-  filter: drop-shadow(0 0 8px rgba(0, 240, 255, 0.9));
-  z-index: 1200 !important;
-}
-
-@media (max-width: 768px) {
-  .street-proximity-card {
-    bottom: 50px;
-    padding: 6px 12px;
-    gap: 8px;
-    width: calc(100vw - 24px);
-    justify-content: space-between;
-    font-size: 10px;
-  }
-  .street-name-text {
-    font-size: 11px;
-  }
-  .street-doorplate-text {
+  .layers-panel {
+    top: 86px;
+    right: 8px;
+    width: min(280px, calc(100vw - 16px));
+    max-height: calc(100vh - 132px);
     display: none;
   }
-}
 
-
-/* ─── 🌟 2D 超微觀街道俯視系統 (Zoom 20.5 專用向量視覺；底圖圖磚原生最高 18x，超過會模糊) ─── */
-.box-junction-tooltip {
-  background: rgba(15, 23, 42, 0.95);
-  border: 1.5px solid #facc15;
-  color: #fef08a;
-  font-size: 10px;
-  font-weight: 800;
-  border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.4);
-}
-
-.road-arrow-marker {
-  transition: transform 0.2s ease;
-}
-
-#btnToggle2DStreetLock.active {
-  animation: streetLockPulse 2s infinite ease-in-out;
-}
-
-@keyframes streetLockPulse {
-  0% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4); }
-  50% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.85); }
-  100% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4); }
-}
-
-#btnTopDownStreetView:hover {
-  background: rgba(245, 158, 11, 0.4) !important;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.7);
-}
-
-/* ──────────────────────────────────────────
-   ISSUE-32：縮放按鈕不得被右側戰術面板遮住
-   Leaflet 縮放鈕在 #map 右下角；右側面板（.right-tactical-panel，right:12px、寬 274px、下緣到 100vh-56px）
-   在桌機版會蓋住它。把縮放鈕向左移出面板範圍、向上移出底部提示列範圍。
-   只在桌機版生效：手機版（<=768px）左右面板預設 display:none，角落本來就是空的。
-   ────────────────────────────────────────── */
-@media (min-width: 769px) {
-  .leaflet-right .leaflet-control-zoom {
-    margin-right: 298px !important;
-    margin-bottom: 44px !important;
+  .layers-panel.mobile-open {
+    display: block;
   }
-}
 
-/* ── 審查後改法（2026-11-26）§4：文化元素 ──────────────────────────────
-   全部沿用遊戲裡已有的 motif，不加新圖片檔：
-   燈籠／牌樓＝市場夜市標記的金木＋大紅燈籠；天燈＝暖黃新造型；
-   藍染＝三峽老街藍染（靛藍漸層）；陶瓷＝鶯歌陶瓷（青瓷邊框）。 */
-
-/* 大紅燈籠按鍵：沿用市場／夜市標記的金木牌樓加大紅燈籠配色 */
-.btn-lantern {
-  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
-  border: 1px solid #fbbf24 !important;
-  box-shadow: 0 0 14px rgba(220, 38, 38, 0.55), 0 0 4px rgba(251, 191, 36, 0.7) !important;
-}
-.btn-lantern:hover {
-  background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
-  border-color: #fde047 !important;
-  box-shadow: 0 0 18px rgba(220, 38, 38, 0.75), 0 0 6px rgba(253, 224, 71, 0.9) !important;
-}
-
-/* 天燈按鍵：暖黃天燈造型（圓頂燈身＋暖光） */
-.btn-sky-lantern {
-  background: linear-gradient(180deg, #fde68a, #f59e0b) !important;
-  border: 1px solid #fcd34d !important;
-  color: #451a03 !important;
-  font-weight: 800;
-  border-radius: 999px 999px 8px 8px !important;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.6) !important;
-  cursor: pointer;
-}
-.btn-sky-lantern:hover {
-  background: linear-gradient(180deg, #fef3c7, #fbbf24) !important;
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.85) !important;
-}
-
-/* 藍染底紋：三峽老街藍染靛藍漸層（用於照片點彈窗標頭） */
-.pattern-indigo {
-  background: linear-gradient(135deg, #1e3a8a, #0284c7);
-  border: 1px solid rgba(147, 197, 253, 0.5);
-}
-
-/* 陶瓷青瓷邊框：鶯歌陶瓷青瓷色（用於背包面板小標題） */
-.pattern-ceramic {
-  border-left: 4px solid #7fb5a8;
-  background: rgba(127, 181, 168, 0.15);
-  padding: 2px 0 2px 6px;
-  border-radius: 0 4px 4px 0;
-}
-
-/* 真實照片點標記：紅燈籠描邊＋金光，緩慢呼吸光暈 */
-.photo-spot-pin {
-  animation: photoSpotGlow 2.4s ease-in-out infinite;
-}
-@keyframes photoSpotGlow {
-  0%, 100% { box-shadow: 0 0 12px rgba(220, 38, 38, 0.7), 0 0 4px rgba(251, 191, 36, 0.9); }
-  50% { box-shadow: 0 0 20px rgba(220, 38, 38, 0.95), 0 0 10px rgba(251, 191, 36, 1); }
+  .map3d-attribution-badge {
+    left: 8px;
+    bottom: 32px;
+    font-size: 10px;
+    padding: 2px 6px;
+  }
 }
