@@ -546,9 +546,15 @@ function initCyberRealMap() {
   if (isLocalFoVLocked) {
     updateLocalRadarHalo(currentFocusCoord);
   }
+  let isSpotlightMovePending = false;
   map.on('move', () => {
-    if (isLocalFoVLocked) updateLocalRadarHalo(map.getCenter());
-    updateSpotlightVignette();
+    if (isSpotlightMovePending) return;
+    isSpotlightMovePending = true;
+    requestAnimationFrame(() => {
+      if (isLocalFoVLocked) updateLocalRadarHalo(map.getCenter());
+      updateSpotlightVignette();
+      isSpotlightMovePending = false;
+    });
   });
   map.on('zoomend', () => {
     updateSpotlightVignette();
@@ -750,6 +756,9 @@ function resetMapOrientation() {
   setPlayerHeading(0);
   if (map) {
     map.panBy([0, 0], { animate: true });
+  }
+  if (map3d && isMapLibre3DActive) {
+    map3d.jumpTo({ bearing: 0 });
   }
   showNavToast('🧭 方位羅盤已校準為正北方向 (0° N)');
 }
@@ -7219,7 +7228,7 @@ function buildMapLibre3DStyle() {
         type: 'fill-extrusion',
         source: 'merged',
         'source-layer': 'building',
-        minzoom: mobile ? 13 : 12,
+        minzoom: mobile ? 13.5 : 13,
         paint: {
           'fill-extrusion-color': [
             'match', ['get', 'kind'],
@@ -7255,7 +7264,7 @@ function buildMapLibre3DStyle() {
         type: 'fill-extrusion',
         source: 'merged',
         'source-layer': 'building',
-        minzoom: 15,
+        minzoom: 16,
         layout: { visibility: mobile ? 'none' : 'visible' },
         paint: {
           'fill-extrusion-color': [
@@ -7292,7 +7301,7 @@ function buildMapLibre3DStyle() {
         type: 'line',
         source: 'merged',
         'source-layer': 'building',
-        minzoom: mobile ? 15 : 13,
+        minzoom: mobile ? 16 : 14.5,
         layout: { visibility: mobile ? 'none' : 'visible' },
         paint: { 'line-color': '#6b5d4f', 'line-width': 0.5, 'line-opacity': 0.5 }
       },
@@ -7449,6 +7458,9 @@ function initMapLibre3D() {
       bearing: 0,
       minZoom: 8,
       maxZoom: 18,
+      antialias: false,
+      fadeDuration: 0,
+      maxTileCacheSize: 50,
       localIdeographFontFamily: 'PingFang TC, Microsoft JhengHei, Noto Serif CJK TC, sans-serif',
       attributionControl: { compact: true, customAttribution: '© OpenStreetMap contributors' },
       interactive: false // 第一版由 Leaflet 接拖曳/點擊，MapLibre 只跟隨鏡頭
@@ -7491,14 +7503,26 @@ function initMapLibre3D() {
   }
 }
 
+let map3dSyncRafId = null;
+let lastMap3dSyncKey = '';
+
 function syncMapLibre3DFromLeaflet() {
   if (!map3d || !map || !isMapLibre3DActive) return;
-  const c = map.getCenter();
-  map3d.jumpTo({
-    center: toLngLat(c.lat, c.lng),
-    zoom: Math.max(8, Math.min(18, map.getZoom() - 1)),
-    bearing: 0
-    // pitch 由 3D 按鈕控制；不要在每次 move 把 pitch 洗掉
+  if (map3dSyncRafId !== null) return;
+  map3dSyncRafId = requestAnimationFrame(() => {
+    map3dSyncRafId = null;
+    if (!map3d || !map || !isMapLibre3DActive) return;
+    const c = map.getCenter();
+    const z = Math.max(8, Math.min(18, map.getZoom() - 1));
+    const key = `${c.lat.toFixed(6)},${c.lng.toFixed(6)},${z.toFixed(3)}`;
+    if (key === lastMap3dSyncKey) return;
+    lastMap3dSyncKey = key;
+    map3d.jumpTo({
+      center: toLngLat(c.lat, c.lng),
+      zoom: z,
+      bearing: 0
+      // pitch 由 3D 按鈕控制；不要在每次 move 把 pitch 洗掉
+    });
   });
 }
 
@@ -7511,7 +7535,7 @@ function updateMapLibre3DBuildingCountHUD() {
     return;
   }
   if (!map3d.isStyleLoaded() || !map3d.getLayer('building-3d')) return;
-  const minZ = isCoarsePointerOrSmallScreen() ? 13 : 12;
+  const minZ = isCoarsePointerOrSmallScreen() ? 13.5 : 13;
   if (map3d.getZoom() < minZ) {
     hud.innerText = `放大至 z${minZ + 1} 顯示建築`;
     return;
@@ -7638,6 +7662,7 @@ function enableMapLibre3DMode() {
   }
 
   isMapLibre3DActive = true;
+  lastMap3dSyncKey = '';
   currentBaseLayerKey = 'maplibre3d';
   document.body.dataset.mapEngine = 'maplibre3d';
 
