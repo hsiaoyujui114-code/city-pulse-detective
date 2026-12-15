@@ -7260,43 +7260,6 @@ function buildMapLibre3DStyle() {
         }
       },
       {
-        id: 'building-roof',
-        type: 'fill-extrusion',
-        source: 'merged',
-        'source-layer': 'building',
-        minzoom: 16,
-        layout: { visibility: mobile ? 'none' : 'visible' },
-        paint: {
-          'fill-extrusion-color': [
-            'match', ['get', 'kind'],
-            ['apartments', 'residential', 'house', 'detached', 'terrace',
-              'semidetached_house', 'bungalow', 'dormitory',
-              'static_caravan', 'houseboat'], '#f7c48c',
-            ['school', 'university', 'kindergarten', 'college'], '#6f9bf2',
-            ['temple', 'church', 'chapel', 'cathedral', 'mosque',
-              'religious', 'shrine', 'monastery', 'place_of_worship',
-              'wayside_shrine', 'pagoda'], '#e86a6a',
-            ['commercial', 'office', 'retail', 'hotel', 'kiosk',
-              'supermarket', 'mall', 'restaurant', 'marketplace',
-              'department_store', '(department_store'], '#b18cf9',
-            ['industrial', 'warehouse', 'factory', 'manufacture',
-              'hangar', 'storage_tank', 'silo', 'data_center'], '#93a3b5',
-            ['civic', 'public', 'government', 'train_station',
-              'transportation', 'fire_station', 'police', 'library',
-              'museum', 'theatre', 'stadium', 'grandstand', 'pavilion',
-              'sports_hall', 'sports_centre', 'bridge', 'toll_booth',
-              'civil', 'public_transport', 'bus_station', 'railway',
-              'infrastructure', 'train_station;yes'], '#4db8b7',
-            ['hospital', 'clinic', '醫院建築'], '#f28abb',
-            '#e6dcc4'
-          ],
-          'fill-extrusion-height': ['+', ['get', 'height'], 1],
-          'fill-extrusion-base': ['get', 'height'],
-          'fill-extrusion-opacity': 0.95,
-          'fill-extrusion-vertical-gradient': false
-        }
-      },
-      {
         id: 'building-line',
         type: 'line',
         source: 'merged',
@@ -7672,6 +7635,21 @@ function enableMapLibre3DMode() {
   }
   activeBaseLayer = null;
 
+  // 停用與 3D 向量圖磚重複繪製的 Leaflet 圖層（公園、街道疊加線、微觀向量標線），大幅降低雙引擎負擔
+  if (parksLayerGroup && map.hasLayer(parksLayerGroup)) {
+    window._preMap3DParksVisible = true;
+    map.removeLayer(parksLayerGroup);
+  }
+  if (streetsLayerGroup && map.hasLayer(streetsLayerGroup)) {
+    window._preMap3DStreetsVisible = true;
+    map.removeLayer(streetsLayerGroup);
+  }
+  if (streetMicroDetailsGroup && map.hasLayer(streetMicroDetailsGroup)) {
+    window._preMap3DMicroDetailsVisible = true;
+    streetMicroDetailsGroup.clearLayers();
+    map.removeLayer(streetMicroDetailsGroup);
+  }
+
   // 停用舊 Canvas 偽 3D 建築，杜絕雙重渲染
   if (preMap3DBuildingsActive === null) {
     preMap3DBuildingsActive = !!is3DBuildingsActive;
@@ -7733,6 +7711,21 @@ function disableMapLibre3DMode() {
   if (map3d) {
     map3d.jumpTo({ pitch: 0, bearing: 0 });
   }
+
+  // 還原切回 2D 底圖前的公園／街道／微觀向量圖層
+  if (window._preMap3DParksVisible && parksLayerGroup && !map.hasLayer(parksLayerGroup)) {
+    parksLayerGroup.addTo(map);
+  }
+  window._preMap3DParksVisible = false;
+  if (window._preMap3DStreetsVisible && streetsLayerGroup && !map.hasLayer(streetsLayerGroup)) {
+    streetsLayerGroup.addTo(map);
+  }
+  window._preMap3DStreetsVisible = false;
+  if (window._preMap3DMicroDetailsVisible && streetMicroDetailsGroup && !map.hasLayer(streetMicroDetailsGroup)) {
+    streetMicroDetailsGroup.addTo(map);
+    if (typeof renderStreetMicroDetails === 'function') renderStreetMicroDetails();
+  }
+  window._preMap3DMicroDetailsVisible = false;
 
   // 依切換前狀態恢復舊 Canvas 建築（不無條件打開造成卡頓）
   if (preMap3DBuildingsActive !== null) {
@@ -11596,6 +11589,10 @@ let currentNearbyInteractiveObject = null;
 // 渲染街道放大檢視細節 (街道放大檢視・Zoom 18~19，圖磚原生 18x）
 function renderStreetMicroDetails() {
   if (!map || !streetMicroDetailsGroup) return;
+  if (isMapLibre3DActive) {
+    if (streetMicroDetailsGroup.getLayers().length > 0) streetMicroDetailsGroup.clearLayers();
+    return;
+  }
   const curZoom = map.getZoom();
 
   // 僅在放得非常大 (Zoom >= 17.5) 時展開極致街道微觀元素

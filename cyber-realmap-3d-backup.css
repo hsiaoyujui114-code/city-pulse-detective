@@ -74,8 +74,9 @@ body[data-map-engine="maplibre3d"] .leaflet-tile-pane {
   display: none;
 }
 
-/* 3D WebGL 模式下暫停全螢幕雷達掃描動畫，避免與 WebGL 搶佔 GPU 合成頻寬 */
-body[data-map-engine="maplibre3d"] .radar-scan-wave {
+/* 3D WebGL 模式下暫停全螢幕雷達掃描與暗角聚光燈重繪，避免與 WebGL 搶佔 GPU 合成頻寬 */
+body[data-map-engine="maplibre3d"] .radar-scan-wave,
+body[data-map-engine="maplibre3d"] .vignette-spotlight-layer {
   display: none !important;
   animation: none !important;
 }
