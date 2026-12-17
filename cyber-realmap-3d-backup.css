@@ -1,11 +1,11 @@
 /* ==========================================================================
-   雙北漫遊：都會行蹤 — 純 MapLibre GL JS 5.24.1 單引擎 3D 地圖樣式表
+   雙北漫遊：都會行蹤 — 純 MapLibre GL JS 5.24.1 單引擎 3D（都加版＋完整遊戲模式）
    ========================================================================== */
 
 :root {
   --bg-panel: rgba(15, 23, 42, 0.88);
   --bg-card: rgba(15, 23, 42, 0.96);
-  --border-glow: rgba(56, 189, 248, 0.4);
+  --border-glow: rgba(56, 189, 248, 0.42);
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
   --accent-cyan: #38bdf8;
@@ -40,16 +40,41 @@ html, body {
   background: #f2efe9;
 }
 
-/* MapLibre NavigationControl 避開頂部與右側面板 */
+/* 輕量下雨覆蓋層（不擋點擊） */
+.rain-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 15;
+  pointer-events: none;
+}
+
+/* MapLibre Controls 佈局 */
 .maplibregl-ctrl-top-right {
-  top: 66px !important;
+  top: 64px !important;
   right: 12px !important;
-  z-index: 20 !important;
+  z-index: 25 !important;
+}
+
+.maplibregl-ctrl-bottom-left {
+  bottom: 62px !important;
+  left: 12px !important;
+  z-index: 25 !important;
 }
 
 .maplibregl-ctrl-bottom-right {
   bottom: 34px !important;
   right: 12px !important;
+}
+
+.maplibregl-ctrl-scale {
+  background: rgba(15, 23, 42, 0.8) !important;
+  color: #f1f5f9 !important;
+  border-color: #38bdf8 !important;
+  border-radius: 3px;
+  font-size: 10.5px !important;
+  font-weight: 700;
 }
 
 /* ODbL 出處固定可見徽章（桌機與手機皆不被 HUD 遮擋） */
@@ -74,12 +99,12 @@ html, body {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 40;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 7px 12px;
   background: rgba(15, 23, 42, 0.92);
   border-bottom: 1px solid var(--border-glow);
   backdrop-filter: blur(8px);
@@ -91,7 +116,7 @@ html, body {
 }
 
 .brand-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   color: #f8fafc;
   display: flex;
@@ -111,7 +136,7 @@ html, body {
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -121,9 +146,69 @@ html, body {
 .top-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+/* 搜尋框 */
+.search-wrap {
+  position: relative;
+}
+
+.search-input {
+  width: 170px;
+  background: rgba(30, 41, 59, 0.95);
+  color: #f8fafc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 280px;
+  max-height: 290px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.98);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 100;
+}
+
+.search-result-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 10px;
+  border: none;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: transparent;
+  color: #f1f5f9;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.search-result-item:hover {
+  background: rgba(56, 189, 248, 0.18);
+}
+
+.search-result-sub {
+  font-size: 10.5px;
+  color: #94a3b8;
 }
 
 .top-select {
@@ -131,9 +216,9 @@ html, body {
   color: #f8fafc;
   border: 1px solid rgba(56, 189, 248, 0.45);
   border-radius: 6px;
-  padding: 5px 8px;
-  font-size: 12px;
-  max-width: 175px;
+  padding: 5px 7px;
+  font-size: 11.5px;
+  max-width: 138px;
   cursor: pointer;
   outline: none;
 }
@@ -142,12 +227,12 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 9px;
   border-radius: 6px;
   border: 1px solid rgba(148, 163, 184, 0.4);
   background: rgba(30, 41, 59, 0.92);
   color: #f1f5f9;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -166,14 +251,17 @@ html, body {
   color: #f5d0fe;
 }
 
+.btn-game-mode.game-active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(2, 132, 199, 0.9));
+  border-color: #6ee7b7;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+}
+
 .btn-lantern {
   background: linear-gradient(135deg, rgba(185, 28, 28, 0.9), rgba(217, 119, 6, 0.85));
   border-color: #fbbf24;
   color: #fef3c7;
-}
-
-.btn-lantern:hover {
-  background: linear-gradient(135deg, rgba(220, 38, 38, 0.95), rgba(245, 158, 11, 0.92));
 }
 
 .mobile-only {
@@ -183,18 +271,18 @@ html, body {
 /* 左上角遙測 HUD */
 .telemetry-hud {
   position: fixed;
-  top: 66px;
+  top: 64px;
   left: 12px;
   z-index: 30;
-  width: 256px;
-  padding: 10px 12px;
+  width: 260px;
+  padding: 9px 11px;
   border-radius: 10px;
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   font-size: 11.5px;
 }
 
@@ -202,7 +290,7 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .hud-label {
@@ -216,22 +304,170 @@ html, body {
   font-weight: 700;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hud-val.accent { color: #7dd3fc; }
 .hud-val.cyan { color: #38bdf8; }
 .hud-val.amber { color: #fbbf24; }
 
+.hud-mini-btn {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* 右上角小地圖（Minimap 120×120px，避開 NavigationControl） */
+.minimap-widget {
+  position: fixed;
+  top: 64px;
+  right: 54px;
+  z-index: 35;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  border-radius: 10px;
+  padding: 5px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.minimap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 4px;
+  padding: 0 2px;
+}
+
+.minimap-toggle-btn {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #e2e8f0;
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#minimapCanvas {
+  display: block;
+  width: 120px;
+  height: 120px;
+  border-radius: 6px;
+  background: #0f172a;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.minimap-widget.collapsed #minimapCanvas {
+  display: none;
+}
+
+/* 走近店家互動提示橫幅 */
+.nearby-store-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1.5px solid #4ade80;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.nearby-store-banner[hidden] {
+  display: none !important;
+}
+
+.nearby-store-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #16a34a, #0284c7);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 左下角虛擬搖桿（遊戲模式） */
+.joystick-container {
+  position: fixed;
+  left: 20px;
+  bottom: 98px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+  touch-action: none;
+}
+
+.joystick-container[hidden] {
+  display: none !important;
+}
+
+.joystick-base {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.52);
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  backdrop-filter: blur(4px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.65);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.joystick-hint {
+  font-size: 10px;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.72);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
 /* 右側圖層與圖例面板 */
 .layers-panel {
   position: fixed;
-  top: 174px;
+  top: 224px;
   right: 12px;
   z-index: 30;
   width: 266px;
-  max-height: calc(100vh - 216px);
+  max-height: calc(100vh - 262px);
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 10px 11px;
   border-radius: 10px;
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
@@ -245,7 +481,7 @@ html, body {
   font-size: 12.5px;
   font-weight: 800;
   color: var(--accent-cyan);
-  padding-bottom: 8px;
+  padding-bottom: 7px;
   margin-bottom: 8px;
   border-bottom: 1px solid rgba(148, 163, 184, 0.25);
 }
@@ -260,7 +496,7 @@ html, body {
 }
 
 .panel-section {
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .panel-section:last-child {
@@ -271,19 +507,28 @@ html, body {
   font-size: 10.5px;
   font-weight: 700;
   color: #93c5fd;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .btn-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.env-row {
+  display: flex;
+  align-items: center;
   gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
 }
 
 .layer-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .layer-btn {
@@ -292,12 +537,12 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 5.5px 8px;
   border-radius: 6px;
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(30, 41, 59, 0.8);
   color: #e2e8f0;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
@@ -329,7 +574,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 4px 5px 8px;
+  padding: 2px 4px 4px 8px;
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -344,7 +589,7 @@ html, body {
   font-size: 11px;
 }
 
-/* 建築圖例（可收合） */
+/* 可收合折疊區塊與圖例 */
 .legend-details {
   background: rgba(15, 23, 42, 0.72);
   border: 1px solid rgba(56, 189, 248, 0.35);
@@ -388,8 +633,40 @@ html, body {
   vertical-align: 3px;
 }
 
-/* 玩家單一 MapLibre Marker */
+/* 玩家單一 MapLibre Marker（含朝向旋轉箭頭與走路律動動畫） */
 .player-avatar-marker {
+  width: 38px;
+  height: 38px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.player-heading-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px dashed rgba(56, 189, 248, 0.7);
+  transition: transform 0.1s linear;
+  pointer-events: none;
+}
+
+.player-heading-arrow {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 9px solid #38bdf8;
+}
+
+.player-avatar-core {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -400,13 +677,20 @@ html, body {
   align-items: center;
   justify-content: center;
   font-size: 17px;
-  cursor: pointer;
-  user-select: none;
 }
 
-.player-avatar-marker.ghost {
+.player-avatar-marker.ghost .player-avatar-core {
   background: radial-gradient(circle, #e879f9 0%, #9333ea 70%, #1e1b4b 100%);
   box-shadow: 0 0 18px rgba(192, 132, 252, 0.95);
+}
+
+.player-avatar-marker.walking .player-avatar-core {
+  animation: playerWalkBounce 0.34s ease-in-out infinite;
+}
+
+@keyframes playerWalkBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.06); }
 }
 
 /* 底部操作提示條 */
@@ -441,12 +725,12 @@ html, body {
 .nav-toast {
   position: fixed;
   left: 50%;
-  bottom: 48px;
+  bottom: 42px;
   transform: translateX(-50%) translateY(16px);
   z-index: 1200;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.95);
   border: 1px solid var(--accent-cyan);
   color: #f8fafc;
   font-size: 12.5px;
@@ -463,9 +747,9 @@ html, body {
   transform: translateX(-50%) translateY(0);
 }
 
-/* MapLibre Popup 樣式微調 */
+/* MapLibre Popup 樣式 */
 .maplibregl-popup {
-  z-index: 60;
+  z-index: 70;
   max-width: 300px !important;
 }
 
@@ -504,6 +788,18 @@ html, body {
   margin-bottom: 3px;
 }
 
+.popup-action-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: rgba(2, 132, 199, 0.85);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .popup-badge {
   display: inline-block;
   padding: 1px 6px;
@@ -517,7 +813,7 @@ html, body {
 .popup-badge.sim { background: rgba(251, 191, 36, 0.2); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.5); }
 .popup-badge.stale { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
 
-/* 彈窗 Modal（z-index 2000 確保絕不被遮擋） */
+/* 彈窗 Modal（z-index 2000 絕不被遮擋） */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -625,6 +921,7 @@ html, body {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .modal-action-btn {
@@ -681,7 +978,7 @@ html, body {
   cursor: not-allowed;
 }
 
-/* 行動版響應式佈局（無水平溢出，圖例與面板不擋操作） */
+/* 行動版響應式佈局（無水平溢出，圖例與小地圖預設可收合） */
 @media (max-width: 820px) {
   .brand-sub {
     display: none;
@@ -690,7 +987,7 @@ html, body {
   .top-bar {
     flex-wrap: wrap;
     padding: 6px 8px;
-    gap: 6px;
+    gap: 5px;
   }
 
   .top-controls {
@@ -701,15 +998,21 @@ html, body {
     padding-bottom: 2px;
   }
 
-  .top-select {
-    max-width: 130px;
+  .search-input {
+    width: 130px;
     font-size: 11px;
     padding: 4px 6px;
   }
 
+  .top-select {
+    max-width: 110px;
+    font-size: 11px;
+    padding: 4px 5px;
+  }
+
   .top-btn {
     font-size: 11px;
-    padding: 4px 8px;
+    padding: 4px 7px;
   }
 
   .mobile-only {
@@ -719,7 +1022,7 @@ html, body {
   .telemetry-hud {
     top: 86px;
     left: 8px;
-    width: 210px;
+    width: 205px;
     padding: 7px 9px;
     font-size: 10.5px;
   }
@@ -729,16 +1032,31 @@ html, body {
     right: 8px !important;
   }
 
+  .minimap-widget {
+    top: 86px;
+    right: 48px;
+  }
+
   .layers-panel {
     top: 86px;
     right: 8px;
-    width: min(280px, calc(100vw - 16px));
+    width: min(286px, calc(100vw - 16px));
     max-height: calc(100vh - 132px);
     display: none;
   }
 
   .layers-panel.mobile-open {
     display: block;
+  }
+
+  .joystick-container {
+    left: 12px;
+    bottom: 72px;
+  }
+
+  .joystick-base {
+    width: 96px;
+    height: 96px;
   }
 
   .map3d-attribution-badge {
