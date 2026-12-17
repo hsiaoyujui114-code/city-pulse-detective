@@ -216,7 +216,8 @@ const layerVisibility = {
   special: true,
   landmarkHeights: true,
   buildingCarving: true,
-  simCrowd: false,
+  streetMicro: true,
+  simCrowd: true,
   stops36: false,
   sectors: false,
   liveTransit: false,
@@ -1346,13 +1347,140 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#991b1b', 'text-halo-color': '#fef9c3', 'text-halo-width': 2 }
   });
 
-  // 模擬路人（3D 公仔，上限 12）與車輛（3D 小黃計程車＋3D 台北公車，上限 8，限街道移動）
+  // 移植物件：原版虛擬台北地圖《街道微細節》（斑馬線、停止線、路口黃網格、導盲磚、捷運出口、公車候車亭、郵筒與消防栓，全 GPU WebGL GeoJSON）
+  const microCrossings = [
+    [[25.04654, 121.51662], [25.04628, 121.51660]], [[25.04650, 121.51738], [25.04624, 121.51736]],
+    [[25.04622, 121.51676], [25.04620, 121.51724]], [[25.04664, 121.51595], [25.04638, 121.51589]],
+    [[25.04635, 121.51598], [25.04631, 121.51618]], [[25.04692, 121.51492], [25.04668, 121.51488]],
+    [[25.04670, 121.51480], [25.04666, 121.51525]], [[25.04480, 121.51670], [25.04480, 121.51740]],
+    [[25.04550, 121.51670], [25.04550, 121.51740]], [[25.04670, 121.51320], [25.04670, 121.51420]],
+    [[25.04600, 121.51320], [25.04600, 121.51420]], [[25.04680, 121.51860], [25.04680, 121.51950]],
+    [[25.04610, 121.51860], [25.04610, 121.51950]], [[25.04230, 121.50800], [25.04230, 121.50890]],
+    [[25.04250, 121.50660], [25.04250, 121.50710]], [[25.04350, 121.50650], [25.04350, 121.50710]]
+  ];
+  const microStopLines = [
+    [[25.04640, 121.51648], [25.04627, 121.51647]], [[25.04652, 121.51752], [25.04638, 121.51751]],
+    [[25.04614, 121.51680], [25.04613, 121.51720]], [[25.04668, 121.51585], [25.04642, 121.51578]],
+    [[25.04652, 121.51638], [25.04626, 121.51632]], [[25.04230, 121.50780], [25.04270, 121.50780]]
+  ];
+  const microYellowBoxes = [
+    [[25.0462, 121.5164], [25.0468, 121.5176]], [[25.0461, 121.5133], [25.0467, 121.5140]],
+    [[25.0453, 121.5167], [25.0457, 121.5173]], [[25.0421, 121.5079], [25.0427, 121.5088]]
+  ];
+  const microTactiles = [
+    [[25.0468, 121.5172], [25.0432, 121.5172]], [[25.0468, 121.5168], [25.0432, 121.5168]],
+    [[25.0461, 121.5125], [25.0461, 121.5195]], [[25.0427, 121.5042], [25.0427, 121.5082]]
+  ];
+  const microFurniture = [
+    // 捷運與地下街出口
+    { icon: 'icon-micro-exit', label: 'Z1 出口', lat: 25.0465, lon: 121.5166 },
+    { icon: 'icon-micro-exit', label: 'Z2 出口', lat: 25.0463, lon: 121.5162 },
+    { icon: 'icon-micro-exit', label: 'Z4 出口', lat: 25.0459, lon: 121.5169 },
+    { icon: 'icon-micro-exit', label: 'M3 出口', lat: 25.0466, lon: 121.5185 },
+    { icon: 'icon-micro-exit', label: 'M4 出口', lat: 25.0468, lon: 121.5178 },
+    { icon: 'icon-micro-exit', label: 'M5 出口', lat: 25.0463, lon: 121.5174 },
+    { icon: 'icon-micro-exit', label: 'M6 出口', lat: 25.0463, lon: 121.5182 },
+    { icon: 'icon-micro-exit', label: '西門 1 出口', lat: 25.0421, lon: 121.5078 },
+    { icon: 'icon-micro-exit', label: '西門 6 出口', lat: 25.0423, lon: 121.5083 },
+    // 智慧公車候車亭
+    { icon: 'icon-micro-shelter', label: '北車西向候車亭', lat: 25.04655, lon: 121.51625 },
+    { icon: 'icon-micro-shelter', label: '北車東向候車亭', lat: 25.04646, lon: 121.51775 },
+    { icon: 'icon-micro-shelter', label: '館前路候車亭', lat: 25.0456, lon: 121.5172 },
+    { icon: 'icon-micro-shelter', label: '西門站候車亭', lat: 25.0428, lon: 121.5087 },
+    // 郵筒與消防栓
+    { icon: 'icon-micro-postbox', label: '中華郵政雙色郵筒', lat: 25.0460, lon: 121.5167 },
+    { icon: 'icon-micro-postbox', label: '重慶南路郵筒', lat: 25.0450, lon: 121.5138 },
+    { icon: 'icon-micro-postbox', label: '西門郵筒', lat: 25.0420, lon: 121.5076 },
+    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0462, lon: 121.5161 },
+    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0449, lon: 121.5168 },
+    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0425, lon: 121.5073 }
+  ];
+
+  registerBadgeIcon('icon-micro-exit', '#1d4ed8', '#ffffff', '🚇');
+  registerBadgeIcon('icon-micro-shelter', '#0f766e', '#fef08a', '🚏');
+  registerBadgeIcon('icon-micro-postbox', '#15803d', '#ef4444', '📮');
+  registerBadgeIcon('icon-micro-hydrant', '#dc2626', '#ffffff', '🧯');
+
+  map.addSource('street-micro-crossings-src', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: microCrossings.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [toLngLat(seg[0][0], seg[0][1]), toLngLat(seg[1][0], seg[1][1])] }, properties: {} })) }
+  });
+  map.addLayer({
+    id: 'street-micro-crossings', type: 'line', source: 'street-micro-crossings-src', minzoom: 16.5,
+    paint: { 'line-color': '#ffffff', 'line-opacity': 0.92, 'line-dasharray': [1.2, 1.2], 'line-width': ['interpolate', ['linear'], ['zoom'], 16.5, 4, 20.6, 14] }
+  }, map.getLayer('building-3d') ? 'building-3d' : undefined);
+
+  map.addSource('street-micro-stoplines-src', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: microStopLines.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [toLngLat(seg[0][0], seg[0][1]), toLngLat(seg[1][0], seg[1][1])] }, properties: {} })) }
+  });
+  map.addLayer({
+    id: 'street-micro-stoplines', type: 'line', source: 'street-micro-stoplines-src', minzoom: 16.8,
+    paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 16.8, 2, 20.6, 5] }
+  }, map.getLayer('building-3d') ? 'building-3d' : undefined);
+
+  map.addSource('street-micro-yellowbox-src', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: microYellowBoxes.map(b => ({
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [[[b[0][1], b[0][0]], [b[1][1], b[0][0]], [b[1][1], b[1][0]], [b[0][1], b[1][0]], [b[0][1], b[0][0]]]]
+        },
+        properties: {}
+      }))
+    }
+  });
+  map.addLayer({
+    id: 'street-micro-yellowbox', type: 'line', source: 'street-micro-yellowbox-src', minzoom: 16.5,
+    paint: { 'line-color': '#facc15', 'line-opacity': 0.85, 'line-width': 2.5, 'line-dasharray': [2, 2] }
+  }, map.getLayer('building-3d') ? 'building-3d' : undefined);
+
+  map.addSource('street-micro-tactile-src', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: microTactiles.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [toLngLat(seg[0][0], seg[0][1]), toLngLat(seg[1][0], seg[1][1])] }, properties: {} })) }
+  });
+  map.addLayer({
+    id: 'street-micro-tactile', type: 'line', source: 'street-micro-tactile-src', minzoom: 17.5,
+    paint: { 'line-color': '#eab308', 'line-opacity': 0.78, 'line-dasharray': [1, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 17.5, 1.5, 20.6, 4] }
+  }, map.getLayer('building-3d') ? 'building-3d' : undefined);
+
+  map.addSource('street-micro-furniture-src', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: microFurniture.map(f => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: toLngLat(f.lat, f.lon) },
+        properties: { icon: f.icon, label: f.label }
+      }))
+    }
+  });
+  map.addLayer({
+    id: 'street-micro-furniture', type: 'symbol', source: 'street-micro-furniture-src', minzoom: 16.8,
+    layout: {
+      'icon-image': ['get', 'icon'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 16.8, 0.72, 20.6, 1.05],
+      'icon-allow-overlap': true,
+      'text-field': ['get', 'label'],
+      'text-size': 10,
+      'text-offset': [0, 1.35],
+      'text-anchor': 'top',
+      'text-optional': true,
+      'text-padding': 8
+    },
+    paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }
+  });
+
+  // 模擬路人（3D 公仔，上限 12）與車輛（3D 小黃計程車＋3D 台北公車，上限 8，預設 ON 且在玩家附近街道生成）
   map.addSource('sim-npcs-src', { type: 'geojson', data: emptyFC });
   map.addSource('sim-vehicles-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
     id: 'sim-npcs-icon', type: 'symbol', source: 'sim-npcs-src',
     layout: {
-      visibility: 'none',
+      visibility: layerVisibility.simCrowd ? 'visible' : 'none',
       'icon-image': 'icon-npc-walker',
       'icon-anchor': 'bottom',
       'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.34, 18, 0.58, 20.6, 0.86],
@@ -1363,7 +1491,7 @@ function addAllGameGeoJSONLayers() {
   map.addLayer({
     id: 'sim-vehicles-icon', type: 'symbol', source: 'sim-vehicles-src',
     layout: {
-      visibility: 'none',
+      visibility: layerVisibility.simCrowd ? 'visible' : 'none',
       'icon-image': ['get', 'iconId'],
       'icon-anchor': 'bottom',
       'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.40, 18, 0.68, 20.6, 1.02],
@@ -1587,6 +1715,10 @@ const LAYER_GROUPS = {
   buildingCarving: [
     'building-facade-glass', 'building-facade-temple', 'building-facade-residential',
     'building-facade-civic', 'building-facade-hospital', 'building-facade-masonry'
+  ],
+  streetMicro: [
+    'street-micro-crossings', 'street-micro-stoplines', 'street-micro-yellowbox',
+    'street-micro-tactile', 'street-micro-furniture'
   ],
   simCrowd: ['sim-npcs-icon', 'sim-vehicles-icon'],
   stops36: ['stops36-circle', 'stops36-label'],
@@ -2132,10 +2264,10 @@ function spawnSimEntity(type) {
   const iconId = type === 'vehicle' ? (Math.random() < 0.3 ? 'icon-sim-bus' : 'icon-sim-car') : 'icon-npc-walker';
   let lat = playerState.lat;
   let lon = playerState.lon;
-  // 最多嘗試 16 次，確保生成在開闊街道上，絕不落在建築屋頂／內部
+  // 最多嘗試 16 次，確保生成在玩家身邊可視街道（約 8m~55m），在 Z20.6 畫面裡隨時看得到路人與車流
   for (let tries = 0; tries < 16; tries++) {
     const angle = Math.random() * Math.PI * 2;
-    const distDeg = 0.00016 + Math.random() * 0.00105; // 約 18m~135m
+    const distDeg = 0.00007 + Math.random() * 0.00045; // 約 8m~55m
     const candLat = playerState.lat + Math.sin(angle) * distDeg;
     const candLon = playerState.lon + Math.cos(angle) * distDeg * 1.1;
     if (!isPointInsideBuildingFootprint(candLat, candLon)) {
@@ -2188,7 +2320,7 @@ function tickSimCrowd() {
         e.dLon = ndLon;
       }
       const dist = calcDistanceMeters(playerState.lat, playerState.lon, e.lat, e.lon);
-      if (dist > 220 || isPointInsideBuildingFootprint(e.lat, e.lon)) {
+      if (dist > 85 || isPointInsideBuildingFootprint(e.lat, e.lon)) {
         arr[i] = spawnSimEntity(type);
       }
     }
@@ -3409,6 +3541,7 @@ function initPureMapLibre3D() {
     addAllGameGeoJSONLayers();
     initPlayerMarker();
     applyDayNightTheme(currentDayNightMode || 'auto');
+    if (layerVisibility.simCrowd) startSimCrowd();
     updateCameraHUD();
     updateBuildingCountHUD();
     checkNearbyStore();
