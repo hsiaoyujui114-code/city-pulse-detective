@@ -13,6 +13,8 @@ const DEFAULT_CENTER = { lat: 25.0478, lon: 121.5170 }; // 台北車站
 const DEFAULT_ZOOM = 14.5;
 const DEFAULT_PITCH = 45;
 const DEFAULT_BEARING = 0;
+const GAME_MODE_ZOOM = 19.3; // 近距離街道視角：只看到自己這條街與緊鄰幾條街
+const GAME_MODE_PITCH = 58;
 
 const IS_STATIC_HOST = (typeof window !== 'undefined' && window.location)
   ? !['localhost', '127.0.0.1'].includes(window.location.hostname)
@@ -422,7 +424,8 @@ function buildPure3DStyle() {
             'interpolate', ['linear'], ['zoom'],
             10, ['match', ['get', 'class'], 'major', 1.2, 'secondary', 0.8, 0.5],
             14, ['match', ['get', 'class'], 'major', 3, 'secondary', 2, 1],
-            18, ['match', ['get', 'class'], 'major', 7, 'secondary', 5, 2.5]
+            18, ['match', ['get', 'class'], 'major', 9, 'secondary', 6.5, 3.5],
+            20, ['match', ['get', 'class'], 'major', 22, 'secondary', 15, 9]
           ]
         }
       },
@@ -2089,7 +2092,7 @@ function startContinuousMoveLoop() {
       const worldLat = -nx * sinB + ny * cosB;
 
       const isShift = pressedKeys.has('shift');
-      const speedDegPerSec = playerState.ghost ? (isShift ? 0.0055 : 0.0026) : 0.00055; // 約 60m/s 步行流暢體感
+      const speedDegPerSec = playerState.ghost ? (isShift ? 0.0045 : 0.0022) : 0.00032; // 近距離街道視角流暢步行手感
       setWalkingVisual(true);
       tryMovePlayerStep(worldLat * speedDegPerSec * dt, worldLon * speedDegPerSec * 1.1 * dt);
       moveRafId = requestAnimationFrame(step);
@@ -2124,6 +2127,10 @@ function toggleGameMode(forceState) {
   const minimapWidget = document.getElementById('minimapWidget');
   const btnMinimap = document.getElementById('btnToggleMinimap');
 
+  if (playerMarker) {
+    playerMarker.getElement().classList.toggle('game-scale', isGameMode);
+  }
+
   if (isGameMode) {
     openedFullMapFromGame = false;
     if (returnBtn) returnBtn.hidden = true;
@@ -2134,7 +2141,7 @@ function toggleGameMode(forceState) {
       ensureMini3DMap();
     }
     if (map) {
-      map.flyTo({ center: toLngLat(playerState.lat, playerState.lon), zoom: 17.5, pitch: 55, duration: 900 });
+      map.flyTo({ center: toLngLat(playerState.lat, playerState.lon), zoom: GAME_MODE_ZOOM, pitch: GAME_MODE_PITCH, duration: 900 });
       map.once('moveend', () => ensurePlayerOnOpenStreet());
     }
     if (!layerVisibility.simCrowd) setLayerGroupVisible('simCrowd', true);
@@ -2867,7 +2874,7 @@ function initPureMapLibre3D() {
     pitch: initPitch,
     bearing: initBearing,
     minZoom: 9,
-    maxZoom: 18.5,
+    maxZoom: 20.5,
     interactive: true,
     antialias: false,
     fadeDuration: 0,

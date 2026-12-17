@@ -836,6 +836,33 @@ html, body {
   align-items: center;
   justify-content: center;
   font-size: 17px;
+  transition: width 0.2s ease, height 0.2s ease, font-size 0.2s ease;
+}
+
+/* 遊戲模式近距離街道視角：人物主角放大 */
+.player-avatar-marker.game-scale {
+  width: 66px;
+  height: 66px;
+}
+
+.player-avatar-marker.game-scale .player-avatar-core {
+  width: 58px;
+  height: 58px;
+  border-width: 3.5px;
+  font-size: 31px;
+  box-shadow: 0 4px 20px rgba(2, 132, 199, 0.95);
+}
+
+.player-avatar-marker.game-scale .player-heading-ring {
+  inset: -6px;
+  border-width: 3px;
+}
+
+.player-avatar-marker.game-scale .player-heading-arrow {
+  top: -11px;
+  border-left-width: 7px;
+  border-right-width: 7px;
+  border-bottom-width: 13px;
 }
 
 .player-avatar-marker.ghost .player-avatar-core {
