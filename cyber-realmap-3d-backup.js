@@ -1043,90 +1043,241 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#312e81', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
 
-  // 註冊高畫質建築立面雕刻窗格貼圖（白天石材線板＋反光玻璃窗格／夜晚暖黃點燈窗戶）
-  const registerFacadeCarvingPattern = (id, isNight) => {
-    if (map.hasImage(id)) return;
+  // 註冊 6 種不同建築風格的雕刻立面貼圖（白天／夜晚各 6 種：玻璃帷幕摩天、廟宇紅金雕花、台北陽台公寓、古典石柱拱窗、現代醫院水平窗帶、街屋洗石子磚紋）
+  const createPatternCanvas = (drawFn) => {
     const size = 64;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d');
     ctx.clearRect(0, 0, size, size);
-
-    // 細微石材壁面底紋
-    ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.42)' : 'rgba(255, 250, 240, 0.14)';
-    ctx.fillRect(0, 0, size, size);
-
-    // 經典層間水平線板與雕刻凹槽（每隔 16px 一層樓）
-    for (let y = 0; y < size; y += 16) {
-      ctx.fillStyle = isNight ? 'rgba(51, 65, 85, 0.72)' : 'rgba(255, 255, 255, 0.48)';
-      ctx.fillRect(0, y, size, 1.5);
-      ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.85)' : 'rgba(51, 41, 32, 0.36)';
-      ctx.fillRect(0, y + 1.5, size, 1.5);
-    }
-
-    // 垂直壁柱浮雕線（每隔 16px）
-    for (let x = 0; x < size; x += 16) {
-      ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.55)' : 'rgba(51, 41, 32, 0.24)';
-      ctx.fillRect(x, 0, 1.5, size);
-      ctx.fillStyle = isNight ? 'rgba(148, 163, 184, 0.16)' : 'rgba(255, 255, 255, 0.28)';
-      ctx.fillRect(x + 1.5, 0, 1, size);
-    }
-
-    // 雕花窗格與反光玻璃（每格 16×16 內嵌窗框、窗台與玻璃）
-    let idx = 0;
-    for (let y = 0; y < size; y += 16) {
-      for (let x = 0; x < size; x += 16) {
-        idx++;
-        const wx = x + 4;
-        const wy = y + 4;
-        const ww = 9;
-        const wh = 9;
-        // 外雕框陰影
-        ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.9)' : 'rgba(41, 33, 26, 0.46)';
-        ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
-        // 玻璃窗面（夜晚隨機暖黃點燈）
-        const lit = isNight && ((idx * 7 + y) % 3 !== 0);
-        if (lit) {
-          ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
-        } else if (isNight) {
-          ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-        } else {
-          ctx.fillStyle = 'rgba(186, 230, 253, 0.58)';
-        }
-        ctx.fillRect(wx, wy, ww, wh);
-        // 窗格十字櫺條
-        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.7)' : 'rgba(71, 61, 52, 0.42)';
-        ctx.fillRect(wx + 4, wy, 1, wh);
-        ctx.fillRect(wx, wy + 4, ww, 1);
-        // 凸出石材窗台高光
-        ctx.fillStyle = isNight ? 'rgba(148, 163, 184, 0.3)' : 'rgba(255, 255, 255, 0.65)';
-        ctx.fillRect(wx - 1, wy + wh + 1, ww + 2, 1.2);
-      }
-    }
-    map.addImage(id, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 });
+    drawFn(ctx, size);
+    return ctx.getImageData(0, 0, size, size);
   };
-  registerFacadeCarvingPattern('facade-carving-day', false);
-  registerFacadeCarvingPattern('facade-carving-night', true);
 
-  // 高畫質建築立面雕刻窗格層（Z16.5+ 街道近距自動浮現，保留 8 類建築色並疊加窗格與石材浮雕）
-  if (!map.getLayer('building-3d-facade') && map.getLayer('building-3d')) {
-    map.addLayer({
-      id: 'building-3d-facade',
-      type: 'fill-extrusion',
-      source: 'merged',
-      'source-layer': 'building',
-      minzoom: 16.5,
-      layout: { visibility: layerVisibility.buildingCarving ? 'visible' : 'none' },
-      paint: {
-        'fill-extrusion-pattern': 'facade-carving-day',
-        'fill-extrusion-height': ['+', ['coalesce', ['get', 'height'], 12], 0.12],
-        'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': 0.76,
-        'fill-extrusion-vertical-gradient': true
-      }
-    }, map.getLayer('tree-3d') ? 'tree-3d' : undefined);
-  }
+  const registerAll6FacadeStyles = () => {
+    const addPat = (id, fn) => {
+      if (!map.hasImage(id)) map.addImage(id, createPatternCanvas(fn), { pixelRatio: 2 });
+    };
+
+    // 1. 商辦摩天：現代藍鋼玻璃帷幕＋斜向反光（夜：整層辦公室燈帶）
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-glass-night' : 'facade-glass-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.58)' : 'rgba(186, 230, 253, 0.28)';
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 12) {
+          ctx.fillStyle = isNight ? 'rgba(30, 41, 59, 0.92)' : 'rgba(51, 65, 85, 0.55)';
+          ctx.fillRect(0, y, s, 2.5);
+          if (isNight && ((y / 12) % 2 === 0)) {
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+            ctx.fillRect(2, y + 4, s - 4, 6);
+          } else {
+            ctx.fillStyle = isNight ? 'rgba(30, 58, 138, 0.45)' : 'rgba(224, 242, 254, 0.52)';
+            ctx.fillRect(0, y + 3, s, 8);
+          }
+        }
+        // 俐落垂直金屬窗框＋斜向玻璃高光
+        for (let x = 0; x < s; x += 8) {
+          ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.72)' : 'rgba(30, 41, 59, 0.32)';
+          ctx.fillRect(x, 0, 1.2, s);
+        }
+        if (!isNight) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-8, s); ctx.lineTo(s, -8); ctx.stroke();
+        }
+      });
+    });
+
+    // 2. 廟宇古蹟：傳統紅金木雕花窗＋雕樑柱式（夜：燈籠暖紅金光）
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-temple-night' : 'facade-temple-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(69, 10, 10, 0.55)' : 'rgba(185, 28, 28, 0.16)';
+        ctx.fillRect(0, 0, s, s);
+        // 橫向金邊雕樑
+        for (let y = 0; y < s; y += 32) {
+          ctx.fillStyle = isNight ? 'rgba(251, 191, 36, 0.88)' : 'rgba(217, 119, 6, 0.78)';
+          ctx.fillRect(0, y, s, 3);
+          ctx.fillStyle = 'rgba(69, 10, 10, 0.65)';
+          ctx.fillRect(0, y + 3, s, 2);
+        }
+        // 紅柱＋菱形古雕花窗格
+        for (let x = 0; x < s; x += 32) {
+          ctx.fillStyle = 'rgba(127, 29, 29, 0.65)';
+          ctx.fillRect(x, 0, 4, s);
+          ctx.strokeStyle = isNight ? 'rgba(253, 224, 71, 0.92)' : 'rgba(245, 158, 11, 0.85)';
+          ctx.lineWidth = 1.6;
+          for (let y = 0; y < s; y += 32) {
+            const cx = x + 18, cy = y + 18;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 8); ctx.lineTo(cx + 8, cy);
+            ctx.lineTo(cx, cy + 8); ctx.lineTo(cx - 8, cy);
+            ctx.closePath();
+            ctx.fillStyle = isNight ? 'rgba(251, 146, 60, 0.78)' : 'rgba(254, 243, 199, 0.55)';
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      });
+    });
+
+    // 3. 住宅公寓：台北磁磚陽台＋鐵窗欄杆＋錯落居家燈火
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-residential-night' : 'facade-residential-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.48)' : 'rgba(255, 247, 237, 0.14)';
+        ctx.fillRect(0, 0, s, s);
+        let k = 0;
+        for (let y = 0; y < s; y += 16) {
+          // 陽台樓板線
+          ctx.fillStyle = isNight ? 'rgba(30, 41, 59, 0.85)' : 'rgba(255, 255, 255, 0.55)';
+          ctx.fillRect(0, y + 13, s, 2.5);
+          for (let x = 0; x < s; x += 32) {
+            k++;
+            const lit = isNight && ((k * 5 + y) % 3 === 0);
+            ctx.fillStyle = lit ? 'rgba(253, 224, 71, 0.92)' : (isNight ? 'rgba(30, 41, 59, 0.78)' : 'rgba(148, 163, 184, 0.52)');
+            ctx.fillRect(x + 4, y + 3, 14, 9);
+            // 陽台欄杆細條
+            ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.85)' : 'rgba(71, 85, 105, 0.55)';
+            ctx.fillRect(x + 4, y + 9, 14, 1.2);
+            ctx.fillRect(x + 22, y + 4, 6, 7); // 側小窗
+          }
+        }
+      });
+    });
+
+    // 4. 學校／公家／車站：古典石柱＋拱形長窗（日治經典公署建築感）
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-civic-night' : 'facade-civic-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.52)' : 'rgba(241, 245, 249, 0.18)';
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 32) {
+          // 粗石材水平飾帶
+          ctx.fillStyle = isNight ? 'rgba(71, 85, 105, 0.8)' : 'rgba(255, 255, 255, 0.65)';
+          ctx.fillRect(0, y, s, 4);
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.35)';
+          ctx.fillRect(0, y + 4, s, 2);
+          for (let x = 0; x < s; x += 16) {
+            // 古典石柱
+            ctx.fillStyle = isNight ? 'rgba(100, 116, 139, 0.45)' : 'rgba(255, 255, 255, 0.55)';
+            ctx.fillRect(x, y + 6, 3, 24);
+            // 拱形窗
+            ctx.beginPath();
+            ctx.arc(x + 9.5, y + 14, 4.5, Math.PI, 0);
+            ctx.lineTo(x + 14, y + 26);
+            ctx.lineTo(x + 5, y + 26);
+            ctx.closePath();
+            ctx.fillStyle = isNight ? 'rgba(254, 240, 138, 0.78)' : 'rgba(125, 211, 252, 0.62)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.48)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      });
+    });
+
+    // 5. 醫院診所：潔淨白色橫向遮陽板＋連續水平帶狀窗
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-hospital-night' : 'facade-hospital-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.48)' : 'rgba(255, 255, 255, 0.25)';
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 16) {
+          ctx.fillStyle = isNight ? 'rgba(226, 232, 240, 0.45)' : 'rgba(255, 255, 255, 0.78)';
+          ctx.fillRect(0, y, s, 5);
+          ctx.fillStyle = isNight ? 'rgba(224, 242, 254, 0.82)' : 'rgba(14, 165, 233, 0.48)';
+          ctx.fillRect(0, y + 6, s, 7);
+          for (let x = 0; x < s; x += 16) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.fillRect(x, y + 5, 2, 9);
+          }
+        }
+      });
+    });
+
+    // 6. 一般街屋／工倉：洗石子磚紋＋橫向長氣窗
+    [false, true].forEach(isNight => {
+      addPat(isNight ? 'facade-masonry-night' : 'facade-masonry-day', (ctx, s) => {
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.45)' : 'rgba(245, 240, 230, 0.14)';
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 16) {
+          ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.75)' : 'rgba(68, 64, 60, 0.34)';
+          ctx.fillRect(0, y, s, 1.5);
+          const offset = (y % 32 === 0) ? 0 : 12;
+          for (let x = offset; x < s; x += 24) {
+            const lit = isNight && ((x + y) % 48 === 0);
+            ctx.fillStyle = lit ? 'rgba(253, 224, 71, 0.85)' : (isNight ? 'rgba(30, 41, 59, 0.78)' : 'rgba(186, 230, 253, 0.48)');
+            ctx.fillRect(x + 3, y + 4, 14, 8);
+            ctx.strokeStyle = 'rgba(41, 37, 36, 0.42)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 3, y + 4, 14, 8);
+          }
+        }
+      });
+    });
+  };
+  registerAll6FacadeStyles();
+
+  // 依建築類型分 6 層互斥雕刻立面（每種建築外觀完全不同，GPU 總繪製量與單層相同）
+  const FACADE_STYLE_DEFS = [
+    {
+      id: 'building-facade-glass',
+      dayPat: 'facade-glass-day', nightPat: 'facade-glass-night',
+      filter: ['in', ['get', 'kind'], ['literal', ['commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store', '(department_store']]]
+    },
+    {
+      id: 'building-facade-temple',
+      dayPat: 'facade-temple-day', nightPat: 'facade-temple-night',
+      filter: ['in', ['get', 'kind'], ['literal', ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'wayside_shrine', 'pagoda']]]
+    },
+    {
+      id: 'building-facade-residential',
+      dayPat: 'facade-residential-day', nightPat: 'facade-residential-night',
+      filter: ['in', ['get', 'kind'], ['literal', ['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory', 'static_caravan', 'houseboat']]]
+    },
+    {
+      id: 'building-facade-civic',
+      dayPat: 'facade-civic-day', nightPat: 'facade-civic-night',
+      filter: ['in', ['get', 'kind'], ['literal', ['school', 'university', 'kindergarten', 'college', 'civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'grandstand', 'pavilion', 'sports_hall', 'sports_centre', 'bridge', 'toll_booth', 'civil', 'public_transport', 'bus_station', 'railway', 'infrastructure', 'train_station;yes']]]
+    },
+    {
+      id: 'building-facade-hospital',
+      dayPat: 'facade-hospital-day', nightPat: 'facade-hospital-night',
+      filter: ['in', ['get', 'kind'], ['literal', ['hospital', 'clinic', '醫院建築']]]
+    },
+    {
+      id: 'building-facade-masonry',
+      dayPat: 'facade-masonry-day', nightPat: 'facade-masonry-night',
+      filter: ['!', ['in', ['get', 'kind'], ['literal', [
+        'commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store', '(department_store',
+        'temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'wayside_shrine', 'pagoda',
+        'apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory', 'static_caravan', 'houseboat',
+        'school', 'university', 'kindergarten', 'college', 'civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'grandstand', 'pavilion', 'sports_hall', 'sports_centre', 'bridge', 'toll_booth', 'civil', 'public_transport', 'bus_station', 'railway', 'infrastructure', 'train_station;yes',
+        'hospital', 'clinic', '醫院建築'
+      ]]]]
+    }
+  ];
+
+  const insertBeforeId = map.getLayer('tree-3d') ? 'tree-3d' : undefined;
+  FACADE_STYLE_DEFS.forEach(def => {
+    if (!map.getLayer(def.id) && map.getLayer('building-3d')) {
+      map.addLayer({
+        id: def.id,
+        type: 'fill-extrusion',
+        source: 'merged',
+        'source-layer': 'building',
+        minzoom: 16.5,
+        filter: def.filter,
+        layout: { visibility: layerVisibility.buildingCarving ? 'visible' : 'none' },
+        paint: {
+          'fill-extrusion-pattern': def.dayPat,
+          'fill-extrusion-height': ['+', ['coalesce', ['get', 'height'], 12], 0.12],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.80,
+          'fill-extrusion-vertical-gradient': true
+        }
+      }, insertBeforeId);
+    }
+  });
 
   // 註冊預設 Canvas 備援圖示，並立即非同步替換成專屬 3D 立體透明 PNG（路人、小黃計程車、台北公車、案件地標）
   const registerBadgeIcon = (id, bg, border, emoji) => {
@@ -1433,7 +1584,10 @@ const LAYER_GROUPS = {
   stores: ['stores-circle', 'stores-label'],
   special: ['special-circle', 'special-label'],
   landmarkHeights: ['landmark-height-label'],
-  buildingCarving: ['building-3d-facade'],
+  buildingCarving: [
+    'building-facade-glass', 'building-facade-temple', 'building-facade-residential',
+    'building-facade-civic', 'building-facade-hospital', 'building-facade-masonry'
+  ],
   simCrowd: ['sim-npcs-icon', 'sim-vehicles-icon'],
   stops36: ['stops36-circle', 'stops36-label'],
   sectors: ['sectors-circle', 'sectors-label'],
@@ -1579,10 +1733,20 @@ function applyDayNightTheme(mode) {
   setP(map, 'water', 'fill-color', cfg.water);
   setP(map, 'road', 'line-color', ['match', ['get', 'class'], 'major', cfg.roadMajor, 'secondary', cfg.roadSec, cfg.roadMinor]);
   setP(map, 'building-3d', 'fill-extrusion-opacity', cfg.bldgOpacity);
-  if (map.getLayer('building-3d-facade')) {
-    setP(map, 'building-3d-facade', 'fill-extrusion-pattern', phase === 'night' ? 'facade-carving-night' : 'facade-carving-day');
-    setP(map, 'building-3d-facade', 'fill-extrusion-opacity', phase === 'night' ? 0.88 : 0.76);
-  }
+  const facadePairs = [
+    ['building-facade-glass', 'facade-glass-day', 'facade-glass-night'],
+    ['building-facade-temple', 'facade-temple-day', 'facade-temple-night'],
+    ['building-facade-residential', 'facade-residential-day', 'facade-residential-night'],
+    ['building-facade-civic', 'facade-civic-day', 'facade-civic-night'],
+    ['building-facade-hospital', 'facade-hospital-day', 'facade-hospital-night'],
+    ['building-facade-masonry', 'facade-masonry-day', 'facade-masonry-night']
+  ];
+  facadePairs.forEach(([lid, dPat, nPat]) => {
+    if (map.getLayer(lid)) {
+      setP(map, lid, 'fill-extrusion-pattern', phase === 'night' ? nPat : dPat);
+      setP(map, lid, 'fill-extrusion-opacity', phase === 'night' ? 0.90 : 0.80);
+    }
+  });
   if (typeof map.setLight === 'function') {
     try { map.setLight({ anchor: 'viewport', position: [1.4, 210, 42], color: cfg.lightColor, intensity: phase === 'night' ? 0.34 : 0.62 }); } catch (_) {}
   }
