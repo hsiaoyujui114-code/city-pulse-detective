@@ -794,89 +794,123 @@ html, body {
 
 /* 玩家單一 MapLibre Marker（含朝向旋轉箭頭與走路律動動畫） */
 .player-avatar-marker {
-  width: 38px;
-  height: 38px;
+  width: 58px;
+  height: 64px;
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   cursor: pointer;
   user-select: none;
+  transition: width 0.2s ease, height 0.2s ease;
 }
 
 .player-heading-ring {
   position: absolute;
-  inset: -4px;
+  bottom: -6px;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
   border-radius: 50%;
-  border: 2px dashed rgba(56, 189, 248, 0.7);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(2, 132, 199, 0.08) 70%, transparent 100%);
+  border: 2px dashed rgba(56, 189, 248, 0.85);
   transition: transform 0.1s linear;
   pointer-events: none;
+  z-index: 1;
 }
 
 .player-heading-arrow {
   position: absolute;
-  top: -7px;
+  top: -9px;
   left: 50%;
   transform: translateX(-50%);
   width: 0;
   height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-bottom: 9px solid #38bdf8;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid #0284c7;
+  filter: drop-shadow(0 0 2px #ffffff);
 }
 
 .player-avatar-core {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #38bdf8 0%, #0284c7 70%, #0f172a 100%);
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+  position: relative;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  font-size: 17px;
-  transition: width 0.2s ease, height 0.2s ease, font-size 0.2s ease;
+  pointer-events: none;
+  transition: width 0.2s ease, height 0.2s ease;
 }
 
-/* 遊戲模式超近街道視角：人物主角大幅放大 */
+.player-3d-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(15, 23, 42, 0.55));
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.14s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+
+.player-ghost-badge {
+  position: absolute;
+  top: -12px;
+  right: -2px;
+  font-size: 18px;
+  display: none;
+  filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.95));
+}
+
+/* 遊戲模式超近街道視角：3D 人物公仔大幅放大站立於街面 */
 .player-avatar-marker.game-scale {
-  width: 84px;
-  height: 84px;
+  width: 104px;
+  height: 112px;
 }
 
 .player-avatar-marker.game-scale .player-avatar-core {
-  width: 74px;
-  height: 74px;
-  border-width: 4px;
-  font-size: 40px;
-  box-shadow: 0 6px 26px rgba(2, 132, 199, 0.95);
+  width: 104px;
+  height: 104px;
 }
 
 .player-avatar-marker.game-scale .player-heading-ring {
-  inset: -8px;
-  border-width: 3.5px;
+  bottom: -10px;
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+  border-width: 3px;
 }
 
 .player-avatar-marker.game-scale .player-heading-arrow {
-  top: -14px;
-  border-left-width: 9px;
-  border-right-width: 9px;
-  border-bottom-width: 16px;
+  top: -13px;
+  border-left-width: 8px;
+  border-right-width: 8px;
+  border-bottom-width: 15px;
 }
 
-.player-avatar-marker.ghost .player-avatar-core {
-  background: radial-gradient(circle, #e879f9 0%, #9333ea 70%, #1e1b4b 100%);
-  box-shadow: 0 0 18px rgba(192, 132, 252, 0.95);
+.player-avatar-marker.ghost .player-3d-sprite {
+  opacity: 0.72;
+  filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.98)) saturate(1.15);
+}
+
+.player-avatar-marker.ghost .player-heading-ring {
+  border-color: rgba(217, 70, 239, 0.9);
+  background: radial-gradient(circle, rgba(217, 70, 239, 0.35) 0%, transparent 75%);
+}
+
+.player-avatar-marker.ghost .player-ghost-badge {
+  display: block;
 }
 
 .player-avatar-marker.walking .player-avatar-core {
-  animation: playerWalkBounce 0.34s ease-in-out infinite;
+  animation: playerWalkBounce 0.32s ease-in-out infinite;
 }
 
 @keyframes playerWalkBounce {
   0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-5px) scale(1.06); }
+  50% { transform: translateY(-7px) scale(1.04); }
 }
 
 /* 底部操作提示條 */

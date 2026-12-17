@@ -1950,7 +1950,10 @@ function initPlayerMarker() {
   wrap.className = 'player-avatar-marker';
   wrap.innerHTML = `
     <div class="player-heading-ring"><div class="player-heading-arrow"></div></div>
-    <div class="player-avatar-core">🕵️</div>
+    <div class="player-avatar-core">
+      <img class="player-3d-sprite" src="assets/player-detective-3d.png" alt="都會調查員 3D 角色" draggable="false">
+      <span class="player-ghost-badge" aria-hidden="true">👻</span>
+    </div>
   `;
   wrap.title = '都會調查員（WASD／方向鍵／搖桿步行，G 鍵幽靈模式）';
   wrap.addEventListener('click', () => {
@@ -1961,7 +1964,7 @@ function initPlayerMarker() {
     `);
   });
 
-  playerMarker = new maplibregl.Marker({ element: wrap })
+  playerMarker = new maplibregl.Marker({ element: wrap, anchor: 'bottom' })
     .setLngLat(toLngLat(playerState.lat, playerState.lon))
     .addTo(map);
 }
@@ -2012,10 +2015,16 @@ function tryMovePlayerStep(dLat, dLon) {
   // 更新朝向角度（0°=正北、90°=正東）
   playerState.heading = (Math.atan2(dLon, dLat) * 180 / Math.PI + 360) % 360;
   if (playerMarker) {
-    const ring = playerMarker.getElement().querySelector('.player-heading-ring');
+    const el = playerMarker.getElement();
+    const ring = el.querySelector('.player-heading-ring');
+    const visualHeading = (playerState.heading - (map ? map.getBearing() : 0) + 360) % 360;
     if (ring) {
-      const visualHeading = playerState.heading - (map ? map.getBearing() : 0);
       ring.style.transform = `rotate(${Math.round(visualHeading)}deg)`;
+    }
+    const sprite = el.querySelector('.player-3d-sprite');
+    if (sprite) {
+      // 往左走時 3D 人物自然水平轉身面向左邊
+      sprite.style.transform = (visualHeading > 180 && visualHeading < 360) ? 'scaleX(-1)' : 'scaleX(1)';
     }
   }
 
@@ -2242,8 +2251,6 @@ function toggleGhostMode() {
   if (playerMarker) {
     const el = playerMarker.getElement();
     el.classList.toggle('ghost', playerState.ghost);
-    const core = el.querySelector('.player-avatar-core');
-    if (core) core.textContent = playerState.ghost ? '👻' : '🕵️';
   }
   const btn = document.getElementById('btnToggleGhost');
   if (btn) {
