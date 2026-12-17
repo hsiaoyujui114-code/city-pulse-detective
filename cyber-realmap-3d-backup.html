@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
 
   <!-- 純 MapLibre 3D 專屬樣式表 -->
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261217-exact">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261217-v2qa">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
@@ -17,7 +17,10 @@
   <!-- 唯一主地圖容器：MapLibre GL JS 5.24.1 WebGL 3D -->
   <div id="map"></div>
   <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
-    <div class="map-loading-pill">🗺️ 正在載入雙北 3D 圖磚…</div>
+    <div class="map-loading-pill">
+      <span id="mapLoadingText">🗺️ 正在載入雙北 3D 圖磚…</span>
+      <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+    </div>
   </div>
 
   <!-- 輕量下雨特效 Canvas（上限 120 滴、30fps、pointer-events: none，預設 OFF） -->
@@ -384,6 +387,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 純 MapLibre 3D 單引擎核心腳本（都加版＋完整遊戲模式） -->
-  <script src="cyber-realmap-3d-backup.js?v=20261217-exact"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261217-v2qa"></script>
 </body>
 </html>
