@@ -1014,19 +1014,7 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#312e81', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
 
-  // 50 宗案件（最高標籤優先度，預設 ON）
-  map.addSource('cases-src', { type: 'geojson', data: buildCasesGeoJSON() });
-  map.addLayer({
-    id: 'cases-circle', type: 'circle', source: 'cases-src',
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 16, 10], 'circle-color': '#ef4444', 'circle-stroke-color': '#fef08a', 'circle-stroke-width': 2.2 }
-  });
-  map.addLayer({
-    id: 'cases-label', type: 'symbol', source: 'cases-src', minzoom: 12,
-    layout: { 'text-field': ['get', 'id'], 'text-size': 11, 'text-offset': [0, -1.35], 'text-anchor': 'bottom', 'text-padding': 6, 'text-allow-overlap': false, 'text-optional': true, 'symbol-sort-key': 1 },
-    paint: { 'text-color': '#991b1b', 'text-halo-color': '#fef9c3', 'text-halo-width': 2 }
-  });
-
-  // 註冊全彩 Canvas 圖示給模擬路人（🚶）與車輛（🚗／🚌），避免 WebGL 字型把 emoji 渲染成黑白方塊
+  // 註冊預設 Canvas 備援圖示，並立即非同步替換成專屬 3D 立體透明 PNG（路人、小黃計程車、台北公車、案件地標）
   const registerBadgeIcon = (id, bg, border, emoji) => {
     if (map.hasImage(id)) return;
     const size = 48;
@@ -1051,17 +1039,72 @@ function addAllGameGeoJSONLayers() {
   registerBadgeIcon('icon-npc-walker', '#0284c7', '#ffffff', '🚶');
   registerBadgeIcon('icon-sim-car', '#ea580c', '#fef08a', '🚗');
   registerBadgeIcon('icon-sim-bus', '#d97706', '#ffffff', '🚌');
+  registerBadgeIcon('icon-case-pin-3d', '#dc2626', '#fef08a', '🔍');
 
-  // 模擬路人（上限 12）與車輛（上限 8）（預設 OFF，遊戲模式自動開啟，全彩高辨識圖示且限街道移動）
+  const load3DSpriteIcon = (id, relUrl) => {
+    const absUrl = new URL(relUrl, window.location.href).href;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        if (!map) return;
+        if (map.hasImage(id)) map.updateImage(id, img);
+        else map.addImage(id, img, { pixelRatio: 2 });
+      } catch (_) {
+        try {
+          if (map.hasImage(id)) map.removeImage(id);
+          map.addImage(id, img, { pixelRatio: 2 });
+        } catch (__) {}
+      }
+    };
+    img.src = absUrl;
+  };
+  load3DSpriteIcon('icon-npc-walker', 'assets/npc-pedestrian-3d.png');
+  load3DSpriteIcon('icon-sim-car', 'assets/vehicle-car-3d.png');
+  load3DSpriteIcon('icon-sim-bus', 'assets/vehicle-bus-3d.png');
+  load3DSpriteIcon('icon-case-pin-3d', 'assets/case-pin-3d.png');
+
+  // 50 宗案件（3D 紅金放大鏡立體地標，最高標籤優先度，預設 ON）
+  map.addSource('cases-src', { type: 'geojson', data: buildCasesGeoJSON() });
+  map.addLayer({
+    id: 'cases-circle', type: 'symbol', source: 'cases-src',
+    layout: {
+      'icon-image': 'icon-case-pin-3d',
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.32, 16, 0.56, 20.6, 0.85],
+      'icon-allow-overlap': true
+    }
+  });
+  map.addLayer({
+    id: 'cases-label', type: 'symbol', source: 'cases-src', minzoom: 12,
+    layout: { 'text-field': ['get', 'id'], 'text-size': 11, 'text-offset': [0, 0.35], 'text-anchor': 'top', 'text-padding': 6, 'text-allow-overlap': false, 'text-optional': true, 'symbol-sort-key': 1 },
+    paint: { 'text-color': '#991b1b', 'text-halo-color': '#fef9c3', 'text-halo-width': 2 }
+  });
+
+  // 模擬路人（3D 公仔，上限 12）與車輛（3D 小黃計程車＋3D 台北公車，上限 8，限街道移動）
   map.addSource('sim-npcs-src', { type: 'geojson', data: emptyFC });
   map.addSource('sim-vehicles-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
     id: 'sim-npcs-icon', type: 'symbol', source: 'sim-npcs-src',
-    layout: { visibility: 'none', 'icon-image': 'icon-npc-walker', 'icon-size': 1.0, 'icon-allow-overlap': true, 'icon-ignore-placement': true }
+    layout: {
+      visibility: 'none',
+      'icon-image': 'icon-npc-walker',
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.34, 18, 0.58, 20.6, 0.86],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true
+    }
   });
   map.addLayer({
     id: 'sim-vehicles-icon', type: 'symbol', source: 'sim-vehicles-src',
-    layout: { visibility: 'none', 'icon-image': ['get', 'iconId'], 'icon-size': 1.15, 'icon-allow-overlap': true, 'icon-ignore-placement': true }
+    layout: {
+      visibility: 'none',
+      'icon-image': ['get', 'iconId'],
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.40, 18, 0.68, 20.6, 1.02],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true
+    }
   });
 
   // 36 走訪紅點（預設 OFF）
@@ -1090,16 +1133,17 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#0c4a6e', 'text-halo-color': '#ffffff', 'text-halo-width': 2 }
   });
 
-  // 即時公車與列車（預設 OFF）
+  // 即時公車（3D 台北公車圖示）與列車（預設 OFF）
   map.addSource('live-buses-src', { type: 'geojson', data: emptyFC });
   map.addSource('live-rail-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
-    id: 'live-buses-circle', type: 'circle', source: 'live-buses-src',
-    layout: { visibility: 'none' },
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 16, 6.5],
-      'circle-color': ['case', ['get', 'stale'], '#ef4444', ['==', ['get', 'mode'], 'live'], '#22c55e', '#f59e0b'],
-      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.4
+    id: 'live-buses-circle', type: 'symbol', source: 'live-buses-src',
+    layout: {
+      visibility: 'none',
+      'icon-image': 'icon-sim-bus',
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.25, 16, 0.52, 20.6, 0.92],
+      'icon-allow-overlap': true
     }
   });
   map.addLayer({
@@ -2248,6 +2292,7 @@ function toggleGameMode(forceState) {
       map.once('moveend', () => ensurePlayerOnOpenStreet());
     }
     if (!layerVisibility.simCrowd) setLayerGroupVisible('simCrowd', true);
+    if (!layerVisibility.trees3d) setLayerGroupVisible('trees3d', true);
     checkNearbyStore();
     showToast('🎮 已進入遊戲模式：點擊右上角 3D 小地圖可隨時展開完整大地圖');
   } else {
