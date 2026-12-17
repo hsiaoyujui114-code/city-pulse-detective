@@ -1017,13 +1017,16 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
 
-  // 377 店家（minzoom 15.5，標籤延後至 17.2 並加大間距避免壓住路名與調查員，預設 ON）
+  // 377 店家（3D 迷你超商店面模型，minzoom 15.5，標籤延後至 17.2 並加大間距避免壓住路名與調查員，預設 ON）
   map.addSource('stores-src', { type: 'geojson', data: buildStoresGeoJSON('all') });
   map.addLayer({
-    id: 'stores-circle', type: 'circle', source: 'stores-src', minzoom: 15.5,
-    paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 4, 18, 6.5],
-      'circle-color': ['get', 'color'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5
+    id: 'stores-circle', type: 'symbol', source: 'stores-src', minzoom: 15.5,
+    layout: {
+      'icon-image': 'icon-store-3d',
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 0.28, 18, 0.48, 20.6, 0.78],
+      'icon-allow-overlap': false,
+      'icon-padding': 4
     }
   });
   map.addLayer({
@@ -1306,6 +1309,11 @@ function addAllGameGeoJSONLayers() {
   registerBadgeIcon('icon-sim-car', '#ea580c', '#fef08a', '🚗');
   registerBadgeIcon('icon-sim-bus', '#d97706', '#ffffff', '🚌');
   registerBadgeIcon('icon-case-pin-3d', '#dc2626', '#fef08a', '🔍');
+  registerBadgeIcon('icon-store-3d', '#16a34a', '#ffffff', '🏪');
+  registerBadgeIcon('icon-micro-exit', '#1d4ed8', '#ffffff', '🚇');
+  registerBadgeIcon('icon-micro-shelter', '#0f766e', '#fef08a', '🚏');
+  registerBadgeIcon('icon-micro-postbox', '#15803d', '#ef4444', '📮');
+  registerBadgeIcon('icon-micro-hydrant', '#dc2626', '#ffffff', '🧯');
 
   const load3DSpriteIcon = (id, relUrl) => {
     const absUrl = new URL(relUrl, window.location.href).href;
@@ -1329,6 +1337,11 @@ function addAllGameGeoJSONLayers() {
   load3DSpriteIcon('icon-sim-car', 'assets/vehicle-car-3d.png');
   load3DSpriteIcon('icon-sim-bus', 'assets/vehicle-bus-3d.png');
   load3DSpriteIcon('icon-case-pin-3d', 'assets/case-pin-3d.png');
+  load3DSpriteIcon('icon-store-3d', 'assets/store-3d.png');
+  load3DSpriteIcon('icon-micro-exit', 'assets/mrt-exit-3d.png');
+  load3DSpriteIcon('icon-micro-shelter', 'assets/bus-shelter-3d.png');
+  load3DSpriteIcon('icon-micro-postbox', 'assets/postbox-3d.png');
+  load3DSpriteIcon('icon-micro-hydrant', 'assets/hydrant-3d.png');
 
   // 50 宗案件（3D 紅金放大鏡立體地標，最高標籤優先度，預設 ON）
   map.addSource('cases-src', { type: 'geojson', data: buildCasesGeoJSON() });
@@ -1396,11 +1409,6 @@ function addAllGameGeoJSONLayers() {
     { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0425, lon: 121.5073 }
   ];
 
-  registerBadgeIcon('icon-micro-exit', '#1d4ed8', '#ffffff', '🚇');
-  registerBadgeIcon('icon-micro-shelter', '#0f766e', '#fef08a', '🚏');
-  registerBadgeIcon('icon-micro-postbox', '#15803d', '#ef4444', '📮');
-  registerBadgeIcon('icon-micro-hydrant', '#dc2626', '#ffffff', '🧯');
-
   map.addSource('street-micro-crossings-src', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: microCrossings.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [toLngLat(seg[0][0], seg[0][1]), toLngLat(seg[1][0], seg[1][1])] }, properties: {} })) }
@@ -1459,14 +1467,15 @@ function addAllGameGeoJSONLayers() {
     }
   });
   map.addLayer({
-    id: 'street-micro-furniture', type: 'symbol', source: 'street-micro-furniture-src', minzoom: 16.8,
+    id: 'street-micro-furniture', type: 'symbol', source: 'street-micro-furniture-src', minzoom: 16.5,
     layout: {
       'icon-image': ['get', 'icon'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 16.8, 0.72, 20.6, 1.05],
+      'icon-anchor': 'bottom',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 16.5, 0.36, 18.5, 0.56, 20.6, 0.85],
       'icon-allow-overlap': true,
       'text-field': ['get', 'label'],
       'text-size': 10,
-      'text-offset': [0, 1.35],
+      'text-offset': [0, 0.35],
       'text-anchor': 'top',
       'text-optional': true,
       'text-padding': 8
