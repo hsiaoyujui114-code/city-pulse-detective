@@ -13,8 +13,8 @@ const DEFAULT_CENTER = { lat: 25.0478, lon: 121.5170 }; // 台北車站
 const DEFAULT_ZOOM = 14.5;
 const DEFAULT_PITCH = 45;
 const DEFAULT_BEARING = 0;
-const GAME_MODE_ZOOM = 21.2; // 超近距離俯瞰街道視角：只看到腳下這條街與緊鄰街口
-const GAME_MODE_PITCH = 22; // 陡俯瞰微 3D：保留立體感但不把遠處好幾個街區拉進畫面
+const GAME_MODE_ZOOM = 20.6; // 對齊 Alan 截圖指定大小（Z 20.6 · 比例尺 3m）
+const GAME_MODE_PITCH = 55; // 對齊 Alan 截圖指定立體傾角 55°
 
 const IS_STATIC_HOST = (typeof window !== 'undefined' && window.location)
   ? !['localhost', '127.0.0.1'].includes(window.location.hostname)
@@ -2102,7 +2102,7 @@ function startContinuousMoveLoop() {
       const worldLat = -nx * sinB + ny * cosB;
 
       const isShift = pressedKeys.has('shift');
-      const speedDegPerSec = playerState.ghost ? (isShift ? 0.0036 : 0.0016) : 0.00016; // Z21.2 超近街道視角流暢步行手感
+      const speedDegPerSec = playerState.ghost ? (isShift ? 0.0038 : 0.0018) : 0.00022; // Z20.6 街道視角流暢步行手感
       setWalkingVisual(true);
       tryMovePlayerStep(worldLat * speedDegPerSec * dt, worldLon * speedDegPerSec * 1.1 * dt);
       moveRafId = requestAnimationFrame(step);
