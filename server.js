@@ -17,7 +17,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 const transitLiveService = require('./transit-live-service');
 
 // 載入獨立都會調查員偵探核心引擎 (落實伺服器版本雙軌並行)
-const CORE_REPO_DIR = process.env.CORE_REPO_DIR || path.join(__dirname, '../taipei-detective-core');
+const CORE_REPO_DIR = process.env.CORE_REPO_DIR || (fs.existsSync(path.join(__dirname, 'src', 'index.js')) ? __dirname : path.join(__dirname, '../taipei-detective-core'));
 let detectiveEngine = null;
 if (!fs.existsSync(CORE_REPO_DIR)) {
   console.warn('⚠️ [ISSUE-08 前置檢查] 未偵測到兄弟倉庫 ' + CORE_REPO_DIR);

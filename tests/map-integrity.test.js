@@ -171,7 +171,8 @@ for (const f of ['cases.json', 'shared-data.js', 'cyber-realmap.js', 'cyber-real
 }
 console.log('✅ [6] Zero constitutional redline violations');
 
-// 7. Cross-repo mirror MD5 parity when sibling repos exist (ISSUE-01 / ISSUE-02 / ISSUE-11 / ISSUE-25)
+// 7. Monorepo integrity (consolidated single SSOT in city-pulse-detective) OR legacy sibling parity
+const isConsolidatedMonorepo = fs.existsSync(path.join(ROOT, 'src', 'index.js')) && fs.existsSync(path.join(ROOT, 'test', 'detective.test.js'));
 const webSiblings = ['city-pulse-detective', 'taipei-metro-detective-rpg', 'taipei-detective-rpg']
   .filter(r => r !== REPO_NAME && fs.existsSync(path.join(PARENT, r)));
 
@@ -194,7 +195,20 @@ assert(!realmapJs.includes('方向指標站'), 'cyber-realmap.js must not genera
 assert(!realmapJs.includes('setTimeout(hide, 1200)'), 'showSectorLoading must wait for real tile load completion instead of fixed 1200ms timer (ISSUE-16)');
 console.log('✅ [6.5] Muse REVIEW-140 (ISSUE-13..17, ISSUE-28..31) & Instinct guards verified');
 
-if (webSiblings.length === 0) {
+if (isConsolidatedMonorepo) {
+  const monorepoRequired = [
+    ...webSharedFiles,
+    'src/index.js',
+    'src/detective-server.js',
+    'test/detective.test.js',
+    'public/index.html',
+    'detective.html'
+  ];
+  for (const rel of monorepoRequired) {
+    assert(fs.existsSync(path.join(ROOT, rel)), `Missing consolidated monorepo file: ${rel}`);
+  }
+  console.log(`✅ [7] Consolidated single-repo (monorepo) integrity verified (${monorepoRequired.length} core files present; legacy sibling parity check retired)`);
+} else if (webSiblings.length === 0) {
   console.log('ℹ️ [7] No sibling web repos in parent directory (single-repo CI mode); cross-repo parity skipped.');
 } else {
   for (const sib of webSiblings) {

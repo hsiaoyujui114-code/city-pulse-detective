@@ -5,7 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/map-integrity.test.js"
+    "test": "node tests/map-integrity.test.js && node test/detective.test.js",
+    "test:map": "node tests/map-integrity.test.js",
+    "test:core": "node test/detective.test.js",
+    "start:core": "node src/detective-server.js"
   },
   "repository": {
     "type": "git",

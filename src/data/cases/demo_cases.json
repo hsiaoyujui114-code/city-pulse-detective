@@ -1,0 +1,1108 @@
+[
+  {
+    "id": "case_01",
+    "caseNumber": "CASE-2026-001",
+    "title": "西門町連鎖咖啡店招牌熱焦糖瑪奇朵食物中毒案",
+    "category": "突發案件",
+    "difficulty": 2,
+    "horrorLevel": 2,
+    "location": {
+      "sector": "萬華特區",
+      "name": "西門町成都路連鎖咖啡館二樓",
+      "coords": [
+        25.0425,
+        121.5072
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "漢中街治安巡邏小隊長 陳正男（遊戲虛構角色）",
+    "briefingContent": "西門町徒步區午後，咖啡店外拉起黃色封鎖線。陳隊長手持平板電腦向趕到的都會調查員說明：大約 15 分鐘前（14:20），二樓靠窗座位一名 38 歲科技業務林建宏突然劇烈腹痛、嘔吐並陷入脫水休克，經送台大醫院急救中。桌上翻倒的招牌熱焦糖瑪奇朵奶泡帶有刺鼻酸臭異味，但杯蓋外緣卻塗滿濃烈甜焦香味。店家已即時拉下鐵捲門封鎖現場。現場共有 4 名涉案關係人，每個人都堅稱自己沒碰過林建宏的咖啡！",
+    "backgroundStory": "被害人林建宏為科技公司專案採購經理，近期因百萬標案利益分配與外包商、業務同事關係極度惡化。案發當天他相約外包工程師張世傑與同事許雅筑在西門町連鎖咖啡店洽談，吧檯兼職調配員吳冠宇則對林建宏懷有刻骨仇恨，桌底下暗流湧動。",
+    "relationshipNetwork": "【被害人】林建宏（採購經理） ➔ 業務競爭：許雅筑（資深業務，升遷競爭） ➔ 欠款糾紛：張世傑（外包廠商，遭林惡意扣款 150 萬） ➔ 服務端：吳冠宇（咖啡店服務生，弟因欠款延誤就醫病逝） ➔ 旁觀者：王大偉（外送員，等餐目擊）。",
+    "transitStrategy": "調閱西門町成都路口與漢中街路口 CCTV 監視器，回溯外送員機車抵達秒數；比對捷運西門站 13:30~14:20 悠遊卡刷卡數據，精確掌握在場人員進站時序！",
+    "safeViewingNotice": "商務客突發劇痛嘔吐倒地之衝擊畫面（微驚悚），預設像素模糊保護。",
+    "timeline": [
+      {
+        "time": "13:45",
+        "stage": "入座點餐",
+        "event": "林建宏先抵達二樓窗邊 4 號桌，點了一杯招牌熱焦糖瑪奇朵。張世傑與許雅筑陸續抵達入座。"
+      },
+      {
+        "time": "14:02",
+        "stage": "咖啡送達",
+        "event": "服務生吳冠宇端上招牌熱焦糖瑪奇朵與水杯，林建宏接聽了一通長達 8 分鐘的激烈爭執電話。"
+      },
+      {
+        "time": "14:15",
+        "stage": "方糖撕開",
+        "event": "林建宏向服務生多要了兩包方糖，張世傑順手幫忙撕開一包倒入杯中攪拌。"
+      },
+      {
+        "time": "14:18",
+        "stage": "飲用發病",
+        "event": "林建宏對準杯蓋飲用孔喝下大半杯熱焦糖瑪奇朵，隨即面容扭曲、按腹劇烈乾嘔呻吟。"
+      },
+      {
+        "time": "14:20",
+        "stage": "倒地封鎖",
+        "event": "林建宏打翻咖啡杯痛苦倒地，店長立即報警並按下警報器關閉門禁，陳隊長帶隊封鎖現場。"
+      }
+    ],
+    "scienceField": "自然科學・108 課綱常見細菌性食物酸敗變質（7~60℃危險溫度帶）✕ 廣用試紙強酸橘紅反應 ✕ 毛細現象層析濾紙分離焦糖香精油脂與人工焦糖色素",
+    "requiredTools": [
+      "tool_ph_strip",
+      "tool_chromatography_paper",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "漢中街便利商店",
+        "cost": 25,
+        "itemName": "化學廣用試紙與微量滴管組"
+      },
+      "borrow": {
+        "venue": "士林國立臺灣科學教育館微型實驗台",
+        "cost": 0,
+        "itemName": "鑑識毛細層析濾紙套件"
+      },
+      "easterEgg": {
+        "location": "案發咖啡店後方 45 公尺峨嵋街塗鴉暗巷",
+        "radius": 45,
+        "itemName": "未開封微量取樣滴管與對照色卡"
+      }
+    },
+    "suspects": [
+      "suspect_01_zhang",
+      "suspect_01_xu",
+      "suspect_01_wu",
+      "suspect_01_wang"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_01_acidic_milk_foam",
+        "name": "打翻之酸敗咖啡奶泡殘液",
+        "description": "4 號桌打翻的招牌熱焦糖瑪奇朵殘液，奶泡呈現細微絮狀凝塊，散發刺鼻酸腐異味。",
+        "scienceCheck": {
+          "tool": "tool_ph_strip",
+          "method": "ph_titration",
+          "expectedResult": "廣用試紙滴入奶泡殘液立即呈現異常強酸橘紅色 (pH 4.2，正常鮮奶 pH 6.6~6.8)，且酪蛋白在等電點 pH 4.6 聚沉為絮狀凝塊，證實鮮奶在 7~60℃ 危險溫度帶細菌酸敗變質！",
+          "clueUnlocked": "打翻奶泡 pH 4.2 呈強酸橘紅色，酪蛋白絮狀沉澱，證實受害者為急性細菌性食物中毒，非一般急性心血管病變！"
+        }
+      },
+      {
+        "id": "ev_01_lid_caramel_grease",
+        "name": "杯蓋飲用孔殘留之焦糖香精食用油脂",
+        "description": "4 號桌外帶杯蓋飲用孔內外側塗抹有微厚油脂，散發濃烈人工焦糖香精氣味。",
+        "scienceCheck": {
+          "tool": "tool_chromatography_paper",
+          "method": "chromatography_separation",
+          "expectedResult": "毛細層析濾紙以酒精溶劑展開，成功分離出下層人工焦糖色素深褐色色帶 (Rf=0.40) 與上層化學焦糖香精油脂 (Rf=0.80)，證實有人刻意塗抹濃縮焦糖掩蓋酸敗異味！",
+          "clueUnlocked": "層析濾紙毛細分離出厚重人工焦糖色素與香精，揭露兇手刻意掩蓋鮮奶酸敗臭氣之狡猾手法！"
+        }
+      },
+      {
+        "id": "ev_01_spoiled_milk_carton",
+        "name": "吧檯垃圾桶變質鮮奶空盒",
+        "description": "吧檯下層垃圾袋底部起獲之鮮乳空盒，批號顯示已在常溫 7~60℃ 危險溫度帶放置超過 8 小時，盒身採集到指紋。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "fingerprint_verification",
+          "expectedResult": "變質鮮奶空盒折角處與杯蓋卡榫採集到服務生吳冠宇右手食指指紋，且空盒批號顯示已在 7~60℃ 危險溫度帶常溫下放置超過 8 小時！",
+          "clueUnlocked": "垃圾桶酸敗奶盒批號與杯蓋卡榫指紋鐵證如山，吳冠宇無法抵賴！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_01_wu",
+    "solutionRationale": "咖啡店服務生吳冠宇因弟弟病逝對林建宏懷恨在心，利用林建宏喝熱飲必透過 4 號桌杯蓋飲用孔吸吮的習慣，特意將鮮奶放置於常溫 7~60℃ 危險溫度帶超過 8 小時引發細菌大量滋生酸敗變質（pH 4.2），並在杯蓋飲用孔塗抹厚重人工焦糖香精食用油脂掩蓋刺鼻酸臭。被害人喝下後引發急性細菌性食物中毒；廣用試紙滴定呈現強酸橘紅色、毛細層析濾紙分離出人工焦糖色素與香精、以及變質奶盒與杯蓋卡榫上的食指指紋成為破案鐵證。",
+    "coldCaseName": "西門町 0901 咖啡懸案",
+    "story_climax": "都會調查員採集打翻的咖啡殘液與杯蓋進行採樣，以化學廣用試紙滴入打翻奶泡殘液，試紙瞬間顯現異常強酸橘紅色（pH 4.2，正常鮮奶為 pH 6.6~6.8），且奶泡表面浮現細微酪蛋白絮狀沉澱，確證為仙人掌桿菌與乳酸菌在 7~60℃ 危險溫度帶爆發滋生之急性食物酸敗！經鑑識排查：張世傑包包內的備用方糖包純為食用蔗糖；許雅筑搶手機是為刪除私人曖昧對話。調查員仔細檢視 4 號桌杯蓋飲用孔，發現孔洞內外塗抹了一層厚重的油脂，散發刺鼻甜焦香味；利用毛細層析濾紙以酒精溶劑展開，成功分離出下層人工焦糖色素（Rf=0.40）與上層化學焦糖香精油脂（Rf=0.80），揭穿兇手企圖以濃郁甜焦香掩蓋鮮奶酸腐惡臭的掩飾手法！隨後調查員在吧檯下層垃圾袋底部翻出已在常溫 28℃ 放置超過 8 小時的酸敗鮮乳空盒，空盒折角與杯蓋卡榫處採集到清晰的右手食指指紋，比對正是服務生吳冠宇！在廣用試紙橘紅強酸顯色、層析濾紙焦糖色素分離與指紋三重鐵證下，吳冠宇無法抵賴，低頭認罪伏法。"
+  },
+  {
+    "id": "case_02",
+    "caseNumber": "CASE-2026-002",
+    "title": "台北車站三鐵連通長廊水力延時案",
+    "category": "共享競速",
+    "difficulty": 3,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "中正特區",
+      "name": "台北車站地下一樓三鐵轉乘連通長廊",
+      "coords": [
+        25.0465,
+        121.517
+      ]
+    },
+    "briefingMode": "模式 A：事發重現動態短片",
+    "briefingOfficer": "台北捷運警務段行控通報（遊戲虛構紀錄）",
+    "briefingContent": "深夜 23:45 台北車站長廊警報大作。地下通道盡頭突然傳來一聲轟然巨響，巨型防盜保險櫃外殼被砸凹、內部機密伺服器硬碟失竊。而主要嫌犯宣稱當時自己在 300 公尺外的超商購物，發票時間戳清晰顯示 23:45:02！",
+    "backgroundStory": "北車地下街進行深夜三鐵管線修繕工程，某跨國資訊安全公司租用長廊盡頭的臨時防空避難室存放即將測試的最高機密量子加密硬碟。兩家競爭團隊為爭奪核心專利陷入死鬥。",
+    "relationshipNetwork": "【受害機構】量子安防實驗室 ➔ 專利仇怨：周宏儒（前任首席工程師） ➔ 門禁管理：高振東（保全隊長） ➔ 施工包商：陳阿貴（外包清潔工） ➔ 超商店員：林雨涵（開立發票證人）。",
+    "transitStrategy": "遠端協調站務鎖定高鐵轉乘匝道旋轉閘門，並調派巡邏人員於地下街 M8 出口佈設路障攔阻！",
+    "safeViewingNotice": "深夜地下街金屬重擊警報場景（溫和），無血腥畫面。",
+    "timeline": [
+      {
+        "time": "23:15",
+        "stage": "管線檢修",
+        "event": "陳阿貴推著清潔工具車經過長廊，更換集水槽濾網。"
+      },
+      {
+        "time": "23:25",
+        "stage": "工程師進入",
+        "event": "周宏儒持特約通行證進入機房維修天花板通風管路。"
+      },
+      {
+        "time": "23:44",
+        "stage": "超商結帳",
+        "event": "周宏儒出現在 300 公尺外地下街便利商店，購買關東煮並刷悠遊卡。"
+      },
+      {
+        "time": "23:45",
+        "stage": "巨響撞擊",
+        "event": "長廊盡頭水箱連動重錘墜落砸毀保險櫃，警報狂鳴。"
+      }
+    ],
+    "scienceField": "自然科學・虹吸原理、流體力學與常溫聲速計算",
+    "requiredTools": [
+      "tool_magnifier",
+      "tool_sound_timer",
+      "tool_water_gauge"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "台北車站地下街五金行",
+        "cost": 30,
+        "itemName": "管線流速與聲學延遲對照手冊"
+      },
+      "borrow": {
+        "venue": "台北市立圖書館總館科技諮詢台",
+        "cost": 0,
+        "itemName": "數位聲學時差音波分析儀"
+      },
+      "easterEgg": {
+        "location": "北車長廊自動販賣機退幣孔後方",
+        "radius": 50,
+        "itemName": "精密矽膠管徑游標卡尺"
+      }
+    },
+    "suspects": [
+      "suspect_02_gao",
+      "suspect_02_chen",
+      "suspect_02_zhou",
+      "suspect_02_lin"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_02_siphon_tube",
+        "name": "天花板排風管上方隱蔽虹吸軟管",
+        "description": "連通冷卻水塔與懸吊重錘的矽膠軟管，附有微型注水閥。",
+        "scienceCheck": {
+          "tool": "tool_water_gauge",
+          "method": "fluid_siphon",
+          "expectedResult": "軟管截面積與注水流速換算滿水溢流恰需 20 分鐘，為人為設定的流體延時機關！",
+          "clueUnlocked": "嫌犯在 23:25 啟動虹吸，自己有 20 分鐘充裕時間慢走到超商製造不在場證明！"
+        }
+      },
+      {
+        "id": "ev_02_acoustic_log",
+        "name": "長廊音波感測器反射紀錄",
+        "description": "台北車站地下街 300 公尺長廊的聲波震動時間圖譜。",
+        "scienceCheck": {
+          "tool": "tool_sound_timer",
+          "method": "acoustic_delay",
+          "expectedResult": "常溫 20°C 聲速 343 m/s，300 公尺傳播僅需 0.88 秒，根本無法形成 20 分鐘延遲！",
+          "clueUnlocked": "嫌犯聲稱的「聲波在長廊回音反射延遲」完全是偽科學謊言！"
+        }
+      },
+      {
+        "id": "ev_02_pulley_cable",
+        "name": "重錘滑輪鋼索高溫摩擦痕",
+        "description": "滑輪軸心殘留微量石墨潤滑油與尼龍纖維繩索碎屑。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "滑輪摩擦碎屑帶有周宏儒專用工程手套特殊防滑膠質，起獲量子硬碟！",
+          "clueUnlocked": "周宏儒工程手套特有成分鎖定其親手安裝此機關！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_02_zhou",
+    "solutionRationale": "周宏儒利用虹吸原理與水重力延時機關，在 23:25 啟動注水，悠閒走到 300 公尺外超商結帳，企圖用聲速回音偽造 20 分鐘不在場證明，但物理學無情戳破了偽證。",
+    "coldCaseName": "北車長廊水力延時懸案"
+  },
+  {
+    "id": "case_03",
+    "caseNumber": "CASE-2026-003",
+    "title": "淡水海關碼頭英國皇家海事旗語航海箱案",
+    "category": "主線案件",
+    "difficulty": 4,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "淡水特區",
+      "name": "淡水海關碼頭古蹟紅磚倉庫區",
+      "coords": [
+        25.1725,
+        121.4342
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "淡水河巡防隊員 柯志豪（遊戲虛構角色）",
+    "briefingContent": "淡水海關碼頭百年紅磚倉庫修復工程中，外牆暗格出土 1860 年代英國寶順洋行雙動簧片死鎖保險箱，正面留有一份 128 符號之皇家海事旗語日誌草稿。倉庫保管的 1860 年代開港純銀懷錶隨後不翼而飛，現場只留下日誌草稿抄本與泥濘鞋印。",
+    "backgroundStory": "淡水古蹟園區正策劃開港通商 160 週年特展，展出珍貴航海文物。1860 年代英國皇家海軍海事旗語草稿記錄著百年前避開淡水河口暗礁的加密航線密碼。",
+    "relationshipNetwork": "【主辦機構】淡水海關故事館 ➔ 展覽考據：何宗翰（文史理事） ➔ 現場修復：趙坤元（泥水修復匠師） ➔ 文獻研究：江語晨（文獻翻譯助理） ➔ 售票服務：孫佩芬（海關園區售票員）。",
+    "transitStrategy": "調閱淡水輕軌藍海線台北海洋大學至漁人碼頭各站悠遊卡搭乘記錄，鎖定攜帶金屬密碼盒乘客動向！",
+    "safeViewingNotice": "古蹟暗格破壞現場（溫和），全場日常文史探索氣氛。",
+    "timeline": [
+      {
+        "time": "09:30",
+        "stage": "暗箱出土",
+        "event": "趙坤元修復磚牆時發現暗格取出保險箱，江語晨負責拍照拓印 128 符號旗語草稿。"
+      },
+      {
+        "time": "11:15",
+        "stage": "文獻比對",
+        "event": "江語晨藉口借用歷史日誌，在館內研究室停留 45 分鐘進行字母頻率分析。"
+      },
+      {
+        "time": "12:00",
+        "stage": "懷錶失竊",
+        "event": "午休換班，策展人員發現展櫃中清代開港純銀懷錶失蹤。"
+      }
+    ],
+    "scienceField": "社會人文與資訊密碼學・單表替換式密碼頻率分析與海事旗語解碼",
+    "requiredTools": [
+      "tool_magnifier",
+      "tool_cipher_table",
+      "tool_tide_gauge"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "淡水老街文具雜貨店",
+        "cost": 20,
+        "itemName": "淡水河口潮汐深度與航道圖冊"
+      },
+      "borrow": {
+        "venue": "淡水海關故事館文史考據微型站",
+        "cost": 0,
+        "itemName": "1860 年代英國皇家海軍海事旗語字母頻率對照表"
+      },
+      "easterEgg": {
+        "location": "海關碼頭岸邊繫船石柱凹洞（距倉庫 60 公尺）",
+        "radius": 60,
+        "itemName": "精密放大拓印專用炭筆"
+      }
+    },
+    "suspects": [
+      "suspect_03_he",
+      "suspect_03_zhao",
+      "suspect_03_jiang",
+      "suspect_03_sun"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_03_cipher_brick",
+        "name": "1860 年代英國皇家海軍海事旗語航海日誌草稿",
+        "description": "保險箱正面 128 符號航海草稿，最高頻出現 16 次（佔 12.5%）對應字母 E，破譯關鍵字 ANCHOR（鐵錨）。",
+        "scienceCheck": {
+          "tool": "tool_cipher_table",
+          "method": "cipher_substitution",
+          "expectedResult": "依 128 符號出現頻率統計（E 出現 16 次佔 12.5% 最高），成功破譯出英文字母暗號「ANCHOR (鐵錨)」！",
+          "clueUnlocked": "字母頻率統計破譯核心關鍵字「ANCHOR（鐵錨）」，解開雙動簧片阻鐵機構！"
+        }
+      },
+      {
+        "id": "ev_03_tide_chart",
+        "name": "沈正德涉水鞋底嵌泥與胚軸纖維鑑識報告",
+        "description": "防滑涉水鞋底嵌滿淡水河上游竹圍至紅樹林自然保護區特有之水筆仔胚軸纖維與微鹹黑泥。",
+        "scienceCheck": {
+          "tool": "tool_tide_gauge",
+          "method": "tide_depth",
+          "expectedResult": "鞋底微鹹黑泥與水筆仔胚軸組織特徵吻合，戳破嫌犯漫步老街石板之不在場證明！",
+          "clueUnlocked": "河口潮間帶微物跡證鐵證如山，鎖定涉案人作案動線！"
+        }
+      },
+      {
+        "id": "ev_03_pocket_watch",
+        "name": "寶順洋行雙動簧片死鎖保險箱與純銀懷錶",
+        "description": "1860 年代英國寶順洋行雙動簧片死鎖阻鐵機構（因砂輪機切傷卡死），內藏開港純銀雕花懷錶。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "保險箱切口殘留砂輪機金屬微痕與沈正德工具箱砂輪片 100% 吻合！",
+          "clueUnlocked": "人贓俱獲，揭露保險箱非因倒數機關卡死，而是遭砂輪機物理切傷阻鐵！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_03_jiang",
+    "solutionRationale": "文獻助理江語晨與沈正德利用 1860 年代皇家海軍旗語頻率分析（E 佔 12.5%）破譯關鍵字 ANCHOR，但在切割寶順洋行雙動簧片死鎖時卡死，其鞋底水筆仔胚軸黑泥與微痕使兩人無法抵賴。",
+    "coldCaseName": "淡水海關海事旗語航海懸案"
+  },
+  {
+    "id": "case_04",
+    "caseNumber": "CASE-2026-004",
+    "title": "北投溫泉老旅店空白遺書熱敏案",
+    "category": "主線案件",
+    "difficulty": 3,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "北投特區",
+      "name": "北投溫泉博物館旁老溫泉旅店",
+      "coords": [
+        25.1368,
+        121.5065
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "光明路派出所巡查員 莊啟祥（遊戲虛構角色）",
+    "briefingContent": "北投百年溫泉老旅店老董事長在私人湯屋病逝，現場紅木書桌上的《周易》內頁夾有一張未裝封的空白宣紙！老董長子堅持這是空白廢紙應予平分家產；老僕陳阿財（68 歲，侍奉整整五十年）按老先生臨終交代封入信封按火漆交付見證律師，長子神情慌張要求立刻作廢。",
+    "backgroundStory": "老董事長年逾九旬，坐擁北投數億溫泉資產。長子揮霍無度，次女常年悉心照護旅店。老董事長深諳理化知識，為防篡改遺囑，特意以天然檸檬酸弱有機酸水溶液書寫。",
+    "relationshipNetwork": "【老董事長】林清溪 ➔ 貪婪長子：林振華 ➔ 孝順次女：林美玲 ➔ 私通長子之秘書：謝明宏（真兇） ➔ 資深管家：陳阿財（侍奉五十年）。",
+    "transitStrategy": "調閱新北投捷運支線 14:00~15:00 刷卡進站名單，查出秘書謝明宏已預購當晚飛往海外機票！",
+    "safeViewingNotice": "老旅店湯屋安詳過世現場（溫和），無任何驚悚血腥元素。",
+    "timeline": [
+      {
+        "time": "10:00",
+        "stage": "最後書寫",
+        "event": "老董事長在書房泡茶獨處，使用毛筆沾檸檬汁在高級宣紙上沾水書寫，夾於《周易》內頁尚未入信封。"
+      },
+      {
+        "time": "11:30",
+        "stage": "長子翻看",
+        "event": "長子林振華昨夜翻看《周易》夾頁以為是空白作廢紙，未曾起疑。"
+      },
+      {
+        "time": "13:00",
+        "stage": "封存火漆",
+        "event": "今晨老先生臨終由侍奉五十年的老僕陳阿財封入信封按火漆交付見證律師，火漆完好無拆。"
+      }
+    ],
+    "scienceField": "自然科學・弱有機酸 140℃ 乾熱脫水低溫炭化與 365nm 紫光黃酮自體螢光初檢",
+    "requiredTools": [
+      "tool_thermal_oven",
+      "tool_bamboo_tongs",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "北投光明路五金雜貨店",
+        "cost": 15,
+        "itemName": "防燙長竹夾與安全隔熱手套"
+      },
+      "borrow": {
+        "venue": "北投溫泉博物館導覽科普角",
+        "cost": 0,
+        "itemName": "140℃ 鑑識專用乾熱熨斗與隔熱吸墨紙組"
+      },
+      "easterEgg": {
+        "location": "老旅店庭院溫泉出水口青磺石縫旁（距書房 35 公尺）",
+        "radius": 35,
+        "itemName": "老董遺落的特製檸檬酸結晶水瓶"
+      }
+    },
+    "suspects": [
+      "suspect_04_lin_son",
+      "suspect_04_lin_dau",
+      "suspect_04_xie",
+      "suspect_04_he"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_04_blank_will",
+        "name": "夾於《周易》內頁之未裝封空白宣紙遺囑",
+        "description": "紙質厚實，肉眼觀察無墨水痕跡；365nm 紫外燈無損初檢顯現柑橘類黃酮淡黃綠自體螢光，圈定字跡分佈。",
+        "scienceCheck": {
+          "tool": "tool_bamboo_tongs",
+          "method": "thermal_development",
+          "expectedResult": "365nm 紫光顯現淡黃綠螢光；以 140℃ 乾熱熨斗隔吸墨紙低溫乾熨 30 秒（排除 75℃ 水蒸氣抑制脫水），瞬間浮現清晰深褐色毛筆字跡！",
+          "clueUnlocked": "紙面浮現老董字跡：「全部旅店產權與股權交由次女美玲繼承，振華屢教不改分文不得！」"
+        }
+      },
+      {
+        "id": "ev_04_steam_tray",
+        "name": "陳阿財侍奉五十年火漆完好信封與見證錄影",
+        "description": "老僕陳阿財（68 歲，18 歲入店侍奉整整五十年）按火漆完好交付之信封，見證律師全程錄影確認自書遺囑效力。",
+        "scienceCheck": {
+          "tool": "tool_thermal_oven",
+          "method": "thermal_temperature",
+          "expectedResult": "火漆完好無任何拆封撬動痕跡，見證律師全程錄影確認紫光初檢與 140℃ 乾熱熨燙顯影，具備完全法定效力！",
+          "clueUnlocked": "法律效力閉環：全程錄影見證紫光初檢與乾熨顯影全過程，確認自書遺囑完全合法有效！"
+        }
+      },
+      {
+        "id": "ev_04_secret_contract",
+        "name": "謝秘書公事包暗夾收賄協議",
+        "description": "長子承諾分予謝秘書兩千萬元之私簽本票。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "本票墨水與長子隨身鋼筆完全一致，謝秘書受賄湮滅遺囑罪證確鑿！",
+          "clueUnlocked": "謝秘書承認企圖趁老董辭世將空白紙調包燒毀，使長子依法均分遺產。"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_04_xie",
+    "solutionRationale": "長子昨夜翻看《周易》夾頁以為廢紙，不知老董利用檸檬酸弱酸遇 140℃ 乾熱脫水炭化之特質；都會調查員排除 75℃ 潮濕水蒸氣，以 365nm 紫光無損初檢加 140℃ 乾熱熨斗隔吸墨紙乾熨 30 秒使字跡完美顯影，見證律師全程錄影確認法定效力。",
+    "coldCaseName": "北投老旅店空白遺書懸案"
+  },
+  {
+    "id": "case_05",
+    "caseNumber": "CASE-2026-005",
+    "title": "板橋林家花園秋分漏窗日影幾何案",
+    "category": "主線案件",
+    "difficulty": 4,
+    "horrorLevel": 2,
+    "location": {
+      "sector": "板橋特區",
+      "name": "國定古蹟板橋林本源園邸方鑑齋",
+      "coords": [
+        25.0112,
+        121.4548
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "板橋古蹟修護監理巡查員 謝國棟（遊戲虛構角色）",
+    "briefingContent": "板橋林本源園邸方鑑齋內，清代藏於假山夾壁中的建園「辟邪銅印與金鑰匙」傳出被盜！古詩碑文暗示只有在秋分正午，陽光穿透八角漏窗投射之光斑焦點才能找到暗格。而涉案的古建築副教授堅稱自己只是在做光線折射學術研究。",
+    "backgroundStory": "秋分節氣，林家花園舉辦古建築日影測量研討會。涉案副教授因研究經費虧空，勾結文物掮客，企圖藉秋分當天唯一日影交會點盜掘百年古物。",
+    "relationshipNetwork": "【古蹟管理處】林崇德理事 ➔ 文物掮客：白莉莉 ➔ 園藝技師：廖阿松 ➔ 掠奪學術：郭富城（古建築學副教授 - 真兇） ➔ 現場志工：謝淑慧。",
+    "transitStrategy": "調閱板橋府中捷運站 CCTV 與公車 264、310 刷卡時間軸，鎖定郭副教授手提工程測量箱去向！",
+    "safeViewingNotice": "古蹟假山暗格微痕與古印失竊現場（微驚悚），無暴力畫面。",
+    "timeline": [
+      {
+        "time": "11:45",
+        "stage": "遊客清場",
+        "event": "志工引導遊客至前院用餐，方鑑齋庭院暫時無人。"
+      },
+      {
+        "time": "12:00",
+        "stage": "秋分焦點",
+        "event": "太陽升至真太陽時角正頂點，八角漏窗投影投向假山一處暗縫。"
+      },
+      {
+        "time": "12:18",
+        "stage": "盜取銅印",
+        "event": "郭副教授手持測量竿迅速撬動假山暗磚取走銅印。"
+      }
+    ],
+    "scienceField": "自然科學與數學幾何・相似三角形影長物高比與日影方位角計算",
+    "requiredTools": [
+      "tool_shadow_rod",
+      "tool_angle_meter",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "板橋府中商圈工程量具店",
+        "cost": 35,
+        "itemName": "精密太陽高度角傾角儀"
+      },
+      "borrow": {
+        "venue": "新北市立圖書館總館文史閱覽室",
+        "cost": 0,
+        "itemName": "清代工部營造尺與日影算表"
+      },
+      "easterEgg": {
+        "location": "方鑑齋水池假山後方八角漏窗下（距案發點 20 公尺）",
+        "radius": 20,
+        "itemName": "折斷的工程標竿金屬探針頭"
+      }
+    },
+    "suspects": [
+      "suspect_05_bai",
+      "suspect_05_liao",
+      "suspect_05_guo",
+      "suspect_05_xie"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_05_lattice_shadow",
+        "name": "方鑑齋八角漏窗日影投影焦點",
+        "description": "日光穿透鏤空八角窗在對面假山石壁上投下的直角幾何光斑。",
+        "scienceCheck": {
+          "tool": "tool_angle_meter",
+          "method": "shadow_geometry",
+          "expectedResult": "秋分日正午太陽高度角 66.5°，由物高影長比（H/L = tan 66.5°）精確鎖定假山第三層東北角石縫！",
+          "clueUnlocked": "光線直線傳播幾何計算證明，暗格位置只有精通日影測量者能瞬間命中！"
+        }
+      },
+      {
+        "id": "ev_05_measuring_rod",
+        "name": "假山石縫起獲之折斷標竿探針頭",
+        "description": "高強度鋁合金探針，帶有刻度與刮痕。",
+        "scienceCheck": {
+          "tool": "tool_shadow_rod",
+          "method": "trace_matching",
+          "expectedResult": "探針金屬斷面與郭副教授隨身測量箱內的標竿截面 100% 吻合！",
+          "clueUnlocked": "郭副教授測量竿上的斷裂面證實是他親手撬動假山石！"
+        }
+      },
+      {
+        "id": "ev_05_copper_key",
+        "name": "郭副教授大衣內襯起獲之辟邪銅印與金鑰匙",
+        "description": "清代鎏金花紋銅印，底部刻有「林本源安平家藏」篆體文。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "銅印表面帶有方鑑齋假山特殊綠色地衣苔蘚孢子反應，當場破案！",
+          "clueUnlocked": "郭副教授企圖以研究折射為幌子盜竊國家級文物，伏法認罪！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_05_guo",
+    "solutionRationale": "郭副教授精通日影幾何方程式，精算秋分日光透過漏窗焦點定位假山暗格，利用探針撬開暗磚盜取銅印，但折斷的標竿金屬斷痕與地衣微痕使其無法狡辯。",
+    "coldCaseName": "林家花園秋分漏窗日影懸案"
+  },
+  {
+    "id": "case_06",
+    "caseNumber": "CASE-2026-006",
+    "title": "西門町超商冷藏櫃隱形指紋竊案",
+    "category": "突發案件",
+    "difficulty": 1,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "萬華特區",
+      "name": "西門町漢中街便利超商冷藏展示拉門與壓克力側檔板",
+      "coords": [
+        25.0438,
+        121.5078
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "漢中街超商店長 阿信（遊戲虛構角色）",
+    "briefingContent": "超商冷藏櫃正面展示拉門外緣加裝之專用透明壓克力展示側檔板上，展示盒鎖著限量動漫特典金卡，店員交接時鎖扣被挑開、金卡失竊！扣環預塗有脂溶性微膠囊隱形防偽螢光油墨，三名顧客堅稱未觸碰展示盒，現場陷入膠著。",
+    "backgroundStory": "超商配合動漫節舉辦滿額抽獎，展出全台唯一編號 001 特典金卡。精品卡買手孫韻婷全程佩戴薄手套並特意用面紙擦拭壓克力盒表面，自認天衣無縫。",
+    "relationshipNetwork": "【超商門市】店長阿信、店員李志豪 ➔ 動漫社長：周子翔 ➔ 急躁商務：趙博文 ➔ 精品卡買手：孫韻婷（真兇）。",
+    "transitStrategy": "調閱門口 CCTV，發現一輛停在漢中街黃線之排班計程車正等候孫韻婷前往台北車站！",
+    "safeViewingNotice": "超商冷藏櫃失竊現場（溫和），日常科普歡樂氛圍。",
+    "timeline": [
+      {
+        "time": "16:10",
+        "stage": "巡視清點",
+        "event": "早班店員李志豪確認展示側檔板展示盒完好，金卡安在。"
+      },
+      {
+        "time": "16:22",
+        "stage": "顧客選購",
+        "event": "三名顧客陸續走近冷藏展示拉門挑選飲料。"
+      },
+      {
+        "time": "16:25",
+        "stage": "露點水氣",
+        "event": "孫韻婷反手支撐在 4℃ 冷藏展示側檔板上挑開扣環，隨後用面紙擦拭壓克力盒。"
+      },
+      {
+        "time": "16:28",
+        "stage": "警報響起",
+        "event": "李志豪發現卡片失竊，立刻請店長拉下門禁。"
+      }
+    ],
+    "scienceField": "自然科學・低溫凝結露點水汽光學折射、皮脂疏水性與脂溶性微膠囊防偽螢光油墨",
+    "requiredTools": [
+      "tool_vapor_spray",
+      "tool_uv_torch",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "超商收銀台貨架",
+        "cost": 15,
+        "itemName": "微型熱水蒸氣罐與簡易驗鈔筆"
+      },
+      "borrow": {
+        "venue": "萬華青年公園科普教室",
+        "cost": 0,
+        "itemName": "法醫指紋冷凝散射鑑識模組"
+      },
+      "easterEgg": {
+        "location": "超商門口轉角扭蛋機夾縫（距大門 30 公尺）",
+        "radius": 30,
+        "itemName": "前顧客遺落之 365nm 紫外燈手電筒"
+      }
+    },
+    "suspects": [
+      "suspect_06_zhou",
+      "suspect_06_zhao",
+      "suspect_06_sun",
+      "suspect_06_li"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_06_cold_glass_print",
+        "name": "冷藏櫃正面展示拉門外緣與壓克力側檔板水汽指紋",
+        "description": "4℃ 壓克力側檔板遇溫濕空氣露點凝結漫散射，反手支撐皮脂阻隔水膜顯現清晰指紋。",
+        "scienceCheck": {
+          "tool": "tool_vapor_spray",
+          "method": "vapor_condensation",
+          "expectedResult": "冷藏拉門外緣壓克力側檔板遇溫濕水汽露點凝結漫散射，45度掠射側光下清晰顯露反手支撐皮脂指紋！",
+          "clueUnlocked": "露點光學折射鐵證：擦拭壓克力盒表面無效，反手支撐側檔板之皮脂水汽指紋精確顯影！"
+        }
+      },
+      {
+        "id": "ev_06_uv_glove",
+        "name": "孫韻婷黑色薄羊皮手套破損處",
+        "description": "右手食指指腹有 2mm 磨損開口與壓克力樹脂刮痕。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "手套指尖殘留冷藏櫃壓克力樹脂刮痕，微痕完全吻合。",
+          "clueUnlocked": "直接鎖定孫韻婷親手觸碰展示盒！"
+        }
+      },
+      {
+        "id": "ev_06_gold_card",
+        "name": "展示盒扣環脂溶性微膠囊隱形防偽螢光殘留",
+        "description": "脂溶性微膠囊油墨深入指腹脊紋凹槽擦拭無效，365nm 紫光激發高濃度黃綠色螢光。",
+        "scienceCheck": {
+          "tool": "tool_uv_torch",
+          "method": "uv_fluorescence",
+          "expectedResult": "365nm 紫外光下，孫韻婷右手食指指紋凹槽泛出高濃度刺眼黃綠色螢光，且起獲特典金卡！",
+          "clueUnlocked": "脂溶性微膠囊螢光鐵證：滲入指腹脊紋凹槽擦拭無效，在 365nm 紫光下原形畢露！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_06_sun",
+    "solutionRationale": "嫌犯以面紙擦拭壓克力盒表面，不知冷藏櫃正面展示拉門外緣與專用透明壓克力展示側檔板（4℃）遇溫濕水氣露點凝結之漫散射將反撐皮脂指印清晰顯影，且扣環脂溶性微膠囊螢光油墨深入指紋凹槽擦拭無效，在 365nm 紫光下當場伏法。",
+    "coldCaseName": "西門町超商冷藏櫃隱形指紋懸案"
+  },
+  {
+    "id": "case_07",
+    "caseNumber": "CASE-2026-007",
+    "title": "捷運板南線末班車急煞調包案",
+    "category": "主線案件",
+    "difficulty": 3,
+    "horrorLevel": 2,
+    "location": {
+      "sector": "中正特區",
+      "name": "捷運板南線台北車站往善導寺列車車廂",
+      "coords": [
+        25.0441,
+        121.528
+      ]
+    },
+    "briefingMode": "模式 A：事發重現動態短片",
+    "briefingOfficer": "台北捷運善導寺站務組長 莊志強（遊戲虛構角色）",
+    "briefingContent": "深夜 00:15 板南線末班車由中正區台北車站駛向善導寺站區間地底隧道途中突發緊急制軔！車廂門側緊急手動排氣閥（EED）檢修槽遭插入磷銅導電短路片誘發 ATP 系統 -1.3 m/s² 保護急煞，列車隨後停靠善導寺站 2 號月台。全車乘客猛烈向前摔倒，科技主管公事包內裝有兩奈米先進製程專利晶片離奇遭調包成一模一樣外觀的廢舊主機板！",
+    "backgroundStory": "科技大廠研發副總攜帶最新晶片搭捷運末班車進行實測，商業間諜在車廂門側緊急手動排氣閥（EED）檢修槽插入磷銅導電短路片誘發 ATP -1.3 m/s² 急煞，身穿長版風衣利用懸掛長傘遮擋行車 CCTV 視線 3 秒死角，趁列車急煞混亂掉包公事包。",
+    "relationshipNetwork": "【受害科技公司】陳副總 ➔ 體能田徑生：劉俊傑 ➔ 慣犯智謀講師：彭曉嵐（真兇） ➔ 捷運列車調度員：崔立國。",
+    "transitStrategy": "調閱板南線行控中心 ATS 自動列車號誌與車載加速度計數據，回溯煞車加速度峰值向量（-1.3 m/s²）與 EED 短路記錄！",
+    "safeViewingNotice": "捷運急煞車廂乘客傾倒混亂場面（微驚悚），無流血受傷。",
+    "timeline": [
+      {
+        "time": "00:10",
+        "stage": "列車出發",
+        "event": "末班車緩緩駛離台北車站地下月台進入台北車站至善導寺站區間地底隧道，車廂乘客稀少。"
+      },
+      {
+        "time": "00:14",
+        "stage": "EED短路急煞",
+        "event": "車廂門側緊急手動排氣閥（EED）檢修槽插入磷銅導電短路片，誘發 ATP 系統 -1.3 m/s² 保護急煞，車廂猛烈向前傾斜減速。"
+      },
+      {
+        "time": "00:15",
+        "stage": "混亂調包",
+        "event": "乘客受 -1.3 m/s² 慣性向前撲跌，長傘遮擋行車 CCTV 3 秒死角，彭曉嵐雙手反扣固定鋼柱抗拒前衝完成低位掉包。"
+      },
+      {
+        "time": "00:18",
+        "stage": "到站攔檢",
+        "event": "列車緊急停靠善導寺站 2 號月台，陳副總發現晶片被掉包，站長封鎖出站閘門。"
+      }
+    ],
+    "scienceField": "自然科學・牛頓第一運動定律（慣性）與加速度力學向量分析",
+    "requiredTools": [
+      "tool_inertia_gauge",
+      "tool_accel_sensor",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "台北車站捷運紀念商品館",
+        "cost": 20,
+        "itemName": "捷運車廂力學加速度圖表"
+      },
+      "borrow": {
+        "venue": "士林科教館物理探索基地",
+        "cost": 0,
+        "itemName": "三軸慣性力矩向量儀"
+      },
+      "easterEgg": {
+        "location": "捷運善導寺站 2 號月台第 4 節車門軌道旁檢修槽",
+        "radius": 15,
+        "itemName": "短路 EED 遺落之磷銅導電短路片殘屑"
+      }
+    },
+    "suspects": [
+      "suspect_07_chen_vp",
+      "suspect_07_liu",
+      "suspect_07_peng",
+      "suspect_07_cui"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_07_wrist_strain",
+        "name": "彭曉嵐反扣立柱逆向抗加速度深紅勒痕與長傘遮擋微痕",
+        "description": "長版風衣袖口內手腕呈現雙手反扣固定鋼柱抗拒 -1.3 m/s² 前衝慣性之逆向拉扯挫傷勒痕，配合長傘遮蔽 CCTV 視線 3 秒死角。",
+        "scienceCheck": {
+          "tool": "tool_inertia_gauge",
+          "method": "inertia_vector",
+          "expectedResult": "列車向東急煞加速度為 -1.3 m/s²，正常未警覺乘客慣性向量必朝東前撲倒；唯獨彭曉嵐雙手反扣固定鋼柱為反作用力支點抗拒 -1.3 m/s² 慣性前衝，反向向西後拉扯立柱留下勒痕，證實預先知情並抗衡慣性！",
+          "clueUnlocked": "牛頓第一定律鐵證：反扣固定鋼柱產生的抗慣性挫傷勒痕，證實預謀誘發 -1.3 m/s² 急煞並藉機調包！"
+        }
+      },
+      {
+        "id": "ev_07_anti_slip_shoes",
+        "name": "彭曉嵐防滑鞋底與車廂 EED 檢修槽磷銅短路片",
+        "description": "深齒輪橡膠鞋底，靜摩擦係數 0.85；附檢修槽起獲之磷銅導電短路片。",
+        "scienceCheck": {
+          "tool": "tool_accel_sensor",
+          "method": "friction_coefficient",
+          "expectedResult": "車廂普通皮鞋靜摩擦係數僅 0.3，唯有其鞋底能在 -1.3 m/s² 急煞下穩住站姿；磷銅短路片與其皮夾殘留銅屑成分一致！",
+          "clueUnlocked": "裝備與 EED 導電短路片鐵證證實其預謀破壞列車制軔！"
+        }
+      },
+      {
+        "id": "ev_07_chip_briefcase",
+        "name": "彭曉嵐大號手提袋暗格內的兩奈米晶片",
+        "description": "晶圓封裝盒，刻有科技公司防偽雷射標籤。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "雷射微標與陳副總報失晶片序號 100% 一致，人贓俱獲！",
+          "clueUnlocked": "彭曉嵐坦承接受海外買家高額佣金實施調包。"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_07_peng",
+    "solutionRationale": "嫌犯藉車廂門側緊急手動排氣閥（EED）檢修槽插入磷銅導電短路片誘發 ATP 系統 -1.3 m/s² 急煞，身穿風衣以長傘遮擋行車 CCTV 3 秒死角；但牛頓第一定律無可動搖：全車乘客受慣性向前摔倒，唯獨其雙手反扣固定鋼柱抗拒前衝留下相向逆痕挫傷，在善導寺站 2 號月台當場破案。",
+    "coldCaseName": "板南線末班車急煞調包懸案"
+  },
+  {
+    "id": "case_08",
+    "caseNumber": "CASE-2026-008",
+    "title": "大稻埕百年中藥鋪消失的人蔘",
+    "category": "主線案件",
+    "difficulty": 3,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "大同特區",
+      "name": "大稻埕迪化街德濟堂百年中藥行",
+      "coords": [
+        25.056,
+        121.5098
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "迪化街老藥鋪老掌櫃 陳清祥（遊戲虛構角色）",
+    "briefingContent": "德濟堂鎮店之寶價值兩百萬的長白山百年野山蔘鎖在防彈玻璃櫃中，晨間以祖傳雙盤純銅等臂天平盤點重量剛好 150 公克分毫不差。但老掌櫃細看赫然發現野山蔘竟被換成外型相似、經無水酒精與防腐樹脂微膠囊超聲波脫水定型且內部注鉛補重的曬乾山蘿蔔根！鑰匙僅掌櫃、大徒弟與二徒弟持有。",
+    "backgroundStory": "百年老藥鋪面臨改建分家，大徒弟與二徒弟爭奪繼承權。二徒弟私下欠下期貨債務，鋌而走險以無水酒精與防腐樹脂超聲波定型注鉛山蘿蔔根調包鎮店野山蔘，並掏空銅砝碼規避等臂天平力矩平衡檢測。",
+    "relationshipNetwork": "【德濟堂老掌櫃】陳清祥 ➔ 長子：李耀宗 ➔ 大徒弟：陳建邦 ➔ 二徒弟：吳俊凱（真兇） ➔ 抓藥助理：蔡秉憲。",
+    "transitStrategy": "比對大稻埕碼頭水上渡輪與 39 號公車刷卡數據，查獲二徒弟已聯絡好廈門走私貨輪！",
+    "safeViewingNotice": "中藥鋪古董防彈展櫃與藥材調包現場（溫和），中草藥芳香生活氛圍。",
+    "timeline": [
+      {
+        "time": "21:00",
+        "stage": "打烊上鎖",
+        "event": "大徒弟陳建邦確認野山蔘鎖於展示櫃，看門黑狗守在正門。"
+      },
+      {
+        "time": "02:30",
+        "stage": "深夜調包",
+        "event": "二徒弟吳俊凱因熟識黑狗未引起吠叫，使用配用鑰匙打開展櫃，以無水酒精定型之假山蔘調包。"
+      },
+      {
+        "time": "07:30",
+        "stage": "晨間盤點",
+        "event": "老掌櫃以祖傳雙盤純銅等臂天平開櫃秤重，發現 150g 乾蘿蔔與中空砝碼破綻。"
+      }
+    ],
+    "scienceField": "自然科學・祖傳雙盤純銅等臂天平力矩平衡（L1·m1=L2·m2）與阿基米德浮力密度測量（D=M/V）",
+    "requiredTools": [
+      "tool_equal_balance",
+      "tool_water_cylinder",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "迪化街南北貨雜貨行",
+        "cost": 20,
+        "itemName": "祖傳雙盤純銅等臂天平專用標準砝碼組"
+      },
+      "borrow": {
+        "venue": "國立臺灣博物館中藥常設展廳",
+        "cost": 0,
+        "itemName": "廣口高精度 500ml 鑑識玻璃量筒（口徑 6.5cm）"
+      },
+      "easterEgg": {
+        "location": "德濟堂後院水井旁青石磨盤凹洞（距櫃檯 18 公尺）",
+        "radius": 18,
+        "itemName": "掏空銅砝碼遺留之微量黃銅碎屑"
+      }
+    },
+    "suspects": [
+      "suspect_08_li",
+      "suspect_08_chen",
+      "suspect_08_wu",
+      "suspect_08_cai"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_08_hollow_weight",
+        "name": "祖傳雙盤純銅等臂天平配套之 50g 銅砝碼",
+        "description": "外表色澤均勻，但敲擊聲音清脆偏空心，置於口徑 6.5cm 廣口 500ml 鑑識量筒中測量。",
+        "scienceCheck": {
+          "tool": "tool_water_cylinder",
+          "method": "archimedes_density",
+          "expectedResult": "放入廣口高精度 500ml 鑑識玻璃量筒（口徑 6.5cm）測得體積 7.58 cm³，質量 50.0g，換算密度 D = 50 / 7.58 = 6.6 g/cm³！純銅密度應為 8.9 g/cm³，證實內部被精密車床掏空！",
+          "clueUnlocked": "阿基米德浮力定律鐵證：50g 砝碼被掏空改裝，使實際配重偏差掩蓋蘿蔔根真實重量！"
+        }
+      },
+      {
+        "id": "ev_08_graduated_cylinder",
+        "name": "調包假山蔘內部注鉛與無水酒精微膠囊定型痕跡",
+        "description": "山蘿蔔根部中心被鑽洞注入金屬鉛補重，表面經無水酒精與防腐樹脂超聲波脫水定型。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "蘿蔔根切口有吳俊凱專用切藥鍘刀的微小缺角鋸齒咬痕，表面殘留微膠囊防腐樹脂定型痕跡！",
+          "clueUnlocked": "切藥工具刀痕與防腐定型微痕直指二徒弟吳俊凱！"
+        }
+      },
+      {
+        "id": "ev_08_wild_ginseng",
+        "name": "吳俊凱研磨機底座暗格搜出之真野山蔘",
+        "description": "百年長白山老山蔘，參鬚完整，散發純厚人蔘香氣。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "botanical_verify",
+          "expectedResult": "參齡紋路與德濟堂百年登記檔案完全吻合，起獲贓物！",
+          "clueUnlocked": "吳俊凱伏地痛哭，坦承因炒期貨虧損才出此下策。"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_08_wu",
+    "solutionRationale": "二徒弟吳俊凱以無水酒精與防腐樹脂微膠囊定型注鉛山蘿蔔根，並掏空銅砝碼製造祖傳雙盤純銅等臂天平 150g 力矩平衡假象；但以口徑 6.5cm 廣口高精度 500ml 鑑識量筒阿基米德排水法測量密度 D=M/V 揭穿砝碼密度僅 6.6 g/cm³ 的空心事實，百年藥鋪人蔘順利完璧歸趙。",
+    "coldCaseName": "大稻埕藥鋪消失人蔘懸案"
+  },
+  {
+    "id": "case_09",
+    "caseNumber": "CASE-2026-009",
+    "title": "雙北 307 公車急煞皮夾調包案",
+    "category": "突發案件",
+    "difficulty": 2,
+    "horrorLevel": 1,
+    "location": {
+      "sector": "松山特區",
+      "name": "307 公車行經南京東路公車專用道",
+      "coords": [
+        25.0518,
+        121.5492
+      ]
+    },
+    "briefingMode": "模式 B：現場帶隊警官親身簡報",
+    "briefingOfficer": "首都客運 307 路線資深駕駛 老張（遊戲虛構角色）",
+    "briefingContent": "南京東路公車專用道上，一輛 307 公車閃爍雙黃燈靠邊停妥。老張司機向趕到的都會調查員說明：公車剛從敦化北路以時速 35 公里大角度右轉同時煞車進入南京東路專用道，合成力學向量指向左前方約 45 度！坐在博愛座的李奶奶大哭，說買菜推車上的老花布皮夾（內有老伴金戒指與三萬養老金）被扒走了！走道中央 4K 全景俯瞰鏡頭清晰錄下車廂動態，老張已鎖閉全車車門。",
+    "backgroundStory": "雙北 307 號公車為雙北班次最密、載客量最大的「公車之王」。慣竊利用大角度彎道強烈向左離心假想力與向前煞車慣性（合成指向左前方 45 度）掩飾手指偷竊動作，自以為人流掩護萬無一失。",
+    "relationshipNetwork": "【受害乘客】李老奶奶 ➔ 司機：老張 ➔ 外送兼職：周偉 ➔ 棒球隊員：吳冠佑 ➔ 慣犯白領：馬致遠（真兇） ➔ 大學生證人：王崇遠。",
+    "transitStrategy": "調閱 307 公車車載 GPS 陀螺儀數據、走道中央 4K 全景俯瞰鏡頭與前後門悠遊卡刷卡秒數，證實馬致遠上車時刻與異常站位！",
+    "safeViewingNotice": "公車專用道急煞靠邊與老奶奶哭泣場景（溫和），日常都會生活氣氛。",
+    "timeline": [
+      {
+        "time": "15:10",
+        "stage": "乘客上車",
+        "event": "李老奶奶於台北小巨蛋站搭上 307 公車，菜籃推車固定於身側。"
+      },
+      {
+        "time": "15:15",
+        "stage": "右轉煞車向量",
+        "event": "公車由敦化北路大角度右轉同時煞車進入南京東路專用道，離心與慣性合成向量指向左前方約 45 度。"
+      },
+      {
+        "time": "15:16",
+        "stage": "俯瞰錄影調包",
+        "event": "馬致遠右手高舉頂住橫桿作為支點向右後方相向收縮抗力，走道中央 4K 全景俯瞰鏡頭錄下其自上而下偷竊皮夾。"
+      },
+      {
+        "time": "15:18",
+        "stage": "閉門封鎖",
+        "event": "奶奶發覺失竊，老張當機立斷鎖閉前後車門。"
+      }
+    ],
+    "scienceField": "自然科學・車輛右轉向左離心力與向前煞車慣性合成力學向量（左前 45 度）、橫桿反作用力與金屬探測感應",
+    "requiredTools": [
+      "tool_accel_sensor",
+      "tool_metal_detector",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "南京東路捷運站周邊電子生活館",
+        "cost": 25,
+        "itemName": "便攜型高靈敏金屬探測棒"
+      },
+      "borrow": {
+        "venue": "松山文創園區設計科普中心",
+        "cost": 0,
+        "itemName": "車載向心加速度與合成力學向量讀取儀"
+      },
+      "easterEgg": {
+        "location": "307 公車後門下車投幣箱側板夾縫（距座位 3 公尺）",
+        "radius": 5,
+        "itemName": "馬致遠掉落的金色領帶夾"
+      }
+    },
+    "suspects": [
+      "suspect_09_zhou",
+      "suspect_09_wu",
+      "suspect_09_ma",
+      "suspect_09_wang"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_09_bus_turn_vector",
+        "name": "307 公車右轉煞車合成力學向量軌跡與 4K 俯瞰畫面",
+        "description": "公車右轉向左離心力與煞車向前慣性力合成向量指向左前方約 45 度；走道中央 4K 俯瞰鏡頭清晰錄下嫌犯右手頂住橫桿逆向發力。",
+        "scienceCheck": {
+          "tool": "tool_accel_sensor",
+          "method": "centrifugal_vector",
+          "expectedResult": "離心與煞車合成向量指向左前方約 45 度，全車乘客均自然向左前方傾倒；唯獨站在走道的馬致遠右上臂肌肉向右後方相向收縮頂住橫桿抗力，走道中央 4K 全景鏡頭錄下其主動靠近行竊！",
+          "clueUnlocked": "合成力學向量與 4K 俯瞰鐵證：戳破「被車甩向前左側摔倒」謊言，證實其主動相向發力實施偷竊！"
+        }
+      },
+      {
+        "id": "ev_09_heel_hidden_slot",
+        "name": "馬致遠右腳特製加厚皮鞋鞋跟",
+        "description": "高檔義大利皮鞋，鞋跟厚度達 4.5 公分，帶有微型旋轉卡榫。",
+        "scienceCheck": {
+          "tool": "tool_metal_detector",
+          "method": "metal_detection",
+          "expectedResult": "探測棒緊貼鞋跟處發出強烈高頻蜂鳴聲，旋開暗槽赫然見到李奶奶的黃金戒指！",
+          "clueUnlocked": "人贓俱獲，旋開鞋跟暗槽取出李奶奶被盜金戒指！"
+        }
+      },
+      {
+        "id": "ev_09_grandma_wallet",
+        "name": "椅墊縫隙塞入之老花布皮夾",
+        "description": "手縫碎花布夾，內有三萬元現金與李老奶奶健保卡。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "拉鍊頭檢出馬致遠右手拇指汗液微痕，徹底打臉其「從未觸碰」謊言！",
+          "clueUnlocked": "馬致遠癱軟在座位上，承認趁轉彎假裝摔倒偷竊。"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_09_ma",
+    "solutionRationale": "公車向右轉彎伴隨煞車之合成向量必定指向左前方約 45 度，全車乘客自然前撲；唯獨馬致遠右手頂住車頂橫桿向右後方相向發力，被走道中央 4K 全景俯瞰鏡頭與車載力學向量儀死死咬定；加上金屬探測器在鞋跟暗槽起獲金戒指，徹底伏法。",
+    "coldCaseName": "307 公車急煞皮夾調包懸案"
+  },
+  {
+    "id": "case_10",
+    "caseNumber": "CASE-2026-010",
+    "title": "大安森林公園雨夜泥地無腳印案",
+    "category": "突發案件",
+    "difficulty": 2,
+    "horrorLevel": 3,
+    "location": {
+      "sector": "大安特區",
+      "name": "大安森林公園生態水池旁泥濘草地",
+      "coords": [
+        25.0305,
+        121.5355
+      ]
+    },
+    "briefingMode": "模式 A：事發重現動態短片",
+    "briefingOfficer": "大安森林公園夜間保全組長 趙清風（遊戲虛構角色）",
+    "briefingContent": "暴雨雷鳴之夜，大安森林公園生態觀測台上架設的 600mm F4 頂級巨砲鏡頭、旗艦機身與裝有 8K RAW 原始檔之旗艦 CFexpress Type B 高速記憶卡全套設備不翼而飛！攝影師趁暴雨穿越涉水跳石去公廁器材棚拿雨套（來回約 6 至 8 分鐘），四周直徑 30 公尺草地因暴雨早已爛如稀泥，但整個草坪上「完全找不到任何下陷的泥濘鞋印凹痕」，小偷彷彿憑空飛降！",
+    "backgroundStory": "生態攝影協會在生態池舉辦夜鳥觀察，展示價值近百萬的 600mm F4 巨砲相機套裝與旗艦 CFexpress Type B 高速記憶卡。攝影師離席取防雨套 6~8 分鐘期間，景觀包商趁機踩踏特製超輕碳纖維滑行大排泥板鞋跨越泥濘草地行竊。",
+    "relationshipNetwork": "【受害協會】郭建華理事長 ➔ 鳥類攝影師：柯博文 ➔ 慢跑教練：杜明翰 ➔ 景觀包商：孫耀輝（真兇） ➔ 現場巡守：趙清風（老趙）。",
+    "transitStrategy": "調閱大安森林公園周邊信義路與新生南路 CCTV，調派巡邏人員在和平東路口設下路障封截小貨車！",
+    "safeViewingNotice": "暴雨雷電下觀測台空無一人幽靈般無腳印泥地（暗夜懸疑），預設馬賽克保護。",
+    "timeline": [
+      {
+        "time": "20:30",
+        "stage": "取防雨套",
+        "event": "攝影師穿越涉水跳石去公廁器材棚拿雨套（來回耗時 6 至 8 分鐘），巨砲相機與 CFexpress 記憶卡暫留台上。"
+      },
+      {
+        "time": "21:15",
+        "stage": "土壤飽和",
+        "event": "暴雨傾盆，觀測台周邊 30 公尺土壤完全達到飽和塑性泥狀（普通鞋踩踏壓強 17.5 kPa 必下陷 5cm，土壤剪切極限下修至 3.5 kPa）。"
+      },
+      {
+        "time": "21:35",
+        "stage": "大排泥板鞋行竊",
+        "event": "孫耀輝套上特製超輕碳纖維滑行大排泥板鞋（65cm × 35cm，特氟龍底），壓強分散至 3.2 kPa < 3.5 kPa，迅速取走鏡頭與 CFexpress 記憶卡。"
+      },
+      {
+        "time": "22:00",
+        "stage": "巡守通報",
+        "event": "老趙巡邏發現相機設備失竊，泥地草坪上無任何凹陷下陷痕跡，震驚通報。"
+      }
+    ],
+    "scienceField": "自然科學・物理固體壓強公式（P=F/A）與雨天飽和土壤剪切力學極限（3.5 kPa）",
+    "requiredTools": [
+      "tool_pressure_plate",
+      "tool_soil_sampler",
+      "tool_magnifier"
+    ],
+    "threeTrackAcquisition": {
+      "buy": {
+        "store": "建國南路五金花卉材料行",
+        "cost": 30,
+        "itemName": "土質飽和壓強測定儀"
+      },
+      "borrow": {
+        "venue": "國立臺灣大學農業生物環境工程館",
+        "cost": 0,
+        "itemName": "精密土壤剪切強度試驗組"
+      },
+      "easterEgg": {
+        "location": "生態水池木棧道排水孔旁（距觀測台 25 公尺）",
+        "radius": 25,
+        "itemName": "碳纖維大排泥板鞋脫落之特氟龍疏水塗層碎片"
+      }
+    },
+    "suspects": [
+      "suspect_10_ke",
+      "suspect_10_du",
+      "suspect_10_sun",
+      "suspect_10_zhao"
+    ],
+    "evidenceChain": [
+      {
+        "id": "ev_10_cork_snowshoe",
+        "name": "特製超輕碳纖維滑行大排泥板鞋（65cm × 35cm）",
+        "description": "長 65 公分、寬 35 公分碳纖維滑行板，底層疏水特氟龍，受力面積高達 2275 cm²。",
+        "scienceCheck": {
+          "tool": "tool_pressure_plate",
+          "method": "pressure_calculation",
+          "expectedResult": "雨天飽和土壤剪切極限下修至 3.5 kPa，普通鞋踩踏壓強高達 17.5 kPa 必陷 5cm；而穿戴 65cm × 35cm 碳纖維大排泥板鞋時壓強僅 3.2 kPa，低於 3.5 kPa 剪切極限，壓折草葉角質層不留凹陷泥印！",
+          "clueUnlocked": "固體壓強公式 P=F/A 鐵證：嫌犯利用 3.2 kPa 壓強避開下陷泥印，製造憑空消失假象！"
+        }
+      },
+      {
+        "id": "ev_10_soil_pressure_gauge",
+        "name": "草坪微痕紫外線漫反射與步幅幾何測定報告",
+        "description": "草葉角質層受壓折痕在 365nm 紫外線下產生漫反射折射差，步幅約 85 公分。",
+        "scienceCheck": {
+          "tool": "tool_soil_sampler",
+          "method": "soil_mechanics",
+          "expectedResult": "紫外光激發草葉角質層折射差，清晰顯現單向倒伏之 85 公分規律滑行步幅，完全鎖定孫耀輝身材步態！",
+          "clueUnlocked": "草葉角質層紫外線光學漫反射鐵證，還原無痕泥地滑行路徑！"
+        }
+      },
+      {
+        "id": "ev_10_stolen_telescope",
+        "name": "小貨車暗槽起獲之 600mm F4 巨砲鏡頭與旗艦 CFexpress Type B 記憶卡",
+        "description": "起獲 600mm F4 巨砲鏡頭、旗艦機身與裝有 8K RAW 原始檔之旗艦 CFexpress Type B 高速記憶卡全套。",
+        "scienceCheck": {
+          "tool": "tool_magnifier",
+          "method": "microscopic_trace",
+          "expectedResult": "記憶卡插槽與鏡頭接環採集到碳纖維大排泥板鞋之特氟龍微粒，人贓俱獲！",
+          "clueUnlocked": "起獲全套 600mm F4 與 CFexpress 記憶卡，孫耀輝坦承罪行！"
+        }
+      }
+    ],
+    "correctCulpritId": "suspect_10_sun",
+    "solutionRationale": "孫耀輝精通園藝材料，利用特製 65cm × 35cm 超輕碳纖維滑行大排泥板鞋將壓強 P=F/A 降至 3.2 kPa，低於暴雨飽和泥地 3.5 kPa 剪切極限製造「無腳印懸案」；但草葉角質層受壓留下的 365nm 紫外線漫反射折射差與搜出的 600mm F4 巨砲及 CFexpress Type B 記憶卡使真相水落石出。",
+    "coldCaseName": "大安生態池泥地無腳印懸案"
+  }
+]
