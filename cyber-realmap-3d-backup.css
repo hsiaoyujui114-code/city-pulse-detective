@@ -839,30 +839,30 @@ html, body {
   transition: width 0.2s ease, height 0.2s ease, font-size 0.2s ease;
 }
 
-/* 遊戲模式近距離街道視角：人物主角放大 */
+/* 遊戲模式超近街道視角：人物主角大幅放大 */
 .player-avatar-marker.game-scale {
-  width: 66px;
-  height: 66px;
+  width: 84px;
+  height: 84px;
 }
 
 .player-avatar-marker.game-scale .player-avatar-core {
-  width: 58px;
-  height: 58px;
-  border-width: 3.5px;
-  font-size: 31px;
-  box-shadow: 0 4px 20px rgba(2, 132, 199, 0.95);
+  width: 74px;
+  height: 74px;
+  border-width: 4px;
+  font-size: 40px;
+  box-shadow: 0 6px 26px rgba(2, 132, 199, 0.95);
 }
 
 .player-avatar-marker.game-scale .player-heading-ring {
-  inset: -6px;
-  border-width: 3px;
+  inset: -8px;
+  border-width: 3.5px;
 }
 
 .player-avatar-marker.game-scale .player-heading-arrow {
-  top: -11px;
-  border-left-width: 7px;
-  border-right-width: 7px;
-  border-bottom-width: 13px;
+  top: -14px;
+  border-left-width: 9px;
+  border-right-width: 9px;
+  border-bottom-width: 16px;
 }
 
 .player-avatar-marker.ghost .player-avatar-core {
