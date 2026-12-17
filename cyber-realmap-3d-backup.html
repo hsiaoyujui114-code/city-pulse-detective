@@ -16,6 +16,9 @@
 <body>
   <!-- 唯一主地圖容器：MapLibre GL JS 5.24.1 WebGL 3D -->
   <div id="map"></div>
+  <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
+    <div class="map-loading-pill">🗺️ 正在載入雙北 3D 圖磚…</div>
+  </div>
 
   <!-- 輕量下雨特效 Canvas（上限 120 滴、30fps、pointer-events: none，預設 OFF） -->
   <canvas id="rainCanvas" class="rain-canvas" hidden></canvas>
@@ -120,6 +123,7 @@
     </div>
     <div class="minimap-stage" id="minimapStage" role="button" tabindex="0" title="遊戲中點擊切換為完整大地圖樣式">
       <div id="minimapMap" class="minimap-map"></div>
+      <div id="minimapLoadingHint" class="minimap-loading-hint">載入 3D 小地圖…</div>
       <div class="minimap-player-marker" id="minimapPlayerMarker" aria-hidden="true">
         <div class="minimap-player-arrow" id="minimapPlayerArrow"></div>
         <div class="minimap-player-dot"></div>
