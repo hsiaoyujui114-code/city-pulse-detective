@@ -215,6 +215,7 @@ const layerVisibility = {
   stores: true,
   special: true,
   landmarkHeights: true,
+  buildingCarving: true,
   simCrowd: false,
   stops36: false,
   sectors: false,
@@ -415,9 +416,26 @@ function buildPure3DStyle() {
           'line-opacity': 0.65
         }
       },
-      // 道路
+      // 高畫質道路人行道邊緣（Curb Casing）＋道路本體＋車道虛線標線（Z16.5+）
+      {
+        id: 'road-casing', type: 'line', source: 'merged', 'source-layer': 'road',
+        minzoom: 15.5,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#8c8374',
+          'line-opacity': 0.72,
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            15.5, ['match', ['get', 'class'], 'major', 6, 'secondary', 4.5, 2.6],
+            18, ['match', ['get', 'class'], 'major', 13, 'secondary', 9.5, 6],
+            20, ['match', ['get', 'class'], 'major', 33, 'secondary', 23, 14],
+            22, ['match', ['get', 'class'], 'major', 64, 'secondary', 44, 27]
+          ]
+        }
+      },
       {
         id: 'road', type: 'line', source: 'merged', 'source-layer': 'road',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
           'line-width': [
@@ -428,6 +446,17 @@ function buildPure3DStyle() {
             20, ['match', ['get', 'class'], 'major', 28, 'secondary', 19, 11],
             22, ['match', ['get', 'class'], 'major', 56, 'secondary', 38, 22]
           ]
+        }
+      },
+      {
+        id: 'road-centerline', type: 'line', source: 'merged', 'source-layer': 'road',
+        minzoom: 16.5,
+        filter: ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
+        paint: {
+          'line-color': ['match', ['get', 'class'], 'major', '#facc15', '#f8fafc'],
+          'line-opacity': 0.82,
+          'line-dasharray': [3, 3],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 16.5, 0.8, 20, 2.2, 22, 3.6]
         }
       },
       // 隱藏式 2D 建築底面碰撞層（只測地面 footprint，避免 3D 高樓屋頂傾斜投影誤擋街道）
@@ -466,16 +495,16 @@ function buildPure3DStyle() {
           ],
           'fill-extrusion-height': ['get', 'height'],
           'fill-extrusion-base': 0,
-          'fill-extrusion-opacity': 0.92,
-          'fill-extrusion-vertical-gradient': !mobile
+          'fill-extrusion-opacity': 0.94,
+          'fill-extrusion-vertical-gradient': true
         }
       },
-      // 3D 建築邊線（預設 OFF）
+      // 3D 建築屋頂輪廓線（近距離自動顯示立體女兒牆雕刻邊線）
       {
         id: 'building-line', type: 'line', source: 'merged', 'source-layer': 'building',
-        minzoom: 13.5,
-        layout: { visibility: 'none' },
-        paint: { 'line-color': '#6b5d4f', 'line-width': 0.5, 'line-opacity': 0.5 }
+        minzoom: 16.5,
+        layout: { visibility: 'visible' },
+        paint: { 'line-color': '#4a3f35', 'line-width': ['interpolate', ['linear'], ['zoom'], 16.5, 0.6, 20.6, 1.4], 'line-opacity': 0.55 }
       },
       // 3D 樹木（z15.5+，預設 ON，可開關）
       {
@@ -1014,6 +1043,91 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#312e81', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
 
+  // 註冊高畫質建築立面雕刻窗格貼圖（白天石材線板＋反光玻璃窗格／夜晚暖黃點燈窗戶）
+  const registerFacadeCarvingPattern = (id, isNight) => {
+    if (map.hasImage(id)) return;
+    const size = 64;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+
+    // 細微石材壁面底紋
+    ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.42)' : 'rgba(255, 250, 240, 0.14)';
+    ctx.fillRect(0, 0, size, size);
+
+    // 經典層間水平線板與雕刻凹槽（每隔 16px 一層樓）
+    for (let y = 0; y < size; y += 16) {
+      ctx.fillStyle = isNight ? 'rgba(51, 65, 85, 0.72)' : 'rgba(255, 255, 255, 0.48)';
+      ctx.fillRect(0, y, size, 1.5);
+      ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.85)' : 'rgba(51, 41, 32, 0.36)';
+      ctx.fillRect(0, y + 1.5, size, 1.5);
+    }
+
+    // 垂直壁柱浮雕線（每隔 16px）
+    for (let x = 0; x < size; x += 16) {
+      ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.55)' : 'rgba(51, 41, 32, 0.24)';
+      ctx.fillRect(x, 0, 1.5, size);
+      ctx.fillStyle = isNight ? 'rgba(148, 163, 184, 0.16)' : 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(x + 1.5, 0, 1, size);
+    }
+
+    // 雕花窗格與反光玻璃（每格 16×16 內嵌窗框、窗台與玻璃）
+    let idx = 0;
+    for (let y = 0; y < size; y += 16) {
+      for (let x = 0; x < size; x += 16) {
+        idx++;
+        const wx = x + 4;
+        const wy = y + 4;
+        const ww = 9;
+        const wh = 9;
+        // 外雕框陰影
+        ctx.fillStyle = isNight ? 'rgba(2, 6, 23, 0.9)' : 'rgba(41, 33, 26, 0.46)';
+        ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
+        // 玻璃窗面（夜晚隨機暖黃點燈）
+        const lit = isNight && ((idx * 7 + y) % 3 !== 0);
+        if (lit) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.92)';
+        } else if (isNight) {
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+        } else {
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.58)';
+        }
+        ctx.fillRect(wx, wy, ww, wh);
+        // 窗格十字櫺條
+        ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.7)' : 'rgba(71, 61, 52, 0.42)';
+        ctx.fillRect(wx + 4, wy, 1, wh);
+        ctx.fillRect(wx, wy + 4, ww, 1);
+        // 凸出石材窗台高光
+        ctx.fillStyle = isNight ? 'rgba(148, 163, 184, 0.3)' : 'rgba(255, 255, 255, 0.65)';
+        ctx.fillRect(wx - 1, wy + wh + 1, ww + 2, 1.2);
+      }
+    }
+    map.addImage(id, ctx.getImageData(0, 0, size, size), { pixelRatio: 2 });
+  };
+  registerFacadeCarvingPattern('facade-carving-day', false);
+  registerFacadeCarvingPattern('facade-carving-night', true);
+
+  // 高畫質建築立面雕刻窗格層（Z16.5+ 街道近距自動浮現，保留 8 類建築色並疊加窗格與石材浮雕）
+  if (!map.getLayer('building-3d-facade') && map.getLayer('building-3d')) {
+    map.addLayer({
+      id: 'building-3d-facade',
+      type: 'fill-extrusion',
+      source: 'merged',
+      'source-layer': 'building',
+      minzoom: 16.5,
+      layout: { visibility: layerVisibility.buildingCarving ? 'visible' : 'none' },
+      paint: {
+        'fill-extrusion-pattern': 'facade-carving-day',
+        'fill-extrusion-height': ['+', ['coalesce', ['get', 'height'], 12], 0.12],
+        'fill-extrusion-base': 0,
+        'fill-extrusion-opacity': 0.76,
+        'fill-extrusion-vertical-gradient': true
+      }
+    }, map.getLayer('tree-3d') ? 'tree-3d' : undefined);
+  }
+
   // 註冊預設 Canvas 備援圖示，並立即非同步替換成專屬 3D 立體透明 PNG（路人、小黃計程車、台北公車、案件地標）
   const registerBadgeIcon = (id, bg, border, emoji) => {
     if (map.hasImage(id)) return;
@@ -1319,6 +1433,7 @@ const LAYER_GROUPS = {
   stores: ['stores-circle', 'stores-label'],
   special: ['special-circle', 'special-label'],
   landmarkHeights: ['landmark-height-label'],
+  buildingCarving: ['building-3d-facade'],
   simCrowd: ['sim-npcs-icon', 'sim-vehicles-icon'],
   stops36: ['stops36-circle', 'stops36-label'],
   sectors: ['sectors-circle', 'sectors-label'],
@@ -1464,8 +1579,12 @@ function applyDayNightTheme(mode) {
   setP(map, 'water', 'fill-color', cfg.water);
   setP(map, 'road', 'line-color', ['match', ['get', 'class'], 'major', cfg.roadMajor, 'secondary', cfg.roadSec, cfg.roadMinor]);
   setP(map, 'building-3d', 'fill-extrusion-opacity', cfg.bldgOpacity);
+  if (map.getLayer('building-3d-facade')) {
+    setP(map, 'building-3d-facade', 'fill-extrusion-pattern', phase === 'night' ? 'facade-carving-night' : 'facade-carving-day');
+    setP(map, 'building-3d-facade', 'fill-extrusion-opacity', phase === 'night' ? 0.88 : 0.76);
+  }
   if (typeof map.setLight === 'function') {
-    try { map.setLight({ anchor: 'viewport', color: cfg.lightColor, intensity: cfg.intensity }); } catch (_) {}
+    try { map.setLight({ anchor: 'viewport', position: [1.4, 210, 42], color: cfg.lightColor, intensity: phase === 'night' ? 0.34 : 0.62 }); } catch (_) {}
   }
 
   if (miniMap && miniMapReady) {
@@ -3058,7 +3177,7 @@ function initPureMapLibre3D() {
     minZoom: 9,
     maxZoom: 23,
     interactive: true,
-    antialias: false,
+    antialias: !isCoarsePointerOrSmallScreen(),
     fadeDuration: 0,
     maxTileCacheSize: 50,
     localIdeographFontFamily: 'PingFang TC, Microsoft JhengHei, Noto Serif CJK TC, sans-serif',
