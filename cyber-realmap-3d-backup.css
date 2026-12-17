@@ -323,7 +323,7 @@ html, body {
   cursor: pointer;
 }
 
-/* 右上角小地圖（Minimap 120×120px，避開 NavigationControl） */
+/* 右上角 3D 縮小版小地圖（Minimap，避開 NavigationControl） */
 .minimap-widget {
   position: fixed;
   top: 64px;
@@ -346,6 +346,7 @@ html, body {
   color: #7dd3fc;
   margin-bottom: 4px;
   padding: 0 2px;
+  gap: 8px;
 }
 
 .minimap-toggle-btn {
@@ -360,17 +361,127 @@ html, body {
   cursor: pointer;
 }
 
-#minimapCanvas {
-  display: block;
-  width: 120px;
-  height: 120px;
-  border-radius: 6px;
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+.minimap-stage {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #f2efe9;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.minimap-widget.collapsed #minimapCanvas {
+.minimap-stage:hover {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.32);
+}
+
+.minimap-map {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.minimap-map .maplibregl-ctrl-attrib,
+.minimap-map .maplibregl-ctrl-logo {
+  display: none !important;
+}
+
+.minimap-player-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.minimap-player-arrow {
+  position: absolute;
+  inset: 0;
+  transform: rotate(0deg);
+}
+
+.minimap-player-arrow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-bottom: 8px solid #0284c7;
+  filter: drop-shadow(0 0 2px #ffffff);
+}
+
+.minimap-player-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #0284c7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 6px rgba(2, 132, 199, 0.85);
+}
+
+.minimap-player-marker.ghost .minimap-player-dot {
+  background: #c026d3;
+  box-shadow: 0 0 6px rgba(192, 38, 211, 0.85);
+}
+
+.minimap-player-marker.ghost .minimap-player-arrow::after {
+  border-bottom-color: #c026d3;
+}
+
+.minimap-hint-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  z-index: 4;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  pointer-events: none;
+}
+
+.minimap-widget.collapsed .minimap-stage {
   display: none;
+}
+
+.return-to-game-btn {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.85);
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45);
+}
+
+.return-to-game-btn:hover {
+  filter: brightness(1.08);
 }
 
 /* 走近店家互動提示橫幅 */
@@ -1035,6 +1146,17 @@ html, body {
   .minimap-widget {
     top: 86px;
     right: 48px;
+  }
+
+  .minimap-stage {
+    width: 118px;
+    height: 118px;
+  }
+
+  .return-to-game-btn {
+    top: 86px;
+    font-size: 12px;
+    padding: 7px 13px;
   }
 
   .layers-panel {

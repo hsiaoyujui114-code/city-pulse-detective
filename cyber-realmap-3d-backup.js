@@ -181,6 +181,10 @@ const BRAND_LABELS = {
 
 // 全域運行狀態
 let map = null;
+let miniMap = null;
+let miniMapReady = false;
+let miniMapLastSyncKey = '';
+let openedFullMapFromGame = false;
 let activePopup = null;
 let playerMarker = null;
 let playerState = { lat: 25.04545, lon: 121.51715, heading: 0, ghost: false, walking: false };
@@ -1338,6 +1342,14 @@ function applyDayNightTheme(mode) {
   if (typeof map.setLight === 'function') {
     map.setLight({ anchor: 'viewport', color: cfg.lightColor, intensity: cfg.intensity });
   }
+  if (miniMap && miniMapReady) {
+    if (miniMap.getLayer('mini-background')) {
+      miniMap.setPaintProperty('mini-background', 'background-color', cfg.bg);
+    }
+    if (typeof miniMap.setLight === 'function') {
+      miniMap.setLight({ anchor: 'viewport', color: cfg.lightColor, intensity: cfg.intensity });
+    }
+  }
   if (map.getLayer('street-lamp-dot')) {
     map.setPaintProperty('street-lamp-dot', 'circle-opacity', cfg.lampOpacity);
     map.setPaintProperty('street-lamp-dot', 'circle-radius', cfg.lampRadius);
@@ -2045,21 +2057,49 @@ function toggleGameMode(forceState) {
   if (hudMode) hudMode.textContent = isGameMode ? '🎮 遊戲模式（街道跟隨）' : '🗺️ 瀏覽模式';
   if (joy) joy.hidden = !isGameMode;
 
+  const returnBtn = document.getElementById('returnToGameBtn');
+  const hintPill = document.getElementById('minimapHintPill');
+  const minimapWidget = document.getElementById('minimapWidget');
+  const btnMinimap = document.getElementById('btnToggleMinimap');
+
   if (isGameMode) {
+    openedFullMapFromGame = false;
+    if (returnBtn) returnBtn.hidden = true;
+    if (hintPill) hintPill.textContent = '🗺️ 點擊看大地圖';
+    if (minimapWidget && minimapWidget.classList.contains('collapsed')) {
+      minimapWidget.classList.remove('collapsed');
+      if (btnMinimap) btnMinimap.textContent = '−';
+      ensureMini3DMap();
+    }
     if (map) {
       map.flyTo({ center: toLngLat(playerState.lat, playerState.lon), zoom: 17.5, pitch: 55, duration: 900 });
     }
     if (!layerVisibility.simCrowd) setLayerGroupVisible('simCrowd', true);
     checkNearbyStore();
-    showToast('🎮 已進入遊戲模式：鏡頭拉近至街道視角、啟用建築碰撞與搖桿移動（已停用瞬移）');
+    showToast('🎮 已進入遊戲模式：點擊右上角 3D 小地圖可隨時展開完整大地圖');
   } else {
+    if (returnBtn) returnBtn.hidden = !openedFullMapFromGame;
+    if (hintPill) hintPill.textContent = '🎮 點擊回遊戲';
     if (map) {
-      map.easeTo({ pitch: 45, zoom: Math.min(map.getZoom(), 15.5), duration: 600 });
+      map.easeTo({ pitch: 45, zoom: Math.min(map.getZoom(), 14.8), duration: 600 });
     }
-    showToast('🗺️ 已切回瀏覽模式：可自由拖曳與全雙北跳轉');
+    showToast(openedFullMapFromGame
+      ? '🗺️ 已展開完整地圖樣式（點上方「🎮 回到遊戲視角」或小地圖即可回遊戲）'
+      : '🗺️ 已切回瀏覽模式：可自由拖曳與全雙北跳轉');
   }
 }
 window.toggleGameMode = toggleGameMode;
+
+function openFullMapFromGame() {
+  if (isGameMode) {
+    openedFullMapFromGame = true;
+    toggleGameMode(false);
+  } else {
+    openedFullMapFromGame = false;
+    toggleGameMode(true);
+  }
+}
+window.openFullMapFromGame = openFullMapFromGame;
 
 function initVirtualJoystick() {
   const base = document.getElementById('joystickBase');
@@ -2133,85 +2173,178 @@ function toggleGhostMode() {
 }
 
 // ──────────────────────────────────────────
-// 13. 右上角小地圖（Minimap，300ms 低更新率）
+// 13. 右上角 3D 縮小版小地圖（Minimap，共享本地 PMTiles，300ms 低更新率）
 // ──────────────────────────────────────────
-function renderMinimap() {
+function buildMini3DStyle() {
+  const phase = resolveDayNightPhase(currentDayNightMode);
+  const bgColor = phase === 'night' ? '#162032' : (phase === 'dusk' ? '#e5d4c0' : '#f2efe9');
+  return {
+    version: 8,
+    sources: {
+      merged: {
+        type: 'vector',
+        url: getMapLibre3DTileUrl()
+      }
+    },
+    layers: [
+      { id: 'mini-background', type: 'background', paint: { 'background-color': bgColor } },
+      { id: 'mini-park', type: 'fill', source: 'merged', 'source-layer': 'park', paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 } },
+      { id: 'mini-water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#a3c6e8', 'fill-opacity': 0.9 } },
+      {
+        id: 'mini-road', type: 'line', source: 'merged', 'source-layer': 'road',
+        paint: {
+          'line-color': ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
+          'line-width': ['match', ['get', 'class'], 'major', 2.2, 'secondary', 1.4, 0.8]
+        }
+      },
+      {
+        id: 'mini-rail', type: 'line', source: 'merged', 'source-layer': 'rail_line',
+        paint: {
+          'line-color': ['match', ['get', 'kind'], 'hsr', '#e66e00', 'rail', '#7a5233', '#0284c7'],
+          'line-width': 1.6,
+          'line-opacity': 0.85
+        }
+      },
+      {
+        id: 'mini-building-3d', type: 'fill-extrusion', source: 'merged', 'source-layer': 'building',
+        minzoom: 12.5,
+        paint: {
+          'fill-extrusion-color': [
+            'match', ['get', 'kind'],
+            ['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory', 'static_caravan', 'houseboat'], '#f2a65a',
+            ['school', 'university', 'kindergarten', 'college'], '#2f6fed',
+            ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'wayside_shrine', 'pagoda'], '#d92b2b',
+            ['commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store', '(department_store'], '#8b5cf6',
+            ['industrial', 'warehouse', 'factory', 'manufacture', 'hangar', 'storage_tank', 'silo', 'data_center'], '#64748b',
+            ['civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'grandstand', 'pavilion', 'sports_hall', 'sports_centre', 'bridge', 'toll_booth', 'civil', 'public_transport', 'bus_station', 'railway', 'infrastructure', 'train_station;yes'], '#0e9594',
+            ['hospital', 'clinic', '醫院建築'], '#ec4899',
+            '#d9d3c7'
+          ],
+          'fill-extrusion-height': ['coalesce', ['get', 'height'], 12],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.9
+        }
+      }
+    ]
+  };
+}
+
+function ensureMini3DMap() {
   const widget = document.getElementById('minimapWidget');
-  const canvas = document.getElementById('minimapCanvas');
-  if (!canvas || (widget && widget.classList.contains('collapsed'))) return;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  const cx = w / 2;
-  const cy = h / 2;
-  const rangeDeg = 0.008; // 約 ±850m 視野
+  const container = document.getElementById('minimapMap');
+  if (!container || (widget && widget.classList.contains('collapsed'))) return;
+  if (miniMap) {
+    try { miniMap.resize(); } catch (e) {}
+    return;
+  }
+  if (typeof maplibregl === 'undefined') return;
 
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, w, h);
-
-  // 同心雷達圈
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-  ctx.lineWidth = 1;
-  [22, 44].forEach(r => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
+  miniMap = new maplibregl.Map({
+    container: 'minimapMap',
+    style: buildMini3DStyle(),
+    center: toLngLat(playerState.lat, playerState.lon),
+    zoom: 14.8,
+    pitch: 45,
+    bearing: map ? map.getBearing() : 0,
+    interactive: false,
+    attributionControl: false,
+    antialias: false,
+    fadeDuration: 0,
+    maxTileCacheSize: 20,
+    pixelRatio: 1
   });
 
-  // 附近案件紅點
-  ctx.fillStyle = '#ef4444';
-  for (let i = 0; i < CASES_LIST.length; i++) {
-    const c = CASES_LIST[i];
-    if (typeof c.lat !== 'number' || typeof c.lon !== 'number') continue;
-    const dx = ((c.lon - playerState.lon) / rangeDeg) * (w / 2);
-    const dy = -((c.lat - playerState.lat) / rangeDeg) * (h / 2);
-    if (Math.abs(dx) <= w / 2 && Math.abs(dy) <= h / 2) {
-      ctx.beginPath();
-      ctx.arc(cx + dx, cy + dy, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  miniMap.on('load', () => {
+    miniMapReady = true;
+    miniMap.addSource('mini-cases-src', {
+      type: 'geojson',
+      data: {
+        type: 'FeatureCollection',
+        features: CASES_LIST.filter(c => typeof c.lat === 'number' && typeof c.lon === 'number').map(c => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: toLngLat(c.lat, c.lon) },
+          properties: { id: c.id }
+        }))
+      }
+    });
+    miniMap.addLayer({
+      id: 'mini-cases-dot',
+      type: 'circle',
+      source: 'mini-cases-src',
+      paint: { 'circle-radius': 3.5, 'circle-color': '#ef4444', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1 }
+    });
+
+    miniMap.addSource('mini-nav-src', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    miniMap.addLayer({
+      id: 'mini-nav-line',
+      type: 'line',
+      source: 'mini-nav-src',
+      paint: { 'line-color': '#0284c7', 'line-width': 2.5, 'line-dasharray': [2, 2] }
+    });
+    miniMap.addLayer({
+      id: 'mini-nav-target',
+      type: 'circle',
+      source: 'mini-nav-src',
+      filter: ['==', '$type', 'Point'],
+      paint: { 'circle-radius': 4, 'circle-color': '#06b6d4', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.2 }
+    });
+
+    miniMapLastSyncKey = '';
+    renderMinimap();
+  });
+}
+
+function renderMinimap() {
+  const widget = document.getElementById('minimapWidget');
+  if (widget && widget.classList.contains('collapsed')) return;
+
+  if (!miniMap) {
+    ensureMini3DMap();
+    return;
   }
 
-  // 導航目標方向線
-  if (activeNavTarget) {
-    let dx = ((activeNavTarget.lon - playerState.lon) / rangeDeg) * (w / 2);
-    let dy = -((activeNavTarget.lat - playerState.lat) / rangeDeg) * (h / 2);
-    const len = Math.hypot(dx, dy);
-    if (len > 50) {
-      dx = (dx / len) * 50;
-      dy = (dy / len) * 50;
-    }
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + dx, cy + dy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#22d3ee';
-    ctx.beginPath();
-    ctx.arc(cx + dx, cy + dy, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+  const mapBearing = map ? map.getBearing() : 0;
+  const marker = document.getElementById('minimapPlayerMarker');
+  const arrow = document.getElementById('minimapPlayerArrow');
+  if (marker) marker.classList.toggle('ghost', playerState.ghost);
+  if (arrow) {
+    const visualHeading = playerState.heading - mapBearing;
+    arrow.style.transform = `rotate(${Math.round(visualHeading)}deg)`;
   }
 
-  // 玩家藍點與朝向箭頭
-  const rad = (playerState.heading - 90) * Math.PI / 180;
-  ctx.strokeStyle = '#7dd3fc';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + Math.cos(rad) * 12, cy + Math.sin(rad) * 12);
-  ctx.stroke();
+  if (!miniMapReady) return;
 
-  ctx.fillStyle = playerState.ghost ? '#e879f9' : '#38bdf8';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  const navKey = activeNavTarget ? `${activeNavTarget.lat.toFixed(5)},${activeNavTarget.lon.toFixed(5)}` : '';
+  const syncKey = `${playerState.lat.toFixed(5)},${playerState.lon.toFixed(5)},${Math.round(mapBearing)},${navKey}`;
+  if (syncKey === miniMapLastSyncKey) return;
+  miniMapLastSyncKey = syncKey;
+
+  miniMap.jumpTo({
+    center: toLngLat(playerState.lat, playerState.lon),
+    zoom: 14.8,
+    pitch: 45,
+    bearing: mapBearing
+  });
+
+  const navSrc = miniMap.getSource('mini-nav-src');
+  if (navSrc) {
+    const features = activeNavTarget ? [
+      {
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: [toLngLat(playerState.lat, playerState.lon), toLngLat(activeNavTarget.lat, activeNavTarget.lon)]
+        },
+        properties: {}
+      },
+      {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: toLngLat(activeNavTarget.lat, activeNavTarget.lon) },
+        properties: {}
+      }
+    ] : [];
+    navSrc.setData({ type: 'FeatureCollection', features });
+  }
 }
 
 // ──────────────────────────────────────────
@@ -2471,17 +2604,39 @@ function bindUIControls() {
   document.getElementById('btnToggleRain').addEventListener('click', () => toggleRainEffect());
   document.getElementById('dayNightSelect').addEventListener('change', (e) => applyDayNightTheme(e.target.value));
 
-  // 小地圖收合（手機預設收合）
+  // 小地圖收合（手機預設收合）與點擊切換全螢幕大地圖樣式
   const minimapWidget = document.getElementById('minimapWidget');
   const btnMinimap = document.getElementById('btnToggleMinimap');
+  const minimapStage = document.getElementById('minimapStage');
+  const returnToGameBtn = document.getElementById('returnToGameBtn');
   if (isCoarsePointerOrSmallScreen() && minimapWidget) {
     minimapWidget.classList.add('collapsed');
     if (btnMinimap) btnMinimap.textContent = '+';
   }
   if (btnMinimap && minimapWidget) {
-    btnMinimap.addEventListener('click', () => {
+    btnMinimap.addEventListener('click', (e) => {
+      e.stopPropagation();
       const collapsed = minimapWidget.classList.toggle('collapsed');
       btnMinimap.textContent = collapsed ? '+' : '−';
+      if (!collapsed) {
+        ensureMini3DMap();
+        setTimeout(() => { if (miniMap) miniMap.resize(); renderMinimap(); }, 60);
+      }
+    });
+  }
+  if (minimapStage) {
+    minimapStage.addEventListener('click', () => openFullMapFromGame());
+    minimapStage.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openFullMapFromGame();
+      }
+    });
+  }
+  if (returnToGameBtn) {
+    returnToGameBtn.addEventListener('click', () => {
+      openedFullMapFromGame = false;
+      toggleGameMode(true);
     });
   }
 

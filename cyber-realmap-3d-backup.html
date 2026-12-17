@@ -112,14 +112,24 @@
     </div>
   </aside>
 
-  <!-- 右上角小地圖（Minimap，低更新率 300ms，手機可收合） -->
+  <!-- 右上角 3D 縮小版小地圖（顯示附近 3D 建築與道路；遊戲中點擊切換成全螢幕地圖樣式） -->
   <div class="minimap-widget" id="minimapWidget">
     <div class="minimap-header">
-      <span>🧭 小地圖</span>
+      <span>🧭 3D 小地圖</span>
       <button type="button" class="minimap-toggle-btn" id="btnToggleMinimap" title="展開／收合小地圖">−</button>
     </div>
-    <canvas id="minimapCanvas" width="120" height="120"></canvas>
+    <div class="minimap-stage" id="minimapStage" role="button" tabindex="0" title="遊戲中點擊切換為完整大地圖樣式">
+      <div id="minimapMap" class="minimap-map"></div>
+      <div class="minimap-player-marker" id="minimapPlayerMarker" aria-hidden="true">
+        <div class="minimap-player-arrow" id="minimapPlayerArrow"></div>
+        <div class="minimap-player-dot"></div>
+      </div>
+      <div class="minimap-hint-pill" id="minimapHintPill">🎮 點擊切遊戲</div>
+    </div>
   </div>
+
+  <!-- 從遊戲模式點小地圖進入大地圖時的快速返回按鈕 -->
+  <button type="button" id="returnToGameBtn" class="return-to-game-btn" hidden>🎮 回到遊戲視角</button>
 
   <!-- 走近店家互動按鈕（距離 < 45m 自動浮現） -->
   <div id="nearbyStoreBanner" class="nearby-store-banner" hidden>
