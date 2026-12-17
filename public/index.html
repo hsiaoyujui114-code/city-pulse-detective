@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雙北都會調查員・偵探核心獨立測試台 (Taipei Detective Core Workbench)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(15, 23, 42, 0.95);
+      --border: rgba(56, 189, 248, 0.35);
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      padding: 16px;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .grid-container {
+      display: grid;
+      grid-template-columns: 340px 1fr 380px;
+      gap: 16px;
+    }
+    @media (max-width: 1280px) {
+      .grid-container { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--cyan);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+    button:hover { background: #0369a1; }
+    .card {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+    .dialogue-box {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 120px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .options-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .opt-btn {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #38bdf8;
+      text-align: left;
+      padding: 8px 10px;
+      color: #f8fafc;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .opt-btn:hover { background: rgba(56, 189, 248, 0.25); }
+    .opt-btn.present-clue {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.1);
+    }
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      max-height: 180px;
+      overflow-y: auto;
+      background: #020617;
+      padding: 8px;
+      border-radius: 6px;
+      line-height: 1.4;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 4px;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    .safe-mosaic {
+      filter: blur(8px);
+      transition: filter 0.3s;
+      user-select: none;
+    }
+    .safe-clear {
+      filter: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1 style="font-size:18px; color:var(--cyan); margin-bottom:2px;">🕵️ 雙北都會調查員・偵探核心獨立測試台</h1>
+      <div style="font-size:12px; color:var(--text-dim);">
+        《雙北漫遊：都會行蹤》獨立研究專題 ✕ 108 課綱自然科學鑑識 ✕ 大眾運輸通勤脈動 ✕ 三軌背包
+      </div>
+    </div>
+    <div id="investigatorStatus" style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px;"></div>
+    <div>
+      <button id="btnSafeMosaic" onclick="toggleSafeMosaic()" style="background:#475569; font-size:11px;">
+        🛡️ 防嚇保護馬賽克：已開啟
+      </button>
+    </div>
+  </header>
+
+  <div class="grid-container">
+    <!-- ─── 左欄：案件檔案庫與特區信賴度 ─── -->
+    <div class="panel">
+      <div class="panel-title">
+        <span id="casePanelTitle">📂 雙北案件檔案庫</span>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <a href="/cases" target="_blank" class="badge" style="background:#d97706; color:#fff; text-decoration:none;" title="開新分頁閱讀 50 案全景手冊">📖 全景手冊</a>
+          <button onclick="loadCases()">重整</button>
+        </div>
+      </div>
+
+      <!-- 切換模式按鈕 -->
+      <div style="display:flex; gap:4px; margin-bottom:8px;">
+        <button id="btnTabDemo" class="tab-btn active" onclick="setCaseViewMode('demo')">🚨 10 宗示範案</button>
+        <button id="btnTabFifty" class="tab-btn" onclick="setCaseViewMode('fifty')">📂 50 宗科學案件全集</button>
+      </div>
+
+      <!-- 案件搜尋過濾器 -->
+      <div id="caseSearchWrap" style="margin-bottom:8px; display:none;">
+        <input type="text" id="caseSearchInput" placeholder="🔍 搜尋特區 (萬華/北投/大稻埕)、案件名或科學關鍵字..." oninput="filterCasesList()" style="width:100%; padding:6px 10px; font-size:11px; background:#0f172a; color:#fff; border:1px solid rgba(56,189,248,0.4); border-radius:6px;">
+      </div>
+
+      <div id="caseList" style="display:flex; flex-direction:column; gap:8px; max-height:460px; overflow-y:auto;"></div>
+
+      <div class="panel-title" style="margin-top:8px;">
+        <span>🏛️ 雙北特區市民聲譽 (Trust System)</span>
+      </div>
+      <div id="sectorTrustList" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px;"></div>
+
+      <div class="panel-title" style="margin-top:8px;">
+        <span>🔒 雙北歷史懸案檔案庫 (Cold Cases)</span>
+      </div>
+      <div id="coldCaseList" style="font-size:11px; color:var(--text-dim); max-height:120px; overflow-y:auto;">
+        暫無封存之未破懸案。
+      </div>
+    </div>
+
+    <!-- ─── 中欄：案情簡報、科學鑑識與多輪筆錄 ─── -->
+    <div class="panel">
+      <!-- 案情前情與雙軌交代 -->
+      <div class="panel-title">
+        <span id="activeCaseTitleHeader">🔍 當前案件：尚未接取</span>
+        <span id="caseStateBadge" class="badge" style="background:#475569;">未接案</span>
+      </div>
+      <div id="caseBriefingBox" class="card" style="border-left:3px solid var(--cyan);">
+        <div style="color:var(--amber); font-weight:bold; margin-bottom:4px;" id="briefingOfficerName">模式 B：現場帶隊警官親身簡報</div>
+        <div id="briefingContentText" style="color:#e2e8f0; font-size:12px;">請於左側選擇示範案件接取調查！</div>
+
+        <!-- 豐富劇情與自然科學全景抽屜 -->
+        <div id="caseRichStoryDetails" style="margin-top:8px; border-top:1px dashed rgba(56,189,248,0.3); padding-top:8px; display:none;">
+          <div style="display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap;">
+            <button class="tab-btn active" id="btnStoryTabCause" onclick="switchStoryTab('cause')">📖 案情推導三部曲</button>
+            <button class="tab-btn" id="btnStoryTabScience" onclick="switchStoryTab('science')">🔬 解題生活科學</button>
+            <button class="tab-btn" id="btnStoryTabHistory" onclick="switchStoryTab('history')">🏛️ 在地歷史風情</button>
+            <button class="tab-btn" id="btnStoryTabDeposition" onclick="switchStoryTab('deposition')">📜 筆錄矛盾</button>
+            <button class="tab-btn" id="btnStoryTabProps" onclick="switchStoryTab('props')">🎒 道具與彩蛋</button>
+          </div>
+          <div id="storyTabContent" style="font-size:11px; line-height:1.6; color:#cbd5e1; max-height:180px; overflow-y:auto; background:rgba(0,0,0,0.35); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);"></div>
+        </div>
+      </div>
+
+      <!-- 生活科學物證鑑識台 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>🔬 生活科學物證鑑識實驗室 (108 課綱自然科學)</span>
+      </div>
+      <div class="card" style="background:rgba(15,23,42,0.85); border:1px solid #0284c7;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px; color:var(--text-dim);">1. 選取案件物證：</label>
+            <select id="selEvidence" style="width:100%; padding:6px; background:#1e293b; color:#fff; border:1px solid #38bdf8; border-radius:4px; font-size:11px;"></select>
+          </div>
+          <div>
+            <label style="font-size:11px; color:var(--text-dim);">2. 配對鑑識器材：</label>
+            <select id="selTool" style="width:100%; padding:6px; background:#1e293b; color:#fff; border:1px solid #38bdf8; border-radius:4px; font-size:11px;">
+              <option value="tool_ph_paper">廣用 pH 酸鹼試紙組</option>
+              <option value="tool_uv_torch">365nm 專業紫外光手電筒</option>
+              <option value="tool_magnifier">多倍率光學放大鏡</option>
+              <option value="tool_tlc_scanner">薄層色層分析展開鏡 (TLC)</option>
+              <option value="tool_sound_timer">數位聲學時差音波儀</option>
+              <option value="tool_water_gauge">微型虹吸管徑流速計</option>
+              <option value="tool_bamboo_tongs">加長防燙竹夾 (溫泉顯影)</option>
+              <option value="tool_thermal_oven">溫泉蒸氣顯影烘箱</option>
+              <option value="tool_shadow_rod">日影幾何測定標竿</option>
+              <option value="tool_angle_meter">太陽高度角傾角儀</option>
+              <option value="tool_vapor_spray">便攜微霧熱水蒸氣罐</option>
+              <option value="tool_inertia_gauge">三軸慣性力矩向量儀</option>
+              <option value="tool_water_cylinder">精密玻璃排水量筒</option>
+              <option value="tool_metal_detector">便攜金屬探測棒</option>
+              <option value="tool_pressure_plate">受力面積壓強測定板</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button onclick="examineSelectedEvidence()" style="height:32px; background:#059669;">執行科學化驗</button>
+          </div>
+        </div>
+        <div id="examineResult" style="font-size:12px; padding:6px; border-radius:4px; background:#020617; min-height:28px;">
+          等待化驗中...
+        </div>
+      </div>
+
+      <!-- 多輪 NPC 詰問樹與物證對質打臉 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>👥 多輪虛構筆錄與交叉質詢 (物證對質打臉破案)</span>
+        <select id="selNpc" onchange="startNpcDialogue(this.value)" style="padding:4px; background:#1e293b; color:#fff; border:1px solid #38bdf8; border-radius:4px; font-size:11px;">
+          <option value="suspect_01_wu">吳冠宇 (連鎖咖啡店服務生)</option>
+          <option value="suspect_01_zhang">張世傑 (外包軟體工程師)</option>
+          <option value="suspect_01_xu">許雅筑 (資深業務經理)</option>
+          <option value="suspect_01_wang">王大偉 (外送員)</option>
+        </select>
+      </div>
+      <div class="dialogue-box" id="dialogueBox">請選擇上方涉案關係人展開詢問...</div>
+      <div class="options-wrap" id="optionsWrap"></div>
+
+      <!-- 結案指控與冷案封存 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>⚖️ 思維推理板：指控驗證與冷案封存</span>
+        <div style="display:flex; gap:6px;">
+          <button onclick="archiveCurrentCaseCold()" style="background:#64748b; font-size:11px;">加蓋官印冷案封存</button>
+          <button onclick="submitAccusation()" style="background:#e11d48; font-size:11px;">提出指控結案</button>
+        </div>
+      </div>
+      <div id="resolutionResult" class="card" style="display:none;"></div>
+    </div>
+
+    <!-- ─── 右欄：三軌背包、通勤移動、動森特產與事件橋樑 ─── -->
+    <div class="panel">
+      <!-- 三軌背包 -->
+      <div class="panel-title">
+        <span>🎒 三軌背包 (生活 ✕ 器材 ✕ 物證)</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTrackTab('supplies')">軌道一：生活道具</button>
+        <button class="tab-btn" onclick="switchTrackTab('tools')">軌道二：鑑識器材</button>
+        <button class="tab-btn" onclick="switchTrackTab('evidences')">軌道三：案件物證</button>
+      </div>
+      <div id="inventoryTrackContent" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+
+      <!-- 道具三軌取得測試面板 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>🛒 道具三軌取得中心 (購買 ✕ 借用 ✕ 彩蛋)</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button onclick="buyToolTest()" style="flex:1; background:#0284c7; font-size:11px;">💰 門市購買 (85折)</button>
+        <button onclick="borrowToolTest()" style="flex:1; background:#059669; font-size:11px;">🏛️ 科教館微借用</button>
+        <button onclick="pickEasterEggTest()" style="flex:1; background:#d97706; font-size:11px;">🥚 案發 45m 彩蛋</button>
+      </div>
+
+      <!-- 物理通勤與防瞬移攔截 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>🚶 雙北真實通勤 (實體步行 ✕ 大眾運輸 ✕ 嚴禁瞬移)</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <button onclick="walkToLocation()" style="background:#0284c7; font-size:11px;">步行 300m</button>
+        <button onclick="transitRideMrt()" style="background:#059669; font-size:11px;">捷運板南線</button>
+        <button onclick="attemptTeleport()" style="background:#991b1b; font-size:11px;">點圖瞬移 (禁忌)</button>
+      </div>
+      <div id="movementFeedback" style="font-size:11px; color:#cbd5e1; min-height:20px;"></div>
+
+      <!-- 動森感事務所特產收藏 -->
+      <div class="panel-title" style="margin-top:6px;">
+        <span>🏡 事務所特產擺設 (動森收藏)</span>
+      </div>
+      <div id="souvenirDisplay" style="display:flex; flex-wrap:wrap; gap:6px; font-size:11px;">
+        <span style="color:var(--text-dim);">破獲雙北各區案件可解鎖地方微型木雕特產擺設。</span>
+      </div>
+
+      <!-- 🗺️ 地圖系統搭配與情勢雷達專區 (Map Pairing & Tactical Radar) -->
+      <div class="panel-title" style="margin-top:10px; border-top:1px dashed var(--border); padding-top:10px;">
+        <span>🗺️ 地圖即時搭配與情勢雷達 (Map Pairing Radar)</span>
+      </div>
+      
+      <!-- 學校模式 vs 家中模式狀態條 -->
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#0b1329; padding:8px 10px; border-radius:8px; border:1px solid #1e293b; margin-bottom:8px;">
+        <div>
+          <span style="font-size:11px; color:#94a3b8;">運行模式：</span>
+          <span id="pairingModeBadge" class="badge" style="background:#059669;">🏠 家中雙軌聯調模式</span>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button onclick="togglePairingMode()" style="font-size:10px; padding:3px 6px; background:#334155;">切換模式</button>
+          <a href="http://localhost:3000" target="_blank" style="font-size:10px; padding:3px 6px; background:#0284c7; color:#fff; text-decoration:none; border-radius:4px; font-weight:bold;">🌐 開啟主地圖</a>
+        </div>
+      </div>
+      
+      <!-- 雷達可視化畫布 -->
+      <div style="position:relative; background:#030712; border:1px solid #1e293b; border-radius:8px; overflow:hidden; text-align:center;">
+        <canvas id="mapRadarCanvas" width="340" height="200" style="width:100%; height:200px; display:block;"></canvas>
+        <div id="radarHudOverlay" style="position:absolute; bottom:6px; left:8px; right:8px; display:flex; justify-content:space-between; font-size:10px; background:rgba(15,23,42,0.85); padding:4px 8px; border-radius:4px; border:1px solid rgba(56,189,248,0.2);">
+          <span id="radarDistanceText" style="color:#38bdf8;">距離案發：-- m</span>
+          <span id="radarZoneText" style="color:#fbbf24;">搜查圈：未在範圍內</span>
+        </div>
+      </div>
+
+      <!-- 地圖搭配操作快捷鍵 -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+        <button onclick="syncLocationToScene()" style="background:#2563eb; font-size:11px;">📍 調查員移至案發現場</button>
+        <button onclick="stepCloserWalk(50)" style="background:#0284c7; font-size:11px;">🚶 步行逼近 50m (耗體力)</button>
+        <button onclick="transitRideToNearestMrt()" style="background:#059669; font-size:11px;">🚇 搭捷運至最近站 (TPASS)</button>
+        <button onclick="exportGeoJsonView()" style="background:#7c3aed; font-size:11px;">📡 匯出地圖 GeoJSON</button>
+      </div>
+      <div id="mapPairingFeedback" style="font-size:11px; color:#cbd5e1; min-height:18px; margin-top:4px;"></div>
+
+      <!-- 地圖協同事件日誌 -->
+      <div class="panel-title" style="margin-top:8px;">
+        <span>🌐 地圖系統 (Antigravity) 協同總線日誌</span>
+      </div>
+      <div class="log-box" id="bridgeLog"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentCaseId = 'case_01';
+    let currentNpcId = 'suspect_01_wu';
+    let activeTrackTab = 'supplies';
+    let cachedInventory = null;
+    let safeMosaicEnabled = true;
+    let currentCaseMode = 'demo';
+    let cachedDemoCases = [];
+    let cachedFiftyCases = [];
+    let currentActiveCaseDetail = null;
+    let activeStoryTab = 'cause';
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/detective/status');
+        const data = await res.json();
+        if (!data.success) return;
+
+        const inv = data.investigator;
+        cachedInventory = data.inventory;
+
+        document.getElementById('investigatorStatus').innerHTML = `
+          <span class="badge" style="background:#0284c7;">稱謂：${inv.roleTitle}</span>
+          <span class="badge" style="background:#475569;">體力：${inv.stamina}</span>
+          <span class="badge" style="background:#059669;">悠遊卡：${inv.easyCard}</span>
+          <span class="badge" style="background:#10b981;">TPASS：${inv.tpassActive ? '暢行中' : '未開通'}</span>
+          <span class="badge" style="background:#d97706;">綠色積分：${inv.ecoPoints} pt</span>
+          <span class="badge" style="background:#8b5cf6;">特產收藏：${data.souvenirs.length} 件</span>
+        `;
+
+        renderInventoryTrack();
+        renderSouvenirs(data.souvenirs);
+        renderSectorTrust(data.sectorsTrust);
+
+        // 更新物證下拉選單
+        const selEv = document.getElementById('selEvidence');
+        selEv.innerHTML = '';
+        (data.inventory.evidences || []).forEach(e => {
+          selEv.innerHTML += `<option value="${e.id}">${e.name} ${e.examined ? '✅[已化驗]' : '⏳[待驗]'}</option>`;
+        });
+      } catch (err) {
+        console.error('loadStatus error:', err);
+      }
+    }
+
+    function switchTrackTab(tab) {
+      activeTrackTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      renderInventoryTrack();
+    }
+
+    function renderInventoryTrack() {
+      if (!cachedInventory) return;
+      const wrap = document.getElementById('inventoryTrackContent');
+      wrap.innerHTML = '';
+
+      const items = cachedInventory[activeTrackTab] || [];
+      if (items.length === 0) {
+        wrap.innerHTML = '<div style="font-size:11px; color:#94a3b8;">此軌道目前無道具。</div>';
+        return;
+      }
+
+      items.forEach(item => {
+        let tag = '';
+        if (activeTrackTab === 'evidences') {
+          tag = item.examined ? '<span style="color:#34d399; font-weight:bold;">[✅ 已完成科學化驗]</span>' : '<span style="color:#fbbf24; font-weight:bold;">[⏳ 尚未化驗]</span>';
+        }
+        wrap.innerHTML += `
+          <div class="card">
+            <div style="font-weight:bold; color:#38bdf8;">${item.name} ${tag}</div>
+            <div style="font-size:11px; color:#cbd5e1;">${item.desc || item.description || ''}</div>
+          </div>
+        `;
+      });
+    }
+
+    function renderSouvenirs(souvenirs) {
+      const wrap = document.getElementById('souvenirDisplay');
+      if (!souvenirs || souvenirs.length === 0) {
+        wrap.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">破獲雙北各區案件可解鎖地方微型特產擺設。</span>';
+        return;
+      }
+      wrap.innerHTML = '';
+      souvenirs.forEach(s => {
+        wrap.innerHTML += `
+          <span class="badge" style="background:#3b82f6;" title="${s.desc}">
+            🎁 ${s.name}
+          </span>
+        `;
+      });
+    }
+
+    function renderSectorTrust(sectors) {
+      const wrap = document.getElementById('sectorTrustList');
+      wrap.innerHTML = '';
+      for (const [sec, val] of Object.entries(sectors || {})) {
+        wrap.innerHTML += `
+          <div class="card" style="padding:6px;">
+            <div style="font-weight:bold; color:#38bdf8;">${sec}</div>
+            <div style="color:#34d399;">聲譽: ${val.reputation} pt</div>
+          </div>
+        `;
+      }
+    }
+
+    function setCaseViewMode(mode) {
+      currentCaseMode = mode;
+      document.getElementById('btnTabDemo').className = `tab-btn ${mode === 'demo' ? 'active' : ''}`;
+      document.getElementById('btnTabFifty').className = `tab-btn ${mode === 'fifty' ? 'active' : ''}`;
+      document.getElementById('caseSearchWrap').style.display = mode === 'fifty' ? 'block' : 'none';
+      renderCasesList();
+    }
+
+    async function loadCases() {
+      try {
+        const resDemo = await fetch('/api/detective/cases');
+        const dataDemo = await resDemo.json();
+        cachedDemoCases = dataDemo.cases || [];
+      } catch (err) {
+        console.warn('載入示範案失敗:', err);
+      }
+
+      try {
+        const resFifty = await fetch('/api/detective/cases/fifty');
+        const dataFifty = await resFifty.json();
+        cachedFiftyCases = dataFifty.cases || [];
+      } catch (err) {
+        console.warn('載入 50 案全集失敗:', err);
+      }
+
+      renderCasesList();
+    }
+
+    function renderCasesList() {
+      const wrap = document.getElementById('caseList');
+      wrap.innerHTML = '';
+
+      if (currentCaseMode === 'demo') {
+        cachedDemoCases.forEach(c => {
+          const stars = '★'.repeat(c.difficulty) + '☆'.repeat(5 - c.difficulty);
+          const ghosts = '👻'.repeat(c.horrorLevel);
+          wrap.innerHTML += `
+            <div class="card" style="border-left:3px solid #38bdf8;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:bold; color:#38bdf8;">${c.caseNumber}</span>
+                <span style="color:#fbbf24; font-size:11px;">難度 ${stars}</span>
+              </div>
+              <div style="font-weight:bold; color:#fff; font-size:13px; margin:2px 0;">${c.title}</div>
+              <div style="font-size:11px; color:#cbd5e1;">📍 ${c.location.name} (${c.location.sector})</div>
+              <div style="font-size:11px; color:#94a3b8;">驚悚指數：${ghosts} (${c.horrorLevel === 1 ? '溫和日常' : c.horrorLevel === 2 ? '微驚悚' : '暗夜懸疑'})</div>
+              <div style="font-size:10px; color:#34d399; margin-top:2px;">科學：${c.scienceField}</div>
+              <div style="display:flex; gap:4px; margin-top:6px;">
+                <button onclick="acceptCase('${c.id}')" style="flex:1; font-size:11px; background:#0284c7;">接取此案調查</button>
+                <button onclick="inspectCaseStory('${c.id}')" style="font-size:11px; background:#334155;">閱覽案卷</button>
+              </div>
+            </div>
+          `;
+        });
+      } else {
+        filterCasesList();
+      }
+    }
+
+    function filterCasesList() {
+      const q = (document.getElementById('caseSearchInput')?.value || '').toLowerCase().trim();
+      const wrap = document.getElementById('caseList');
+      wrap.innerHTML = '';
+
+      const filtered = cachedFiftyCases.filter(c => {
+        if (!q) return true;
+        const haystack = `${c.id} ${c.title} ${c.location} ${c.district} ${c.science_principle} ${c.history_culture}`.toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        wrap.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:8px;">無符合條件的案件。</div>';
+        return;
+      }
+
+      filtered.forEach(c => {
+        wrap.innerHTML += `
+          <div class="card" style="border-left:3px solid #f59e0b;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:bold; color:#f59e0b;">${c.id} ｜ ${c.type}</span>
+              <span style="color:#fbbf24; font-size:11px;">${c.difficulty}</span>
+            </div>
+            <div style="font-weight:bold; color:#fff; font-size:13px; margin:2px 0;">${c.title}</div>
+            <div style="font-size:11px; color:#cbd5e1;">📍 ${c.district}</div>
+            <div style="font-size:10px; color:#34d399; margin-top:2px;">🔬 ${c.science_principle ? c.science_principle.slice(0, 38) + '...' : ''}</div>
+            <div style="display:flex; gap:4px; margin-top:6px;">
+              <button onclick="acceptCase('${c.id}')" style="flex:1; font-size:11px; background:#0284c7;">接取調查</button>
+              <button onclick="inspectCaseStory('${c.id}')" style="font-size:11px; background:#334155;">閱覽案卷</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function inspectCaseStory(id) {
+      const res = await fetch(`/api/detective/case/${id}`);
+      const data = await res.json();
+      if (!data.success || !data.case) return;
+      currentActiveCaseDetail = data.case;
+      renderCaseBriefing(data.case, false);
+    }
+
+    function switchStoryTab(tab) {
+      activeStoryTab = tab;
+      ['cause', 'science', 'history', 'deposition', 'props'].forEach(t => {
+        const btn = document.getElementById('btnStoryTab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (btn) btn.className = `tab-btn ${t === tab ? 'active' : ''}`;
+      });
+      if (currentActiveCaseDetail) {
+        renderStoryTabContent(currentActiveCaseDetail);
+      }
+    }
+
+    function renderStoryTabContent(c) {
+      const wrap = document.getElementById('storyTabContent');
+      if (!wrap) return;
+
+      if (activeStoryTab === 'cause') {
+        wrap.innerHTML = `
+          <div style="margin-bottom:6px;"><strong style="color:#38bdf8;">【起因】</strong> ${c.story_cause || c.backgroundStory || '尚無紀錄'}</div>
+          <div style="margin-bottom:6px;"><strong style="color:#fbbf24;">【經過】</strong> ${c.story_process || '現場涉案人員各執一詞，展開搜索。'}</div>
+          <div><strong style="color:#34d399;">【關鍵破案】</strong> ${c.story_climax || c.solutionRationale || '運用自然科學實徵數據閉環指控！'}</div>
+        `;
+      } else if (activeStoryTab === 'science') {
+        wrap.innerHTML = `
+          <div style="color:#34d399; font-weight:bold; margin-bottom:4px;">🔬 生活科學解題原理：</div>
+          <div>${c.science_principle || c.scienceField || '生活科學與物質特性分析'}</div>
+        `;
+      } else if (activeStoryTab === 'history') {
+        wrap.innerHTML = `
+          <div style="color:#f59e0b; font-weight:bold; margin-bottom:4px;">🏛️ 在地歷史脈絡與街廓風情：</div>
+          <div style="margin-bottom:6px;">${c.history_culture || '雙北百年街廓人文底蘊'}</div>
+          <div style="color:#38bdf8; font-weight:bold; margin-bottom:2px;">🚇 大眾運輸冷知識：</div>
+          <div>${c.traffic_trivia || c.transitStrategy || '雙北軌道與路面大眾運輸交通時序'}</div>
+        `;
+      } else if (activeStoryTab === 'deposition') {
+        const dp = c.deposition;
+        if (!dp) {
+          wrap.innerHTML = '<div style="color:#94a3b8;">此案件暫無特殊筆錄結構。</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <div style="color:#38bdf8; font-weight:bold;">案號：${dp.record_id || 'DP-2026-RECORD'} ｜ 員警：${dp.officer || '承辦警員'}</div>
+          <div style="margin-top:4px;"><strong style="color:#fbbf24;">受訊人：</strong> ${dp.interrogee || '嫌疑人'}</div>
+          <div style="margin-top:4px;"><strong style="color:#cbd5e1;">供述內容：</strong> ${dp.testimony || ''}</div>
+          <div style="margin-top:4px; color:#fb7185;"><strong>⚠️ 矛盾反駁：</strong> ${dp.contradiction || ''}</div>
+          <div style="margin-top:4px; color:#34d399;"><strong>🔍 核心定罪物證：</strong> ${dp.critical_evidence || ''}</div>
+        `;
+      } else if (activeStoryTab === 'props') {
+        const pe = c.props_and_easter_egg;
+        if (!pe) {
+          wrap.innerHTML = '<div style="color:#94a3b8;">此案件暫無額外三軌彩蛋配置。</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <div><strong style="color:#38bdf8;">💰 門市購買道具：</strong> ${pe.prop_money || '無'}</div>
+          <div style="margin-top:4px;"><strong style="color:#34d399;">🏛️ 場館探索學習：</strong> ${pe.prop_explore || '無'}</div>
+          <div style="margin-top:4px;"><strong style="color:#a78bfa;">🤝 社交信賴道具：</strong> ${pe.prop_social || '無'}</div>
+          <div style="margin-top:6px; padding:6px; background:rgba(245,158,11,0.15); border:1px solid #f59e0b; border-radius:4px; color:#fbbf24;">
+            <strong>🥚 50~100m 生活圈彩蛋：</strong> ${pe.easter_egg || '無'}
+          </div>
+        `;
+      }
+    }
+
+    function renderCaseBriefing(c, isAccepted = true) {
+      document.getElementById('activeCaseTitleHeader').innerText = `${isAccepted ? '🔍 當前承辦' : '📖 案卷檢視'}：${c.title}`;
+      document.getElementById('caseStateBadge').innerText = isAccepted ? '調查中' : '預覽案卷';
+      document.getElementById('caseStateBadge').style.background = isAccepted ? '#0284c7' : '#d97706';
+
+      const officer = c.briefingOfficer || (c.deposition && c.deposition.officer) || '大同分局/萬華分局帶隊警官';
+      const mode = c.briefingMode || '模式 B：現場帶隊警官親身簡報';
+      document.getElementById('briefingOfficerName').innerText = `${mode} (簡報者：${officer})`;
+
+      const briefContent = document.getElementById('briefingContentText');
+      const storyText = c.briefingContent || c.story_cause || c.story_process || '現場已拉起警戒線，都會調查員進場搜查。';
+      briefContent.innerText = storyText;
+
+      const horror = typeof c.horrorLevel === 'number' ? c.horrorLevel : (c.spookiness ? (c.spookiness.match(/👻/g) || []).length : 1);
+      if (safeMosaicEnabled && horror >= 2) {
+        briefContent.className = 'safe-mosaic';
+      } else {
+        briefContent.className = 'safe-clear';
+      }
+
+      // 展開豐富劇情抽屜
+      const richDrawer = document.getElementById('caseRichStoryDetails');
+      if (richDrawer) {
+        richDrawer.style.display = 'block';
+        renderStoryTabContent(c);
+      }
+    }
+
+    async function acceptCase(id) {
+      currentCaseId = id;
+      const res = await fetch('/api/detective/case/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId: id })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.error);
+        return;
+      }
+
+      currentActiveCaseDetail = data.case;
+      renderCaseBriefing(data.case, true);
+
+      // 載入嫌疑人選單
+      loadSuspectsForCase(id);
+      loadStatus();
+      loadBridgeEvents();
+    }
+
+    async function loadSuspectsForCase(caseId) {
+      const res = await fetch(`/api/detective/case/${caseId}`);
+      const data = await res.json();
+      if (!data.success) return;
+
+      const selNpc = document.getElementById('selNpc');
+      selNpc.innerHTML = '';
+      (data.suspects || []).forEach(s => {
+        const roleLabel = s.occupation || s.identity || s.job_daily || s.roleType || '';
+        selNpc.innerHTML += `<option value="${s.id}">${s.name} (${roleLabel})</option>`;
+      });
+
+      if (data.suspects && data.suspects.length > 0) {
+        startNpcDialogue(data.suspects[0].id);
+      }
+    }
+
+    async function examineSelectedEvidence() {
+      const evId = document.getElementById('selEvidence').value;
+      const toolId = document.getElementById('selTool').value;
+      if (!evId) {
+        alert('請先在左側接取案件以獲取現場證物！');
+        return;
+      }
+
+      const res = await fetch('/api/detective/evidence/examine', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ evidenceId: evId, toolId })
+      });
+      const data = await res.json();
+
+      const box = document.getElementById('examineResult');
+      if (data.success) {
+        box.style.color = '#34d399';
+        box.innerHTML = `<b>【化驗成功】</b><br>${data.result}<br><span style="color:#fbbf24;">💡 破案線索：${data.clueUnlocked}</span>`;
+      } else {
+        box.style.color = '#fb7185';
+        box.innerHTML = `<b>【化驗反饋】</b><br>${data.message || data.error}`;
+      }
+      loadStatus();
+      loadBridgeEvents();
+    }
+
+    async function startNpcDialogue(npcId) {
+      currentNpcId = npcId;
+      const res = await fetch('/api/detective/dialogue/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ npcId, sessionId: 'session_web' })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        document.getElementById('dialogueBox').innerText = data.error;
+        document.getElementById('optionsWrap').innerHTML = '';
+        return;
+      }
+      renderDialogueNode(data);
+    }
+
+    function renderDialogueNode(node) {
+      document.getElementById('dialogueBox').innerHTML = `
+        <div style="color:#38bdf8; font-weight:bold; margin-bottom:4px;">${currentNpcId} 回應：</div>
+        <div>${node.npcText}</div>
+        ${node.clueUnlocked ? `<div style="margin-top:8px; color:#fbbf24; font-weight:bold;">💡 解鎖筆錄矛盾：${node.clueUnlocked}</div>` : ''}
+        ${node.caseClosed ? `<div style="margin-top:8px; color:#34d399; font-weight:bold;">🎉 嫌疑人已坦承關鍵涉案事實！可直接提出結案指控！</div>` : ''}
+      `;
+
+      const wrap = document.getElementById('optionsWrap');
+      wrap.innerHTML = '';
+      (node.options || []).forEach(opt => {
+        const isClue = opt.requiresEvidence;
+        wrap.innerHTML += `
+          <button class="opt-btn ${isClue ? 'present-clue' : ''}" onclick="selectDialogueOption(${opt.index})">
+            ${isClue ? '⚡ [出示物證打臉] ' : '💬 '}${opt.text}
+          </button>
+        `;
+      });
+    }
+
+    async function selectDialogueOption(idx) {
+      const res = await fetch('/api/detective/dialogue/select', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: 'session_web', optionIndex: idx })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.error);
+        return;
+      }
+      renderDialogueNode(data);
+      loadStatus();
+    }
+
+    async function submitAccusation() {
+      if (!confirm(`確認對當前嫌疑人 [${currentNpcId}] 正式提出結案指控？`)) return;
+
+      const evIds = (cachedInventory ? cachedInventory.evidences || [] : []).map(e => e.id);
+      const res = await fetch('/api/detective/deduction/solve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          caseId: currentCaseId,
+          suspectId: currentNpcId,
+          evidenceIds: evIds
+        })
+      });
+      const data = await res.json();
+
+      const box = document.getElementById('resolutionResult');
+      box.style.display = 'block';
+      if (data.success) {
+        box.style.borderColor = '#34d399';
+        box.innerHTML = `
+          <div style="font-weight:bold; color:#34d399; font-size:14px;">🎉 案件成功告破！</div>
+          <div style="margin:4px 0;">結案評等：<b>${data.grade}</b> (總分：${data.score}分)</div>
+          <div style="color:#cbd5e1; font-size:11px;">案情始末：${data.rationale}</div>
+          ${data.souvenirUnlocked ? `<div style="color:#fbbf24; margin-top:4px;">🎁 解鎖特產收藏：【${data.souvenirUnlocked.name}】！</div>` : ''}
+        `;
+        document.getElementById('caseStateBadge').innerText = '已告破';
+        document.getElementById('caseStateBadge').style.background = '#059669';
+      } else {
+        box.style.borderColor = '#fb7185';
+        box.innerHTML = `
+          <div style="font-weight:bold; color:#fb7185; font-size:14px;">❌ 結案未通過！</div>
+          <div style="margin:4px 0;">評等：${data.grade} (得分：${data.score}分)</div>
+          <div style="color:#cbd5e1; font-size:11px;">${data.feedback}</div>
+        `;
+      }
+      loadStatus();
+      loadBridgeEvents();
+    }
+
+    async function archiveCurrentCaseCold() {
+      if (!confirm('確認將當前案件加蓋「未破懸案」官印移入雙北歷史懸案檔案庫？（零劇透封存）')) return;
+
+      const res = await fetch('/api/detective/deduction/cold-case', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId: currentCaseId, reason: '調查員暫停調查' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert(data.message);
+        loadColdCases();
+        loadStatus();
+        loadBridgeEvents();
+      }
+    }
+
+    async function loadColdCases() {
+      const res = await fetch('/api/detective/deduction/cold-cases');
+      const data = await res.json();
+      const wrap = document.getElementById('coldCaseList');
+      if (!data.coldCases || data.coldCases.length === 0) {
+        wrap.innerText = '暫無封存之未破懸案。';
+        return;
+      }
+      wrap.innerHTML = '';
+      data.coldCases.forEach(c => {
+        wrap.innerHTML += `
+          <div class="card" style="border-left:3px solid #64748b; margin-bottom:4px;">
+            <b>${c.coldCaseName}</b><br>
+            <span style="color:#94a3b8; font-size:10px;">官印：${c.officialSeal} (零劇透封存)</span>
+          </div>
+        `;
+      });
+    }
+
+    function toggleSafeMosaic() {
+      safeMosaicEnabled = !safeMosaicEnabled;
+      const btn = document.getElementById('btnSafeMosaic');
+      const briefContent = document.getElementById('briefingContentText');
+
+      if (safeMosaicEnabled) {
+        btn.innerText = '🛡️ 防嚇保護馬賽克：已開啟';
+        btn.style.background = '#475569';
+        briefContent.className = 'safe-mosaic';
+      } else {
+        btn.innerText = '👁️ 防嚇保護馬賽克：已關閉 (清晰原貌)';
+        btn.style.background = '#0284c7';
+        briefContent.className = 'safe-clear';
+      }
+
+      fetch('/api/detective/settings/safe-viewing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: safeMosaicEnabled })
+      });
+    }
+
+    // ─── 通勤與防瞬移功能 ───
+    async function walkToLocation() {
+      const res = await fetch('/api/detective/move/walk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coords: [25.0440, 121.5090], locationName: '西門町峨嵋街徒步區' })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('movementFeedback');
+      if (data.success) {
+        fb.style.color = '#34d399';
+        fb.innerText = `✅ ${data.message}`;
+      } else {
+        fb.style.color = '#fb7185';
+        fb.innerText = `❌ ${data.error}`;
+      }
+      loadStatus();
+      loadBridgeEvents();
+    }
+
+    async function transitRideMrt() {
+      const res = await fetch('/api/detective/move/transit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coords: [25.0465, 121.5170], stationName: '台北車站捷運站', transportType: 'mrt' })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('movementFeedback');
+      if (data.success) {
+        fb.style.color = '#34d399';
+        fb.innerText = `✅ ${data.message}`;
+      } else {
+        fb.style.color = '#fb7185';
+        fb.innerText = `❌ ${data.error}`;
+      }
+      loadStatus();
+      loadBridgeEvents();
+    }
+
+    async function attemptTeleport() {
+      const res = await fetch('/api/detective/move/teleport', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ coords: [25.0112, 121.4548] })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('movementFeedback');
+      fb.style.color = '#fb7185';
+      fb.innerText = data.error;
+    }
+
+    // ─── 道具三軌取得測試 ───
+    async function buyToolTest() {
+      const res = await fetch('/api/detective/inventory/buy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          item: { id: 'tool_metal_detector', name: '便攜金屬探測器', track: 'tool', cost: 25 },
+          isPhysicalStore: true
+        })
+      });
+      const data = await res.json();
+      alert(`購買成功！${data.note}，實扣 $${data.costPaid}，餘額 $${data.balance}`);
+      loadStatus();
+    }
+
+    async function borrowToolTest() {
+      const res = await fetch('/api/detective/inventory/borrow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool: { id: 'tool_equal_balance', name: '中藥等臂天平與砝碼', track: 'tool' },
+          venueName: '國立臺灣博物館中藥展廳'
+        })
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadStatus();
+    }
+
+    async function pickEasterEggTest() {
+      const res = await fetch('/api/detective/inventory/egg', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          item: { id: 'egg_cat_sample', name: '巷弄流浪貓毛髮對照樣本', track: 'supply' },
+          caseId: currentCaseId,
+          distanceMeters: 45
+        })
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadStatus();
+    }
+
+    async function loadBridgeEvents() {
+      const res = await fetch('/api/detective/bridge/events');
+      const data = await res.json();
+      const log = document.getElementById('bridgeLog');
+      log.innerHTML = '';
+      (data.events || []).forEach(e => {
+        log.innerHTML += `<div>[${e.timestamp.slice(11,19)}] <b>${e.event}</b></div>`;
+      });
+    }
+
+    // ─── 🗺️ 地圖系統專屬搭配調度模組 (Map Pairing Subsystem Client) ───
+    let currentPairingMode = 'home';
+    let currentMapOverlays = null;
+
+    async function loadMapPairingStatus() {
+      try {
+        const res = await fetch(`/api/detective/map/pairing-status?caseId=${currentCaseId}`);
+        const data = await res.json();
+        if (!data.success) return;
+
+        currentMapOverlays = data;
+        currentPairingMode = data.pairingMode || 'home';
+
+        // 更新模式徽章
+        const badge = document.getElementById('pairingModeBadge');
+        if (currentPairingMode === 'home') {
+          badge.style.background = '#059669';
+          badge.innerText = '🏠 家中雙軌聯調模式';
+        } else {
+          badge.style.background = '#0284c7';
+          badge.innerText = '🏫 學校地圖獨立模式';
+        }
+
+        // 更新雷達 HUD 文字
+        const dist = data.investigatorLocation.distanceToCrimeSceneMeters;
+        const inside = data.investigatorLocation.isInsidePerimeter;
+        document.getElementById('radarDistanceText').innerText = `距離案發：${dist} m`;
+        const zoneText = document.getElementById('radarZoneText');
+        if (inside) {
+          zoneText.style.color = '#34d399';
+          zoneText.innerText = `🚨 搜查圈內 (半徑 ${data.perimeter.radiusMeters}m)`;
+        } else {
+          zoneText.style.color = '#fbbf24';
+          zoneText.innerText = `🚶 搜查圈外 (距邊緣 ${dist - data.perimeter.radiusMeters}m)`;
+        }
+
+        drawMapRadar(data);
+      } catch (err) {
+        console.error('loadMapPairingStatus error:', err);
+      }
+    }
+
+    function drawMapRadar(data) {
+      const canvas = document.getElementById('mapRadarCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 背景深色網格
+      ctx.fillStyle = '#050914';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 30) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // 距離同心圓
+      [40, 80, 120].forEach((r, idx) => {
+        ctx.strokeStyle = idx === 1 ? 'rgba(56, 189, 248, 0.4)' : 'rgba(56, 189, 248, 0.15)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+        ctx.font = '9px monospace';
+        ctx.fillText(`${(idx + 1) * 50}m`, cx + r - 18, cy - 3);
+      });
+
+      // 案發中心與搜查警戒圈
+      const p = data.perimeter;
+      const pRadiusPx = Math.max(25, Math.min(85, p.radiusMeters * 0.7));
+
+      // 繪製搜查圈
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.12)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, pRadiusPx, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fb7185';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, pRadiusPx, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 案發中心標記
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(`🚨 ${p.title.slice(0, 8)}...`, cx + 8, cy - 8);
+
+      // 調查員位置 (依距離偏置)
+      const dist = data.investigatorLocation.distanceToCrimeSceneMeters;
+      const angle = -Math.PI / 4; // 西南方靠近
+      const invOffsetPx = Math.min(130, dist * 0.65);
+      const invX = cx + Math.cos(angle) * invOffsetPx;
+      const invY = cy + Math.sin(angle) * invOffsetPx;
+
+      // 調查員光環
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath();
+      ctx.arc(invX, invY, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(invX, invY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('🕵️ 調查員', invX + 8, invY + 4);
+
+      // 繪製關係人點位 (分佈在四周)
+      (data.suspects || []).slice(0, 3).forEach((s, idx) => {
+        const sAngle = (idx * (2 * Math.PI / 3)) + Math.PI / 6;
+        const sDist = pRadiusPx * 0.75;
+        const sx = cx + Math.cos(sAngle) * sDist;
+        const sy = cy + Math.sin(sAngle) * sDist;
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '9px sans-serif';
+        ctx.fillText(s.name, sx + 5, sy + 3);
+      });
+
+      // 繪製最近捷運站標示
+      ctx.fillStyle = '#34d399';
+      ctx.font = '9px sans-serif';
+      ctx.fillText(`🚇 ${p.nearestMrt}`, 10, 16);
+    }
+
+    async function togglePairingMode() {
+      const nextMode = currentPairingMode === 'home' ? 'school' : 'home';
+      const res = await fetch('/api/detective/map/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: nextMode })
+      });
+      const data = await res.json();
+      if (data.success) {
+        currentPairingMode = nextMode;
+        const fb = document.getElementById('mapPairingFeedback');
+        fb.style.color = '#38bdf8';
+        fb.innerText = data.description;
+        loadMapPairingStatus();
+      }
+    }
+
+    async function syncLocationToScene() {
+      if (!currentMapOverlays) return;
+      const center = currentMapOverlays.perimeter.center;
+      // 稍微偏置 25 公尺模擬抵達現場門口
+      const targetCoords = [center[0] + 0.00018, center[1] + 0.00015];
+      const res = await fetch('/api/detective/map/sync-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coords: targetCoords,
+          locationName: `${currentMapOverlays.perimeter.title}現場搜查警戒圈`,
+          isWalk: false
+        })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('mapPairingFeedback');
+      fb.style.color = data.success ? '#34d399' : '#fb7185';
+      fb.innerText = data.message || data.error;
+      loadStatus();
+      loadMapPairingStatus();
+      loadBridgeEvents();
+    }
+
+    async function stepCloserWalk(meters = 50) {
+      if (!currentMapOverlays) return;
+      const center = currentMapOverlays.perimeter.center;
+      const invCoords = currentMapOverlays.investigatorLocation.coords;
+      
+      // 朝案發中心方向前進
+      const dLat = (center[0] - invCoords[0]) * 0.35;
+      const dLon = (center[1] - invCoords[1]) * 0.35;
+      const targetCoords = [invCoords[0] + dLat, invCoords[1] + dLon];
+
+      const res = await fetch('/api/detective/map/sync-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coords: targetCoords,
+          locationName: '案發周邊街區步道',
+          isWalk: true
+        })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('mapPairingFeedback');
+      fb.style.color = data.success ? '#34d399' : '#fb7185';
+      fb.innerText = data.message || data.error;
+      loadStatus();
+      loadMapPairingStatus();
+      loadBridgeEvents();
+    }
+
+    async function transitRideToNearestMrt() {
+      if (!currentMapOverlays) return;
+      const p = currentMapOverlays.perimeter;
+      const res = await fetch('/api/detective/move/transit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetCoords: p.center,
+          destinationStation: p.nearestMrt,
+          transportType: 'mrt'
+        })
+      });
+      const data = await res.json();
+      const fb = document.getElementById('mapPairingFeedback');
+      fb.style.color = data.success ? '#34d399' : '#fb7185';
+      fb.innerText = data.message || data.error;
+      loadStatus();
+      loadMapPairingStatus();
+      loadBridgeEvents();
+    }
+
+    async function exportGeoJsonView() {
+      const res = await fetch(`/api/detective/map/geojson?caseId=${currentCaseId}`);
+      const data = await res.json();
+      const fb = document.getElementById('mapPairingFeedback');
+      fb.style.color = '#c084fc';
+      fb.innerText = `📡 已產生地圖 GeoJSON（共 ${data.features.length} 個圖層圖元，相容 Leaflet / Canvas 渲染）`;
+      console.log('GeoJSON Data:', data);
+    }
+
+    // 初始化啟動
+    window.onload = () => {
+      loadStatus();
+      loadCases();
+      loadColdCases();
+      loadBridgeEvents();
+      loadMapPairingStatus();
+      setInterval(loadBridgeEvents, 8000);
+      setInterval(loadMapPairingStatus, 10000);
+    };
+  </script>
+</body>
+</html>

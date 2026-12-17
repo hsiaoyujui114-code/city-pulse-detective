@@ -11,18 +11,19 @@
 
 ---
 
-## 📦 四倉庫分工定位與 SSOT 權威來源對照表
+## 📦 單一主倉架構（四倉已整併至 `city-pulse-detective`）
 
-| GitHub 倉庫 | 定位與職責 | 權威維護內容 (SSOT) |
+> ✅ **2026-12-17 四倉合一整併**：原 `city-pulse-detective`、`taipei-metro-detective-rpg`、`taipei-detective-rpg`、`taipei-detective-core` 已全數整併至本倉 **`city-pulse-detective`** 作為唯一權威來源（Single Source of Truth）；其餘三倉保留自動轉址頁指向本倉 GitHub Pages，確保舊書籤與連結不中斷。
+
+| 模組路徑 | 原所屬倉庫 | 內容說明 |
 | :--- | :--- | :--- |
-| **`city-pulse-detective`** | **線上試玩與地圖主站（本倉為 SSOT）** | `cyber-realmap.*`、`index.html`、`game.js`、`shared-data.js`、`server.js`（GitHub Pages 主入口） |
-| **`taipei-metro-detective-rpg`** | **地圖／多人在線鏡像倉** | 鏡像同步主站雙軌地圖、`shared-data.js`、`cases.json`、`PROPOSAL.md` 與 `server.js` |
-| **`taipei-detective-rpg`** | **故事劇本與 50 案件展示倉** | 50 案件資料、`cases.html`、`PROPOSAL.md`、`proposal.html` 靜態展示與雙軌地圖同步 |
-| **`taipei-detective-core`** | **獨立偵探系統核心引擎** | JSON 驅動案件／NPC／對話樹、`EcoWallet` 真實運價、`MapBridge`、`/detective` 工作台（Port 3001） |
+| 根目錄 `cyber-realmap.*`、`cyber-realmap-3d-backup.*`、`tiles/`、`vendor/`、`assets/`、`index.html`、`game.js`、`shared-data.js`、`server.js` | `city-pulse-detective` | 雙北 1:1 實境地圖（2D Leaflet ＋ 3D MapLibre/PMTiles 預覽版）、2.5D 主沙盤、共用資料與多人私服器 |
+| `cases.json`、`cases.html`、`PROPOSAL.md`、`proposal.html`、`scripts/legacy-proposal/` | `taipei-detective-rpg` | 50 宗獨立研究案件全集、互動企劃書與歷史產生腳本 |
+| `detective.html` | `taipei-metro-detective-rpg` | 偵探核心互動測試頁 |
+| `src/`、`test/detective.test.js`、`public/`、`src/detective-server.js` | `taipei-detective-core` | 偵探核心引擎（案件／對話樹／鑑識／`EcoWallet`／`MapBridge`）與獨立 REST API 伺服器 |
 
-> ⚙️ **現行實作 vs 未來規劃 (`ISSUE-09`)**：現行網頁與私服器採用 **HTML5 Canvas 2D ＋ Leaflet 1.9.4（Canvas 模式）＋ Node.js ＋ `ws`**；`PixiJS` 與 `Socket.io` 屬於 Phase 2+ 未來擴充規劃，不作為當前執行依賴（請勿重寫切換引擎）。  
-> 📋 **共用檔案同步鐵則 (`ISSUE-11`)**：`cyber-realmap.*`、`shared-data.js`、`game.js`、`index.html` 以 **`city-pulse-detective`為主倉庫**（其他倉庫為鏡像，勿直接單邊修改）；`cases.json`、`cases.html`、`CASES_50_FULL_SPEC.md`、`PROPOSAL.md`、`PROJECT_PROPOSAL.md`、`proposal.html` 以 **`taipei-detective-rpg` 為主倉庫**（其他倉庫為鏡像，勿直接單邊修改）；`AI_HANDOFF_PROJECT_SPEC.md`、`COMPLETE_CONVERSATION_CHRONICLE.md`、`MAP_ISSUE_BOARD_PROTOCOL.md` 由四倉同步維持一致。  
-> 🚀 **GitHub Pages 部署 (`ISSUE-07`)**：所有靜態網站皆直接由 **`main` 分支根目錄 (`/`)** 透過 GitHub Pages Deploy from branch 發布，不使用 `.github/workflows/deploy.yml`。
+> ⚙️ **自動化測試指令**：`npm test` 一次驗證地圖完整度（`tests/map-integrity.test.js`）與偵探核心 10 階段（`test/detective.test.js`）。  
+> 🚀 **GitHub Pages 部署 (`ISSUE-07`)**：靜態網站由 **`main` 分支根目錄 (`/`)** 透過 GitHub Pages 發布，主網址為 `https://hsiaoyujui114-code.github.io/city-pulse-detective/`。
 
 ---
 
@@ -34,7 +35,7 @@
 > 2. 📋 **[【AI 接手開發規格手冊】AI_HANDOFF_PROJECT_SPEC.md](./AI_HANDOFF_PROJECT_SPEC.md)**（含 15 大核心禁忌、1:1 雙北地圖規範、50% 剪裁法則、公車循徑系統與工作 SOP）
 > 3. 💎 **[【完整企劃書官方 Markdown 版】PROJECT_PROPOSAL.md](./PROJECT_PROPOSAL.md)**（六年級獨立研究完整專案企劃書全文，含 50 宗大案、10 示範案、交通脈動戰略與三軌道具）
 > 5. 🗺️ **[【全案技術實作規劃書】TECH_IMPLEMENTATION_PLAN.md](./TECH_IMPLEMENTATION_PLAN.md)**（企劃書每項功能 ✕ 圖資 ✕ 套件對照、16 週分期、需辦手續）
-> 4. 🌐 **[線上獨立研究企劃書 (HTML 互動版)](https://hsiaoyujui114-code.github.io/taipei-detective-rpg/proposal.html)**：頂部按鈕「🤖 其他 AI 繼續製作」可一鍵複製最新交接提示詞！
+> 4. 🌐 **[線上獨立研究企劃書 (HTML 互動版)](https://hsiaoyujui114-code.github.io/city-pulse-detective/proposal.html)**：頂部按鈕「🤖 其他 AI 繼續製作」可一鍵複製最新交接提示詞！
 > 
 > ⚠️ **【委託人最高鐵則（絕不可違背）】**：
 > - 🈲 **嚴格禁用「少年偵探」稱號**：一律稱呼「都會調查員」或「市民」。

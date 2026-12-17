@@ -1,0 +1,577 @@
+[
+  {
+    "id": "supply_easycard",
+    "name": "雙北紀念悠遊卡 (基北北桃 TPASS 1200 暢行版)",
+    "track": "supply",
+    "type": "transit",
+    "description": "雙北市民與都會調查員必備交通卡，已綁定基北北桃 1200 通勤月票，大眾捷運、市區公車吃到飽。",
+    "ecoValue": "搭乘大眾運輸節能減碳"
+  },
+  {
+    "id": "supply_eco_bag",
+    "name": "純棉加厚折疊環保購物袋",
+    "track": "supply",
+    "type": "eco",
+    "description": "自備購物袋，外帶購買超商或中藥行耗材時減少塑膠袋使用，每次累計 +10 點綠色積分。",
+    "ecoValue": "自備購物袋 +10 積分"
+  },
+  {
+    "id": "supply_tumbler",
+    "name": "雙層不鏽鋼保溫隨行杯 (500ml)",
+    "track": "supply",
+    "type": "eco",
+    "description": "自備隨行杯至飲料店或連鎖咖啡館現折 5 元，每次累計 +15 點綠色積分。",
+    "ecoValue": "自備飲料杯折5元 +15 積分"
+  },
+  {
+    "id": "supply_notebook",
+    "name": "都會調查員防水便攜筆記本",
+    "track": "supply",
+    "type": "record",
+    "description": "紀錄案件涉案關係人筆錄、時間戳記與自然科學化驗矛盾點。",
+    "ecoValue": "無"
+  },
+  {
+    "id": "supply_umbrella",
+    "name": "抗強風晴雨兩用摺疊傘",
+    "track": "supply",
+    "type": "daily",
+    "description": "台北午後雷陣雨不可或缺的隨身裝備。",
+    "ecoValue": "慢活步行必備"
+  },
+  {
+    "id": "tool_magnifier",
+    "name": "多倍率手持光學放大鏡 (10x/30x)",
+    "track": "tool",
+    "type": "optical",
+    "description": "國小科普必備，觀察指紋脊線、纖維走向、金屬微痕與斷裂面。"
+  },
+  {
+    "id": "tool_ph_paper",
+    "name": "廣用 pH 酸鹼試紙組 (pH 1~14 色卡)",
+    "track": "tool",
+    "type": "chemical",
+    "description": "快速檢驗水溶液酸鹼度，以標準比色卡判定酸性、中性或強鹼。"
+  },
+  {
+    "id": "tool_ph_strip",
+    "name": "化學廣用試紙與微量滴管組",
+    "track": "tool",
+    "type": "chemical",
+    "description": "高靈敏度廣用 pH 試紙與微量滴管，依變色範圍（pH 1~14）精準測定食品酸敗或強酸弱鹼度。"
+  },
+  {
+    "id": "tool_chromatography_paper",
+    "name": "鑑識毛細層析濾紙套件",
+    "track": "tool",
+    "type": "chemical",
+    "description": "高吸水毛細層析濾紙與展開劑，利用毛細現象分離食用色素、香精與混合油脂成分。"
+  },
+  {
+    "id": "tool_uv_torch",
+    "name": "365nm 專業紫外光鑑識手電筒",
+    "track": "tool",
+    "type": "fluorescence",
+    "description": "激發隱形防偽螢光油墨、植物氰苷色帶、汗液指紋與螢光纖維反應。"
+  },
+  {
+    "id": "tool_tlc_scanner",
+    "name": "薄層色層分析展開鏡 (TLC)",
+    "track": "tool",
+    "type": "chemical",
+    "description": "利用毛細管現象與展開劑分離植物氰苷與有機化合物，精準測量 Rf 滯留值。"
+  },
+  {
+    "id": "tool_sound_timer",
+    "name": "數位聲學時差音波分析儀",
+    "track": "tool",
+    "type": "acoustic",
+    "description": "以常溫聲速 340m/s 計算長廊音波反射時間差，戳破偽造聲學延時。"
+  },
+  {
+    "id": "tool_water_gauge",
+    "name": "微型虹吸管徑流速測定計",
+    "track": "tool",
+    "type": "fluid",
+    "description": "測量流體力學虹吸軟管管徑、水位落差與注水溢流時間。"
+  },
+  {
+    "id": "tool_cipher_table",
+    "name": "1860 年代英國皇家海軍海事旗語字母頻率對照表",
+    "track": "tool",
+    "type": "cipher",
+    "description": "單表替換式密碼解碼專用，依 128 符號中最高頻率 12.5% 鎖定字母 E，破譯關鍵字 ANCHOR。"
+  },
+  {
+    "id": "tool_tide_gauge",
+    "name": "淡水河口潮汐深度對照儀",
+    "track": "tool",
+    "type": "geography",
+    "description": "計算淡水河口滿潮與乾潮水位差（2.8 公尺），驗證航道水深暗礁。"
+  },
+  {
+    "id": "tool_thermal_oven",
+    "name": "140℃ 鑑識專用乾熱熨斗與隔熱吸墨紙組",
+    "track": "tool",
+    "type": "thermal",
+    "description": "排除潮濕水蒸氣，以 140°C 乾熱熨燙 30 秒使弱有機酸（檸檬酸）催化纖維素低溫脫水炭化顯影。"
+  },
+  {
+    "id": "tool_bamboo_tongs",
+    "name": "加長防燙竹夾與隔熱鑷子",
+    "track": "tool",
+    "type": "apparatus",
+    "description": "安全夾持宣紙與吸墨紙證物，避免手部燙傷或污染紙質。"
+  },
+  {
+    "id": "tool_shadow_rod",
+    "name": "工部營造日影幾何測定標竿",
+    "track": "tool",
+    "type": "geometry",
+    "description": "依相似三角形原理（物高/影長比）演算太陽方位角與投影焦點。"
+  },
+  {
+    "id": "tool_angle_meter",
+    "name": "精密太陽高度角傾角儀",
+    "track": "tool",
+    "type": "geometry",
+    "description": "量測秋分當天太陽直射高度角（66.5°），計算光線幾何直線投射點。"
+  },
+  {
+    "id": "tool_vapor_spray",
+    "name": "便攜微霧熱水蒸氣罐",
+    "track": "tool",
+    "type": "physical",
+    "description": "噴灑細微熱水霧，在冷藏櫃正面展示拉門外緣與專用透明壓克力展示側檔板表面遇冷凝結顯影油脂指紋。"
+  },
+  {
+    "id": "tool_inertia_gauge",
+    "name": "三軸慣性力矩向量儀",
+    "track": "tool",
+    "type": "mechanics",
+    "description": "分析捷運 -1.3 m/s² ATP 急煞及轉彎時之受力向量與反作用力支點平衡。"
+  },
+  {
+    "id": "tool_accel_sensor",
+    "name": "高精度加速度與轉彎向心力計",
+    "track": "tool",
+    "type": "mechanics",
+    "description": "記錄 307 公車右轉與煞車合成向量（指向左前方約 45 度）及靜摩擦係數。"
+  },
+  {
+    "id": "tool_equal_balance",
+    "name": "祖傳雙盤純銅等臂天平與標準砝碼組",
+    "track": "tool",
+    "type": "measurement",
+    "description": "依力矩平衡槓桿原理（L1·m1 = L2·m2）精密秤量藥材與 500g 實心銅砝碼配重。"
+  },
+  {
+    "id": "tool_water_cylinder",
+    "name": "廣口高精度 500ml 鑑識玻璃量筒 (口徑 6.5cm)",
+    "track": "tool",
+    "type": "measurement",
+    "description": "口徑 6.5cm 可順暢容納 500g 實心銅砝碼，以阿基米德排水法測量體積並換算密度 D=M/V。"
+  },
+  {
+    "id": "tool_metal_detector",
+    "name": "便攜型高靈敏金屬探測棒",
+    "track": "tool",
+    "type": "electronic",
+    "description": "探測隱蔽在衣物與鞋底內之黃金、首飾與金屬貴重物證。"
+  },
+  {
+    "id": "tool_pressure_plate",
+    "name": "受力面積與壓強測定計算板",
+    "track": "tool",
+    "type": "mechanics",
+    "description": "依物理壓強公式 P=F/A 計算特製大排泥板鞋（65cm×35cm）壓強 3.2 kPa < 3.5 kPa 土壤剪切極限。"
+  },
+  {
+    "id": "tool_soil_sampler",
+    "name": "土壤飽和度與草葉折痕光學取樣儀",
+    "track": "tool",
+    "type": "botanical",
+    "description": "微觀分析泥土含水飽和度及草葉受壓細胞壁彎折方向與步幅。"
+  },
+  {
+    "id": "ev_01_acidic_milk_foam",
+    "name": "打翻之酸敗咖啡奶泡殘液",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "4 號桌打翻的招牌熱焦糖瑪奇朵殘液，奶泡呈現細微絮狀凝塊，散發刺鼻酸腐異味，pH 4.2 呈強酸橘紅色。",
+    "scienceAspect": "細菌酸敗與廣用試紙 pH 4.2 強酸橘紅色鑑識"
+  },
+  {
+    "id": "ev_01_lid_caramel_grease",
+    "name": "杯蓋飲用孔殘留之焦糖香精食用油脂",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "4 號桌外帶杯蓋飲用孔內外側塗抹有微厚油脂，散發濃烈人工焦糖香精氣味，層析濾紙分離出人工焦糖色素。",
+    "scienceAspect": "毛細現象層析濾紙食用焦糖色素與香精油脂分離"
+  },
+  {
+    "id": "ev_01_spoiled_milk_carton",
+    "name": "吧檯垃圾桶變質鮮奶空盒",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "深藏在吧檯下層垃圾袋底部的鮮乳空盒，批號顯示已於常溫 7~60℃ 危險溫度帶置放超過 8 小時，盒身採集到吳冠宇食指指紋。",
+    "scienceAspect": "常溫危險溫度帶細菌滋生與包裝微痕指紋鑑識"
+  },
+  {
+    "id": "ev_01_coffee_cup",
+    "name": "翻倒的雙層熱焦糖瑪奇朵咖啡杯",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "西門町咖啡館 4 號桌翻倒的招牌熱焦糖瑪奇朵咖啡杯，杯底殘留半融化酸敗奶泡，散發刺鼻酸腐異味。",
+    "scienceAspect": "酸鹼滴定與鮮奶細菌酸敗變質"
+  },
+  {
+    "id": "ev_01_cup_lid",
+    "name": "4 號桌專用外帶杯蓋與飲用孔",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "黑色耐熱塑膠杯蓋，飲用孔內緣塗抹有厚重焦糖香精油脂以掩蓋酸臭，卡榫處留有右手食指指紋。",
+    "scienceAspect": "毛細現象層析與微量指紋鑑識"
+  },
+  {
+    "id": "ev_01_tlc_strip",
+    "name": "4 號桌杯蓋刮取物毛細層析濾紙 (Chromatography)",
+    "track": "evidence",
+    "caseId": "case_01",
+    "description": "鑑識毛細層析濾紙，分離出下層人工焦糖色素深褐色色帶與上層化學焦糖香精油脂。",
+    "scienceAspect": "毛細現象色層分離"
+  },
+  {
+    "id": "ev_02_siphon_tube",
+    "name": "天花板排風管上方隱蔽虹吸軟管",
+    "track": "evidence",
+    "caseId": "case_02",
+    "description": "連通冷卻水塔與重錘的矽膠軟管，附有微型注水閥。",
+    "scienceAspect": "虹吸原理與流體延時"
+  },
+  {
+    "id": "ev_02_acoustic_log",
+    "name": "長廊音波感測器反射紀錄",
+    "track": "evidence",
+    "caseId": "case_02",
+    "description": "台北車站地下街 300 公尺長廊的聲波震動時間圖譜。",
+    "scienceAspect": "常溫聲速傳播計算"
+  },
+  {
+    "id": "ev_02_pulley_cable",
+    "name": "重錘滑輪鋼索高溫摩擦痕",
+    "track": "evidence",
+    "caseId": "case_02",
+    "description": "滑輪軸心殘留微量石墨潤滑油與尼龍纖維碎屑。",
+    "scienceAspect": "光學微痕比對"
+  },
+  {
+    "id": "ev_03_cipher_brick",
+    "name": "1860 年代英國皇家海軍海事旗語航海日誌草稿",
+    "track": "evidence",
+    "caseId": "case_03",
+    "description": "保險箱正面 128 符號航海草稿，最高頻出現 16 次（佔 12.5%）對應字母 E，破譯關鍵字 ANCHOR（鐵錨）。",
+    "scienceAspect": "古典單表替換密碼頻率分析"
+  },
+  {
+    "id": "ev_03_tide_chart",
+    "name": "沈正德涉水鞋底嵌泥與胚軸纖維鑑識報告",
+    "track": "evidence",
+    "caseId": "case_03",
+    "description": "防滑涉水鞋底嵌滿淡水河上游竹圍至紅樹林自然保護區特有之水筆仔胚軸纖維與微鹹黑泥。",
+    "scienceAspect": "河口潮間帶地質與植物微物鑑識"
+  },
+  {
+    "id": "ev_03_pocket_watch",
+    "name": "寶順洋行雙動簧片死鎖保險箱與純銀懷錶",
+    "track": "evidence",
+    "caseId": "case_03",
+    "description": "1860 年代英國雙動簧片死鎖阻鐵機構（因砂輪機切傷卡死），內藏開港純銀雕花懷錶。",
+    "scienceAspect": "機械鎖阻鐵力學與金屬微痕比對"
+  },
+  {
+    "id": "ev_04_blank_will",
+    "name": "夾於《周易》內頁之未裝封空白宣紙遺囑",
+    "track": "evidence",
+    "caseId": "case_04",
+    "description": "老先生沾檸檬汁書寫之宣紙遺書，365nm 紫光顯現淡黃綠自體螢光，140℃ 乾熨 30 秒脫水炭化浮現字跡。",
+    "scienceAspect": "弱有機酸 140℃ 乾熱脫水炭化顯影"
+  },
+  {
+    "id": "ev_04_steam_tray",
+    "name": "陳阿財侍奉五十年火漆完好信封與見證錄影",
+    "track": "evidence",
+    "caseId": "case_04",
+    "description": "陳阿財（68 歲，侍奉整整五十年）按火漆完好交付之信封，見證律師全程錄影確認自書遺囑效力。",
+    "scienceAspect": "印鑑火漆完整性與法律鑑識證明"
+  },
+  {
+    "id": "ev_04_secret_contract",
+    "name": "謝秘書公事包暗夾收賄協議",
+    "track": "evidence",
+    "caseId": "case_04",
+    "description": "長子承諾分予謝秘書兩千萬元之私簽本票。",
+    "scienceAspect": "墨水光譜與微痕印鑑比對"
+  },
+  {
+    "id": "ev_05_lattice_shadow",
+    "name": "方鑑齋八角漏窗日影投影焦點",
+    "track": "evidence",
+    "caseId": "case_05",
+    "description": "秋分日光穿透八角漏窗在假山壁上的直角光斑焦點。",
+    "scienceAspect": "相似三角形日影幾何"
+  },
+  {
+    "id": "ev_05_measuring_rod",
+    "name": "假山石縫起獲之折斷標竿探針頭",
+    "track": "evidence",
+    "caseId": "case_05",
+    "description": "高強度鋁合金刻度探針，帶有折斷截面。",
+    "scienceAspect": "金屬斷裂面幾何吻合"
+  },
+  {
+    "id": "ev_05_copper_key",
+    "name": "郭副教授大衣內襯起獲之辟邪銅印與金鑰匙",
+    "track": "evidence",
+    "caseId": "case_05",
+    "description": "清代安平家藏銅印，帶有假山青苔微痕。",
+    "scienceAspect": "苔蘚孢子植物微痕鑑識"
+  },
+  {
+    "id": "ev_06_cold_glass_print",
+    "name": "冷藏櫃正面展示拉門外緣與壓克力側檔板水汽指紋",
+    "track": "evidence",
+    "caseId": "case_06",
+    "description": "4℃ 壓克力側檔板遇溫濕空氣露點凝結漫散射，反手支撐皮脂阻隔水膜顯現清晰指紋。",
+    "scienceAspect": "露點水汽凝結光學折射與皮脂疏水性"
+  },
+  {
+    "id": "ev_06_uv_glove",
+    "name": "孫韻婷黑色薄羊皮手套破損處",
+    "track": "evidence",
+    "caseId": "case_06",
+    "description": "右手食指指腹有 2mm 磨損開口與壓克力樹脂刮痕。",
+    "scienceAspect": "光學微痕纖維檢驗"
+  },
+  {
+    "id": "ev_06_gold_card",
+    "name": "展示盒扣環脂溶性微膠囊隱形防偽螢光殘留",
+    "track": "evidence",
+    "caseId": "case_06",
+    "description": "脂溶性微膠囊油墨深入指腹脊紋凹槽擦拭無效，365nm 紫光激發高濃度黃綠色螢光。",
+    "scienceAspect": "365nm UV 脂溶性微膠囊螢光激發"
+  },
+  {
+    "id": "ev_07_wrist_strain",
+    "name": "周啟凡反扣固定鋼柱反作用力抗衡拉傷勒痕",
+    "track": "evidence",
+    "caseId": "case_07",
+    "description": "雙手反扣固定鋼柱作為反作用力支點，以手臂拉力與立柱槓桿抗拒 -1.3 m/s² ATP 急煞前衝。",
+    "scienceAspect": "牛頓第一運動定律與反作用力槓桿"
+  },
+  {
+    "id": "ev_07_anti_slip_shoes",
+    "name": "車門 EED 手動排氣閥檢修槽起獲之磷銅導電短路片",
+    "track": "evidence",
+    "caseId": "case_07",
+    "description": "車廂門側緊急手動排氣閥檢修槽插入磷銅導電短路片，人為誘發 ATP 系統 -1.3 m/s² 保護急煞。",
+    "scienceAspect": "電路短路與號誌保護機制"
+  },
+  {
+    "id": "ev_07_chip_briefcase",
+    "name": "周啟凡調包公事包起獲之先進製程晶片",
+    "track": "evidence",
+    "caseId": "case_07",
+    "description": "長版風衣與長傘遮擋行車 CCTV 下盤 3 秒死角，低位翻滾勾出調包之兩奈米專利晶片。",
+    "scienceAspect": "光學微標雷射防偽與監視器視角死角分析"
+  },
+  {
+    "id": "ev_08_hollow_weight",
+    "name": "祖傳雙盤純銅等臂天平配套之 500g 掏空銅砝碼",
+    "track": "evidence",
+    "caseId": "case_08",
+    "description": "外表完好但內部被車床掏空的 500g 黃銅砝碼，置於 500ml 廣口量筒測出密度僅 6.6 g/cm³ < 8.5 g/cm³。",
+    "scienceAspect": "500ml 廣口量筒阿基米德排水法測量密度 D=M/V"
+  },
+  {
+    "id": "ev_08_graduated_cylinder",
+    "name": "假山蔘無水酒精與防腐樹脂微膠囊超聲波定型痕",
+    "track": "evidence",
+    "caseId": "case_08",
+    "description": "白蘿蔔經無水酒精脫水與防腐樹脂微膠囊超聲波定型，注鉛補重以維持 190g 假人蔘不腐。",
+    "scienceAspect": "生化防腐樹脂微膠囊與超聲波定型鑑識"
+  },
+  {
+    "id": "ev_08_wild_ginseng",
+    "name": "吳俊凱研磨機底座暗格搜出之真野山蔘",
+    "track": "evidence",
+    "caseId": "case_08",
+    "description": "德濟堂鎮店之寶百年長白山老野山蔘。",
+    "scienceAspect": "本草植物學微特徵驗證"
+  },
+  {
+    "id": "ev_09_bus_turn_vector",
+    "name": "307 公車右轉急煞合成加速度向量圖 (指向左前 45 度)",
+    "track": "evidence",
+    "caseId": "case_09",
+    "description": "右轉向左離心力 + 急煞向前慣性力合成向量指向左前方約 45 度；胡振興右上臂肌肉相向收縮抗力。",
+    "scienceAspect": "向心加速度與合成慣性力學向量"
+  },
+  {
+    "id": "ev_09_heel_hidden_slot",
+    "name": "4K 全景俯瞰鏡頭錄下之右臂石膏施力調包影像",
+    "track": "evidence",
+    "caseId": "case_09",
+    "description": "胡振興身高 183cm 且石膏右手高舉頂住橫桿高於人流，走道中央 4K 俯瞰鏡頭清晰錄下發力與調包。",
+    "scienceAspect": "4K 廣角俯瞰影像分析與生物力學"
+  },
+  {
+    "id": "ev_09_grandma_wallet",
+    "name": "椅墊縫隙塞入之老花布皮夾",
+    "track": "evidence",
+    "caseId": "case_09",
+    "description": "手縫碎花布夾，拉鍊頭有馬致遠右手拇指微痕。",
+    "scienceAspect": "光學微痕指紋鑑識"
+  },
+  {
+    "id": "ev_10_cork_snowshoe",
+    "name": "特製超輕碳纖維滑行大排泥板鞋 (65cm×35cm)",
+    "track": "evidence",
+    "caseId": "case_10",
+    "description": "底層疏水特氟龍，接地面積達 4550cm²，壓強分散至 3.2 kPa < 3.5 kPa 土壤剪切極限，壓折草葉角質層。",
+    "scienceAspect": "物理壓強 P=F/A 與草葉角質層紫外線漫反射折射差"
+  },
+  {
+    "id": "ev_10_soil_pressure_gauge",
+    "name": "草坪微痕步幅與涉水跳石時序測定報告",
+    "track": "evidence",
+    "caseId": "case_10",
+    "description": "趙宏博穿越涉水跳石去公廁器材棚拿雨套（來回 6 至 8 分鐘），草葉留下特氟龍壓折漫反射痕跡。",
+    "scienceAspect": "土壤剪切力學與步態幾何分析"
+  },
+  {
+    "id": "ev_10_stolen_telescope",
+    "name": "堆肥桶起獲之 600mm F4 巨砲鏡頭與 CFexpress 記憶卡",
+    "track": "evidence",
+    "caseId": "case_10",
+    "description": "堆肥桶起獲 600mm F4 巨砲鏡頭、旗艦機身與 CFexpress Type B 高速記憶卡（含 8K RAW 原始檔）。",
+    "scienceAspect": "現代數位全片幅攝影器材與高速儲存鑑識"
+  },
+  {
+    "id": "tool_semaphore_chart",
+    "name": "國際標準海事雙旗信號角度對照盤",
+    "track": "tool",
+    "type": "optical",
+    "description": "標準海事旗語角度對照（C: 45°/270°, R: 90°/270°, O: 90°/45°, W: 270°/315°, P: 270°/0°），破解渡鴉 C-R-O-W 暗格密碼。"
+  },
+  {
+    "id": "tool_pycnometer",
+    "name": "實驗室高精度金屬定量比重瓶 (Pycnometer)",
+    "track": "tool",
+    "type": "physical",
+    "description": "高精度毛細孔恆溫秤重比重瓶，精準測量糊狀高黏度流體（1.25 g/cm³ 真原汁 vs 1.04 g/cm³ 假稀釋水）。"
+  },
+  {
+    "id": "tool_five_elements_dial",
+    "name": "古典五行相生置換旋轉解密盤",
+    "track": "tool",
+    "type": "cryptographic",
+    "description": "結合《本草綱目》藥材五行性味分類與 5×5 漢字旋轉矩陣，還原古建築暗格 12 字空間座標。"
+  },
+  {
+    "id": "ev_11_dammar_cut",
+    "name": "油畫割痕邊緣與微距鏡頭遮光罩達瑪光油天青色螢光採樣",
+    "track": "evidence",
+    "caseId": "case_11",
+    "description": "割畫動機為湮滅旗語解碼圖案；微距鏡頭遮光罩外緣與右手食指指縫檢出達瑪樹脂光油 (Dammar Varnish) 天青色螢光。",
+    "scienceAspect": "達瑪光油 365nm 紫外線天青色螢光鑑識 (460~490nm)"
+  },
+  {
+    "id": "ev_11_triangular_key",
+    "name": "受訊人隨身起獲之訂製三稜暗格銅鑰匙",
+    "track": "evidence",
+    "caseId": "case_11",
+    "description": "純銅三稜鑰匙，與領事官邸二樓主臥壁爐渡鴉暗格鎖孔 100% 嚙合。",
+    "scienceAspect": "古董機械鎖具微痕與嚙合鑑識"
+  },
+  {
+    "id": "ev_11_crow_fireplace",
+    "name": "領事官邸壁爐渡鴉暗格機關印章拓本",
+    "track": "evidence",
+    "caseId": "case_11",
+    "description": "壁爐純銅渡鴉（CROW）暗格起獲之淡水稅關印章拓本。",
+    "scienceAspect": "海事旗語幾何向量角度破譯"
+  },
+  {
+    "id": "ev_12_sauce_pycnometer",
+    "name": "金屬定量比重瓶紅糟原汁與假稀釋水測定報告",
+    "track": "evidence",
+    "caseId": "case_12",
+    "description": "比重瓶恆溫秤重法測得真原汁 1.25 g/cm³ vs 稀釋假醬汁 1.04 g/cm³，形成巨大比重差。",
+    "scienceAspect": "糊狀高黏度非牛頓流體與定量比重瓶密度測定"
+  },
+  {
+    "id": "ev_12_stuck_float_valve",
+    "name": "高震東偷換假水後卡死之浮力感應閥",
+    "track": "evidence",
+    "caseId": "case_12",
+    "description": "換入假水後，原本殘留的高黏度原汁糊住閥門且假水密度不足，導致浮力感應閥卡死。",
+    "scienceAspect": "阿基米德浮力定律與流體黏滯阻力"
+  },
+  {
+    "id": "ev_12_stolen_sauce_barrel",
+    "name": "舢舨柴油桶夾層起獲之 20 公升特製紅糟原汁",
+    "track": "evidence",
+    "caseId": "case_12",
+    "description": "抽油泵偷抽 20 公升阿給老店特製紅糟原汁藏於舢舨柴油桶暗格。",
+    "scienceAspect": "物證化學光譜成分定量比對"
+  },
+  {
+    "id": "ev_13_counterfeit_cash",
+    "name": "流水號 FL882888UB 木漿紙偽鈔",
+    "track": "evidence",
+    "caseId": "case_13",
+    "description": "普通木漿紙含螢光增白劑，在 365nm 紫光下整張激發刺眼亮藍白螢光 (420~460nm)，流水號均為 FL882888UB。",
+    "scienceAspect": "紙張纖維棉漿吸光死黑 vs 木漿增白劑螢光"
+  },
+  {
+    "id": "ev_13_courier_waistbag",
+    "name": "外送員周文彬零錢腰包與林金土找零交易明細",
+    "track": "evidence",
+    "caseId": "case_13",
+    "description": "周文彬腰包搜查證實無千元大鈔，胡椒餅店主林金土指認找零交易，鎖定青草巷徒步區作案動線。",
+    "scienceAspect": "交易時間戳與不在場證明排除"
+  },
+  {
+    "id": "ev_13_iron_cutter_mould",
+    "name": "成衣加工廠兼職打雜工郭朝陽裁切燙印機模具",
+    "track": "evidence",
+    "caseId": "case_13",
+    "description": "郭朝陽兼職打雜工利用工廠燙印機壓印假鈔防偽線，模具微痕完全一致。",
+    "scienceAspect": "工業加工模具衝壓微痕比對"
+  },
+  {
+    "id": "ev_14_matrix_manuscript",
+    "name": "黃紙抄錄草稿背面食指指紋與 5×5 五行相生置換座標",
+    "track": "evidence",
+    "caseId": "case_14",
+    "description": "黃紙抄錄草稿背面起獲嫌犯食指指紋，五行相生置換出『福祥街三進中柱雀替斗栱下』12 字座標。",
+    "scienceAspect": "古典矩陣置換密碼與潛伏指紋顯影"
+  },
+  {
+    "id": "ev_14_ethyl_acetate_bottle",
+    "name": "風衣右袖口內襯與食指尖乙酸乙酯揮發殘留及去光水瓶",
+    "track": "evidence",
+    "caseId": "case_14",
+    "description": "風衣右袖口內襯與右手食指、無名指尖檢出高濃度乙酸乙酯質譜殘留，去光水瓶身有嫌犯指紋。",
+    "scienceAspect": "GC-MS 氣相色譜質譜儀酯類有機溶劑定性"
+  },
+  {
+    "id": "ev_14_quetit_dust_record",
+    "name": "剝皮寮三進高處雀替斗栱暗格完整蛛網封塵微物紀錄",
+    "track": "evidence",
+    "caseId": "case_14",
+    "description": "高處雀替暗格蛛網封塵完好未動，證實昨夜未被開啟，《青草防癘驗方手札》尚未被竊！",
+    "scienceAspect": "微物環境積塵完好度鑑識"
+  }
+]
