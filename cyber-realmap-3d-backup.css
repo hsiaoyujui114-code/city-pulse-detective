@@ -930,6 +930,59 @@ html, body {
   50% { transform: translateY(-7px) scale(1.04); }
 }
 
+/* 視角旋轉控制盤（右下角，支援點擊轉 30° 或長按連續 360° 旋轉） */
+.cam-rotate-pad {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  touch-action: none;
+  user-select: none;
+}
+
+.cam-rot-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(30, 41, 59, 0.95);
+  color: #e2e8f0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.cam-rot-btn:hover {
+  border-color: #38bdf8;
+  background: rgba(2, 132, 199, 0.35);
+}
+
+.cam-rot-btn:active {
+  transform: scale(0.92);
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.cam-rot-btn.north {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
 /* 底部操作提示條 */
 .bottom-hint-bar {
   position: fixed;

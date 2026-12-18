@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
 
   <!-- 純 MapLibre 3D 專屬樣式表 -->
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261218-realscale">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261218-camrot">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
@@ -150,6 +150,13 @@
       <div class="joystick-knob" id="joystickKnob"></div>
     </div>
     <div class="joystick-hint">拖曳移動（遇建築自動擋路）</div>
+  </div>
+
+  <!-- 視角旋轉控制盤（支援點擊轉 30°、長按連續 360° 旋轉，或鍵盤 Q／E） -->
+  <div id="camRotatePad" class="cam-rotate-pad" aria-label="旋轉觀看方向">
+    <button type="button" class="cam-rot-btn" id="btnCamRotLeft" title="向左轉視角（按住連續轉／鍵盤 Q）">↺</button>
+    <button type="button" class="cam-rot-btn north" id="btnCamRotNorth" title="回正北 (0°)">🧭</button>
+    <button type="button" class="cam-rot-btn" id="btnCamRotRight" title="向右轉視角（按住連續轉／鍵盤 E）">↻</button>
   </div>
 
   <!-- 右側圖層控制與環境工具面板 -->
@@ -331,7 +338,7 @@
 
   <!-- 底部操作提示 -->
   <div class="bottom-hint-bar">
-    <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> 或搖桿移動（建築會擋路） · <kbd>G</kbd> 幽靈模式 · <kbd>🎮 遊戲模式</kbd> 街道視角跟隨 · <kbd>右鍵拖曳</kbd> 旋轉／傾斜 · <kbd>Esc</kbd> 關閉視窗</span>
+    <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下鈕轉觀看方向 · <kbd>G</kbd> 幽靈模式 · <kbd>Esc</kbd> 關閉視窗</span>
   </div>
 
   <!-- Toast 通知 -->
@@ -395,6 +402,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 純 MapLibre 3D 單引擎核心腳本（都加版＋完整遊戲模式） -->
-  <script src="cyber-realmap-3d-backup.js?v=20261218-realscale"></script></script></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261218-camrot"></script>
 </body>
 </html>

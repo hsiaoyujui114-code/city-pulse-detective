@@ -202,9 +202,10 @@ let isRainEnabled = false;
 let currentDayNightMode = 'auto';
 let searchIndex = [];
 
-// 連續移動與搖桿狀態
+// 連續移動、視角旋轉與搖桿狀態
 const pressedKeys = new Set();
 const joystickVec = { x: 0, y: 0, active: false };
+let camRotateDir = 0; // -1 左轉, +1 右轉, 0 靜止
 let moveRafId = null;
 let lastMoveFrameMs = 0;
 
@@ -2749,6 +2750,15 @@ function startContinuousMoveLoop() {
       vy += -joystickVec.y; // 螢幕 Y 往下為正，地圖緯度往上為正
     }
 
+    let rotDir = camRotateDir;
+    if (pressedKeys.has('q')) rotDir -= 1;
+    if (pressedKeys.has('e')) rotDir += 1;
+    if (rotDir !== 0 && map) {
+      const nextBearing = (map.getBearing() + rotDir * 95 * dt + 360) % 360;
+      map.jumpTo({ bearing: nextBearing });
+      updateCameraHUD();
+    }
+
     const mag = Math.hypot(vx, vy);
     if (mag > 0.08) {
       const nx = vx / Math.max(1, mag);
@@ -2765,8 +2775,8 @@ function startContinuousMoveLoop() {
       setWalkingVisual(true);
       tryMovePlayerStep(worldLat * speedDegPerSec * dt, worldLon * speedDegPerSec * 1.1 * dt);
       moveRafId = requestAnimationFrame(step);
-    } else if (joystickVec.active || pressedKeys.size > 0) {
-      // 搖桿正被按住（例如剛點在中心點尚未推開）時保持迴圈存活，推開瞬間立刻持續移動
+    } else if (joystickVec.active || pressedKeys.size > 0 || camRotateDir !== 0) {
+      // 搖桿或旋轉鈕正被按住時保持迴圈存活，推開或旋轉瞬間立刻平滑回應
       setWalkingVisual(false);
       moveRafId = requestAnimationFrame(step);
     } else {
@@ -3531,7 +3541,46 @@ function bindUIControls() {
   const extraDetails = document.getElementById('pmtilesExtraDetails');
   if (extraDetails) extraDetails.open = !isMob;
 
-  // 鍵盤連續移動（WASD / 方向鍵）、G 幽靈模式、Esc 關閉彈窗
+  // 視角旋轉控制盤（支援點擊微轉、長按連續 360° 旋轉）
+  const bindHoldRotateBtn = (id, dir) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let holdTimer = null;
+    let didHold = false;
+    const startHold = (e) => {
+      e.preventDefault();
+      didHold = false;
+      holdTimer = setTimeout(() => {
+        didHold = true;
+        camRotateDir = dir;
+        startContinuousMoveLoop();
+      }, 150);
+    };
+    const stopHold = () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (camRotateDir === dir) camRotateDir = 0;
+      if (!didHold && map) {
+        map.easeTo({ bearing: map.getBearing() + dir * 30, duration: 220 });
+      }
+      didHold = false;
+    };
+    el.addEventListener('pointerdown', startHold);
+    el.addEventListener('pointerup', stopHold);
+    el.addEventListener('pointerleave', () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (camRotateDir === dir) camRotateDir = 0;
+    });
+    el.addEventListener('pointercancel', () => {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (camRotateDir === dir) camRotateDir = 0;
+    });
+  };
+  bindHoldRotateBtn('btnCamRotLeft', -1);
+  bindHoldRotateBtn('btnCamRotRight', 1);
+  const btnCamNorth = document.getElementById('btnCamRotNorth');
+  if (btnCamNorth) btnCamNorth.addEventListener('click', resetMapOrientation);
+
+  // 鍵盤連續移動（WASD / 方向鍵）、Q/E 旋轉視角、G 幽靈模式、Esc 關閉彈窗
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     if (e.key === 'Escape') {
@@ -3547,7 +3596,7 @@ function bindUIControls() {
       return;
     }
     const k = e.key.toLowerCase();
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
+    if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
       if (k !== 'shift') e.preventDefault();
       pressedKeys.add(k);
       startContinuousMoveLoop();
@@ -3559,6 +3608,7 @@ function bindUIControls() {
   });
   window.addEventListener('blur', () => {
     pressedKeys.clear();
+    camRotateDir = 0;
     joystickVec.active = false;
     joystickVec.x = 0;
     joystickVec.y = 0;
