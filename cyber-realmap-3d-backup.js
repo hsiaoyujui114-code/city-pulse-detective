@@ -416,12 +416,33 @@ function buildPure3DStyle() {
           'line-opacity': 0.65
         }
       },
-      // 統一精簡單層道路（不重複疊加 casing／centerline，保持絲滑 60fps）
+      // 人行道（Z16+ 街道近距自動浮現淺米石磚人行道，緊貼柏油路兩側）
+      {
+        id: 'road-sidewalk', type: 'line', source: 'merged', 'source-layer': 'road',
+        minzoom: 16,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#ddd6c7',
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 17, 0.95],
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            16, ['match', ['get', 'class'], 'major', 11, 'secondary', 8, 5],
+            18, ['match', ['get', 'class'], 'major', 18, 'secondary', 13, 8.5],
+            20, ['match', ['get', 'class'], 'major', 42, 'secondary', 30, 19],
+            22, ['match', ['get', 'class'], 'major', 78, 'secondary', 54, 34]
+          ]
+        }
+      },
+      // 柏油路汽車道（遠景為清爽米灰，Z16.5+ 拉近自然過渡成真實台北深灰柏油路面）
       {
         id: 'road', type: 'line', source: 'merged', 'source-layer': 'road',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
+          'line-color': [
+            'interpolate', ['linear'], ['zoom'],
+            15.5, ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
+            17.2, ['match', ['get', 'class'], 'major', '#475569', 'secondary', '#525f73', '#64748b']
+          ],
           'line-width': [
             'interpolate', ['linear'], ['zoom'],
             10, ['match', ['get', 'class'], 'major', 1.2, 'secondary', 0.8, 0.5],
@@ -430,6 +451,18 @@ function buildPure3DStyle() {
             20, ['match', ['get', 'class'], 'major', 28, 'secondary', 19, 11],
             22, ['match', ['get', 'class'], 'major', 56, 'secondary', 38, 22]
           ]
+        }
+      },
+      // 汽車道虛線標線（Z17+ 幹道中央黃／白虛線）
+      {
+        id: 'road-lane-markings', type: 'line', source: 'merged', 'source-layer': 'road',
+        minzoom: 17,
+        filter: ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
+        paint: {
+          'line-color': ['match', ['get', 'class'], 'major', '#facc15', '#e2e8f0'],
+          'line-opacity': 0.85,
+          'line-dasharray': [3, 3],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 17, 1, 20.6, 2.6]
         }
       },
       // 路燈（放在 building-3d 下方，嚴格貼近路緣地面、絕不浮在建築屋頂上，z13.5+ 可見，預設 OFF）
@@ -1021,8 +1054,8 @@ function addAllGameGeoJSONLayers() {
 
   // （已統一精簡：移除 6 層重複雕刻擠出層，改回單層 8 類彩色建築＋Cool Map 即時太陽側光，確保全開也不卡）
 
-  // 繪製復古像素 RPG 小人（16×16 像素格放大至 64×64，對齊截圖可愛深色描邊像素風格，每人髮型服裝皆不同）
-  const drawPixelCharacterCanvas = (cfg) => {
+  // 繪製復古像素 RPG 小人（16×16 像素格放大至 64×64，支援 frame 0 站立／1 左擺手邁步／2 右擺手邁步）
+  const drawPixelCharacterCanvas = (cfg, frame = 0) => {
     const scale = 4; // 16×16 -> 64×64
     const c = document.createElement('canvas');
     c.width = 16 * scale;
@@ -1050,13 +1083,11 @@ function addAllGameGeoJSONLayers() {
     px(4, 2, 8, 5, H);
     px(4, 2, 8, 2, H2);
     if (K) {
-      // 帽子／鴨舌帽
       px(3, 1, 10, 2, O);
       px(4, 1, 8, 2, K);
       px(3, 3, 10, 1, K);
     }
     if (cfg.style === 'long' || cfg.style === 'bob') {
-      // 長髮／鮑伯頭兩側垂髮
       px(3, 5, 2, cfg.style === 'long' ? 6 : 3, O);
       px(11, 5, 2, cfg.style === 'long' ? 6 : 3, O);
       px(3, 5, 1, cfg.style === 'long' ? 5 : 2, H);
@@ -1069,37 +1100,55 @@ function addAllGameGeoJSONLayers() {
       px(9, 0, 2, 1, H);
     }
 
-    // 臉部與像素小眼睛（可愛 Q 版比例）
+    // 臉部與像素小眼睛
     px(4, 5, 8, 4, S);
-    px(4, 4, 2, 2, H); // 瀏海
+    px(4, 4, 2, 2, H);
     px(10, 4, 2, 1, H);
-    px(5, 6, 1, 2, O); // 左眼
-    px(10, 6, 1, 2, O); // 右眼
-    px(4, 8, 8, 1, O); // 下巴描邊
+    px(5, 6, 1, 2, O);
+    px(10, 6, 1, 2, O);
+    px(4, 8, 8, 1, O);
     if (cfg.glasses) {
       px(4, 6, 3, 1, '#38bdf8');
       px(9, 6, 3, 1, '#38bdf8');
     }
 
-    // 身體／外套＋內搭＋手臂
-    px(3, 9, 10, 4, O);
+    // 身體／外套＋內搭
+    px(4, 9, 8, 4, O);
     px(4, 9, 8, 4, J);
-    px(7, 9, 2, 4, I); // 內搭衣領
+    px(7, 9, 2, 4, I);
     if (cfg.plaid) {
       px(5, 10, 1, 1, '#ef4444');
       px(10, 10, 1, 1, '#ef4444');
       px(5, 12, 1, 1, '#ef4444');
       px(10, 12, 1, 1, '#ef4444');
     }
-    px(3, 10, 1, 2, S); // 左手
-    px(12, 10, 1, 2, S); // 右手
 
-    // 褲子／裙子與小鞋子
-    px(4, 13, 8, 2, O);
-    px(5, 13, 2, 2, P);
-    px(9, 13, 2, 2, P);
-    px(4, 15, 3, 1, B);
-    px(9, 15, 3, 1, B);
+    // 雙手擺動動畫（frame 0 垂放 / frame 1 左手前擺上揚・右手後擺 / frame 2 右手前擺上揚・左手後擺）
+    if (frame === 1) {
+      px(2, 9, 2, 3, O); px(2, 9, 1, 2, J); px(2, 11, 1, 1, S); // 左手前擺
+      px(12, 10, 2, 3, O); px(12, 10, 1, 2, J); px(13, 12, 1, 1, S); // 右手後擺
+    } else if (frame === 2) {
+      px(2, 10, 2, 3, O); px(2, 10, 1, 2, J); px(2, 12, 1, 1, S); // 左手後擺
+      px(12, 9, 2, 3, O); px(13, 9, 1, 2, J); px(13, 11, 1, 1, S); // 右手前擺
+    } else {
+      px(3, 9, 1, 4, O); px(3, 10, 1, 2, S);
+      px(12, 9, 1, 4, O); px(12, 10, 1, 2, S);
+    }
+
+    // 雙腳邁步動畫（配合擺手交替前後跨步）
+    if (frame === 1) {
+      px(4, 13, 3, 2, O); px(5, 13, 2, 2, P); px(4, 14, 3, 1, B); // 左腳微抬
+      px(9, 13, 3, 3, O); px(9, 13, 2, 2, P); px(9, 15, 3, 1, B); // 右腳著地
+    } else if (frame === 2) {
+      px(4, 13, 3, 3, O); px(5, 13, 2, 2, P); px(4, 15, 3, 1, B); // 左腳著地
+      px(9, 13, 3, 2, O); px(9, 13, 2, 2, P); px(9, 14, 3, 1, B); // 右腳微抬
+    } else {
+      px(4, 13, 8, 2, O);
+      px(5, 13, 2, 2, P);
+      px(9, 13, 2, 2, P);
+      px(4, 15, 3, 1, B);
+      px(9, 15, 3, 1, B);
+    }
 
     return c;
   };
@@ -1171,11 +1220,13 @@ function addAllGameGeoJSONLayers() {
   ];
 
   PIXEL_NPC_PROFILES.forEach((prof, idx) => {
-    const id = `pixel-npc-${idx}`;
-    if (!map.hasImage(id)) {
-      const c = drawPixelCharacterCanvas(prof);
-      map.addImage(id, c.getContext('2d').getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
-    }
+    [1, 2].forEach(f => {
+      const id = `pixel-npc-${idx}-f${f}`;
+      if (!map.hasImage(id)) {
+        const c = drawPixelCharacterCanvas(prof, f);
+        map.addImage(id, c.getContext('2d').getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
+      }
+    });
   });
 
   ['taxi', 'white', 'blue', 'bus'].forEach(kind => {
@@ -1186,11 +1237,17 @@ function addAllGameGeoJSONLayers() {
     }
   });
 
-  // 註冊主角像素圖 DataURL 供 initPlayerMarker 使用
-  window.__PIXEL_HERO_DATA_URL__ = drawPixelCharacterCanvas({
+  // 註冊主角 3 格像素動畫（站立／左擺手邁步／右擺手邁步）供移動時即時切換擺手
+  const heroCfg = {
     hair: '#5c4033', hairShade: '#7c5844', hat: '#1e293b',
     jacket: '#c2a67d', inner: '#1d4ed8', pants: '#334155', plaid: false, style: 'short'
-  }).toDataURL('image/png');
+  };
+  window.__PIXEL_HERO_FRAMES__ = [
+    drawPixelCharacterCanvas(heroCfg, 0).toDataURL('image/png'),
+    drawPixelCharacterCanvas(heroCfg, 1).toDataURL('image/png'),
+    drawPixelCharacterCanvas(heroCfg, 2).toDataURL('image/png')
+  ];
+  window.__PIXEL_HERO_DATA_URL__ = window.__PIXEL_HERO_FRAMES__[0];
 
   // 註冊 160×160 預留圖示（案件地標、超商、捷運出口、候車亭、郵筒、消防栓）
   const registerBadgeIcon = (id, bg, border, emoji) => {
@@ -1313,6 +1370,55 @@ function addAllGameGeoJSONLayers() {
     { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0449, lon: 121.5168 },
     { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.0425, lon: 121.5073 }
   ];
+
+  // 台北真實公車專用道走廊（紅磚色專用道鋪面＋公車專用道標字，覆蓋忠孝西路、中華路、民權東西路、南京東西路、信義路、仁愛路、羅斯福路、松江路、敦化南北路）
+  const taipeiBusLanes = [
+    { name: '忠孝西路公車專用道', coords: [[121.5112, 25.0468], [121.5170, 25.0465], [121.5228, 25.0462]] },
+    { name: '中華路一段公車專用道', coords: [[121.5085, 25.0390], [121.5085, 25.0435], [121.5095, 25.0472]] },
+    { name: '民權西路／東路公車專用道', coords: [[121.5115, 25.0629], [121.5225, 25.0629], [121.5335, 25.0628], [121.5445, 25.0625]] },
+    { name: '南京西路／東路公車專用道', coords: [[121.5180, 25.0522], [121.5330, 25.0521], [121.5440, 25.0520], [121.5640, 25.0518]] },
+    { name: '仁愛路公車專用道', coords: [[121.5185, 25.0385], [121.5335, 25.0380], [121.5490, 25.0376], [121.5640, 25.0375]] },
+    { name: '信義路公車專用道', coords: [[121.5185, 25.0338], [121.5335, 25.0334], [121.5490, 25.0331], [121.5640, 25.0329]] },
+    { name: '羅斯福路公車專用道', coords: [[121.5178, 25.0320], [121.5255, 25.0220], [121.5345, 25.0135], [121.5405, 25.0020]] },
+    { name: '松江路公車專用道', coords: [[121.5330, 25.0450], [121.5331, 25.0560], [121.5332, 25.0675]] },
+    { name: '敦化南北路公車專用道', coords: [[121.5490, 25.0260], [121.5490, 25.0420], [121.5490, 25.0580]] }
+  ];
+  map.addSource('bus-dedicated-lane-src', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: taipeiBusLanes.map(l => ({
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: l.coords },
+        properties: { name: l.name }
+      }))
+    }
+  });
+  map.addLayer({
+    id: 'bus-dedicated-lane',
+    type: 'line',
+    source: 'bus-dedicated-lane-src',
+    minzoom: 15.5,
+    layout: { 'line-cap': 'butt', 'line-join': 'round' },
+    paint: {
+      'line-color': '#b91c1c',
+      'line-opacity': 0.58,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 15.5, 3, 18, 6, 20.6, 13]
+    }
+  }, map.getLayer('building-3d') ? 'building-3d' : undefined);
+  map.addLayer({
+    id: 'bus-dedicated-lane-label',
+    type: 'symbol',
+    source: 'bus-dedicated-lane-src',
+    minzoom: 17.5,
+    layout: {
+      'symbol-placement': 'line',
+      'text-field': '🚌 公車專用道',
+      'text-size': 10.5,
+      'symbol-spacing': 320
+    },
+    paint: { 'text-color': '#fef08a', 'text-halo-color': '#7f1d1d', 'text-halo-width': 1.5 }
+  });
 
   map.addSource('street-micro-crossings-src', {
     type: 'geojson',
@@ -1627,6 +1733,7 @@ const LAYER_GROUPS = {
   special: ['special-circle', 'special-label'],
   landmarkHeights: ['landmark-height-label'],
   streetMicro: [
+    'bus-dedicated-lane', 'bus-dedicated-lane-label',
     'street-micro-crossings', 'street-micro-stoplines', 'street-micro-yellowbox',
     'street-micro-tactile', 'street-micro-furniture'
   ],
@@ -1773,7 +1880,15 @@ function applyDayNightTheme(mode) {
   setP(map, 'park', 'fill-color', cfg.park);
   setP(map, 'park-overview', 'fill-color', cfg.park);
   setP(map, 'water', 'fill-color', cfg.water);
-  setP(map, 'road', 'line-color', ['match', ['get', 'class'], 'major', cfg.roadMajor, 'secondary', cfg.roadSec, cfg.roadMinor]);
+  const asphaltMajor = phase === 'night' ? '#1e293b' : (phase === 'dusk' ? '#3b4454' : '#475569');
+  const asphaltSec = phase === 'night' ? '#243145' : (phase === 'dusk' ? '#475569' : '#525f73');
+  const asphaltMinor = phase === 'night' ? '#1b2638' : (phase === 'dusk' ? '#525f73' : '#64748b');
+  setP(map, 'road-sidewalk', 'line-color', phase === 'night' ? '#334155' : (phase === 'dusk' ? '#c8bfb0' : '#ddd6c7'));
+  setP(map, 'road', 'line-color', [
+    'interpolate', ['linear'], ['zoom'],
+    15.5, ['match', ['get', 'class'], 'major', cfg.roadMajor, 'secondary', cfg.roadSec, cfg.roadMinor],
+    17.2, ['match', ['get', 'class'], 'major', asphaltMajor, 'secondary', asphaltSec, asphaltMinor]
+  ]);
   setP(map, 'building-3d', 'fill-extrusion-opacity', cfg.bldgOpacity);
   // Cool Map 吸血鬼地圖風格：依太陽時間計算即時立體太陽方位與側光陰影感（零額外幾何耗能）
   const sunSlider = document.getElementById('sunHourSlider');
@@ -2180,7 +2295,7 @@ function spawnSimEntity(type, slotIdx, existingList) {
   const vehPool = ['pixel-veh-taxi', 'pixel-veh-white', 'pixel-veh-blue', 'pixel-veh-bus'];
   const iconId = type === 'vehicle'
     ? vehPool[(slotIdx || 0) % vehPool.length]
-    : `pixel-npc-${(slotIdx || 0) % 12}`;
+    : `pixel-npc-${(slotIdx || 0) % 12}-f1`;
   let lat = playerState.lat;
   let lon = playerState.lon;
   let placed = false;
@@ -2268,13 +2383,19 @@ function tickSimCrowd() {
   updateList(simCrowdState.npcs, 'npc');
   updateList(simCrowdState.vehicles, 'vehicle');
 
+  simCrowdState.stepPhase = (simCrowdState.stepPhase || 0) === 1 ? 2 : 1;
   const npcSrc = map.getSource('sim-npcs-src');
   if (npcSrc) {
     npcSrc.setData({
       type: 'FeatureCollection',
-      features: simCrowdState.npcs.map((n, idx) => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(n.lat, n.lon) }, properties: { id: `npc_${idx}`, iconId: n.iconId || `pixel-npc-${idx % 12}` }
-      }))
+      features: simCrowdState.npcs.map((n, idx) => {
+        const phase = ((idx + simCrowdState.stepPhase) % 2) + 1;
+        return {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: toLngLat(n.lat, n.lon) },
+          properties: { id: `npc_${idx}`, iconId: `pixel-npc-${idx % 12}-f${phase}` }
+        };
+      })
     });
   }
   const vehSrc = map.getSource('sim-vehicles-src');
@@ -2550,11 +2671,35 @@ function tryMovePlayerStep(dLat, dLon) {
   return true;
 }
 
+let playerWalkAnimTimer = null;
+let playerWalkFrameIdx = 1;
+
 function setWalkingVisual(isWalking) {
   if (playerState.walking === isWalking) return;
   playerState.walking = isWalking;
   if (playerMarker) {
-    playerMarker.getElement().classList.toggle('walking', isWalking);
+    const el = playerMarker.getElement();
+    el.classList.toggle('walking', isWalking);
+    const sprite = el.querySelector('.player-3d-sprite');
+    const frames = window.__PIXEL_HERO_FRAMES__;
+    if (isWalking && sprite && Array.isArray(frames) && frames.length >= 3) {
+      if (playerWalkAnimTimer) clearInterval(playerWalkAnimTimer);
+      playerWalkFrameIdx = 1;
+      sprite.src = frames[playerWalkFrameIdx];
+      playerWalkAnimTimer = setInterval(() => {
+        if (!playerState.walking) return;
+        playerWalkFrameIdx = playerWalkFrameIdx === 1 ? 2 : 1;
+        sprite.src = frames[playerWalkFrameIdx];
+      }, 150);
+    } else {
+      if (playerWalkAnimTimer) {
+        clearInterval(playerWalkAnimTimer);
+        playerWalkAnimTimer = null;
+      }
+      if (sprite && Array.isArray(frames) && frames[0]) {
+        sprite.src = frames[0];
+      }
+    }
   }
 }
 
