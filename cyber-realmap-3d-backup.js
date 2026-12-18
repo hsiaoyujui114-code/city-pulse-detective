@@ -416,24 +416,22 @@ function buildPure3DStyle() {
           'line-opacity': 0.65
         }
       },
-      // 人行道（Z16+ 街道近距自動浮現淺米石磚人行道，緊貼柏油路兩側）
+      // 人行道（依真實公尺比例指數縮放：道路兩側各約 1.8m 寬石磚人行道，Z16+ 浮現）
       {
         id: 'road-sidewalk', type: 'line', source: 'merged', 'source-layer': 'road',
         minzoom: 16,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#ddd6c7',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 17, 0.95],
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 16, 0, 16.8, 0.92],
           'line-width': [
-            'interpolate', ['linear'], ['zoom'],
-            16, ['match', ['get', 'class'], 'major', 11, 'secondary', 8, 5],
-            18, ['match', ['get', 'class'], 'major', 18, 'secondary', 13, 8.5],
-            20, ['match', ['get', 'class'], 'major', 42, 'secondary', 30, 19],
-            22, ['match', ['get', 'class'], 'major', 78, 'secondary', 54, 34]
+            'interpolate', ['exponential', 2], ['zoom'],
+            16, ['match', ['get', 'class'], 'major', 16, 'secondary', 11, 7],
+            20.6, ['match', ['get', 'class'], 'major', 380, 'secondary', 260, 165]
           ]
         }
       },
-      // 柏油路汽車道（遠景為清爽米灰，Z16.5+ 拉近自然過渡成真實台北深灰柏油路面）
+      // 柏油路汽車道（依真實台北道路寬度指數縮放：幹道約 14m、次要約 9m、巷弄約 5.5m）
       {
         id: 'road', type: 'line', source: 'merged', 'source-layer': 'road',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -444,16 +442,15 @@ function buildPure3DStyle() {
             17.2, ['match', ['get', 'class'], 'major', '#475569', 'secondary', '#525f73', '#64748b']
           ],
           'line-width': [
-            'interpolate', ['linear'], ['zoom'],
+            'interpolate', ['exponential', 2], ['zoom'],
             10, ['match', ['get', 'class'], 'major', 1.2, 'secondary', 0.8, 0.5],
-            14, ['match', ['get', 'class'], 'major', 3, 'secondary', 2, 1],
-            18, ['match', ['get', 'class'], 'major', 10, 'secondary', 7, 4],
-            20, ['match', ['get', 'class'], 'major', 28, 'secondary', 19, 11],
-            22, ['match', ['get', 'class'], 'major', 56, 'secondary', 38, 22]
+            14, ['match', ['get', 'class'], 'major', 3.2, 'secondary', 2.1, 1.3],
+            16, ['match', ['get', 'class'], 'major', 13, 'secondary', 8.4, 5.2],
+            20.6, ['match', ['get', 'class'], 'major', 310, 'secondary', 200, 124]
           ]
         }
       },
-      // 汽車道虛線標線（Z17+ 幹道中央黃／白虛線）
+      // 汽車道虛線標線（約 0.15m 實寬標線，Z17+ 顯示）
       {
         id: 'road-lane-markings', type: 'line', source: 'merged', 'source-layer': 'road',
         minzoom: 17,
@@ -461,8 +458,8 @@ function buildPure3DStyle() {
         paint: {
           'line-color': ['match', ['get', 'class'], 'major', '#facc15', '#e2e8f0'],
           'line-opacity': 0.85,
-          'line-dasharray': [3, 3],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 17, 1, 20.6, 2.6]
+          'line-dasharray': [4, 4],
+          'line-width': ['interpolate', ['exponential', 2], ['zoom'], 17, 0.8, 20.6, 3.5]
         }
       },
       // 路燈（放在 building-3d 下方，嚴格貼近路緣地面、絕不浮在建築屋頂上，z13.5+ 可見，預設 OFF）
@@ -1022,14 +1019,14 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
 
-  // 377 店家（3D 迷你超商店面模型，minzoom 15.5，標籤延後至 17.2 並加大間距避免壓住路名與調查員，預設 ON）
+  // 377 店家（依真實約 3.4m 店面高度隨縮放指數等比縮放，Z20.6 ≈ 74px）
   map.addSource('stores-src', { type: 'geojson', data: buildStoresGeoJSON('all') });
   map.addLayer({
     id: 'stores-circle', type: 'symbol', source: 'stores-src', minzoom: 15.5,
     layout: {
       'icon-image': 'icon-store-3d',
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 0.28, 18, 0.48, 20.6, 0.78],
+      'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 15.5, 0.08, 18, 0.24, 20.6, 0.92],
       'icon-allow-overlap': false,
       'icon-padding': 4
     }
@@ -1402,8 +1399,9 @@ function addAllGameGeoJSONLayers() {
     layout: { 'line-cap': 'butt', 'line-join': 'round' },
     paint: {
       'line-color': '#b91c1c',
-      'line-opacity': 0.58,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 15.5, 3, 18, 6, 20.6, 13]
+      'line-opacity': 0.62,
+      // 真實台北公車專用道寬約 3.5m（Z20.6 ≈ 78px）
+      'line-width': ['interpolate', ['exponential', 2], ['zoom'], 15.5, 2.3, 18, 13, 20.6, 78]
     }
   }, map.getLayer('building-3d') ? 'building-3d' : undefined);
   map.addLayer({
@@ -1482,7 +1480,13 @@ function addAllGameGeoJSONLayers() {
     layout: {
       'icon-image': ['get', 'icon'],
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 16.5, 0.36, 18.5, 0.56, 20.6, 0.85],
+      // 依真實高度等比縮放（top-level zoom interpolate）：消防栓 0.85m、郵筒 1.35m、候車亭 3.0m、捷運出口 4.2m
+      'icon-size': [
+        'interpolate', ['exponential', 2], ['zoom'],
+        16.5, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.02, 'icon-micro-postbox', 0.03, 'icon-micro-shelter', 0.05, 'icon-micro-exit', 0.07, 0.04],
+        18.5, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.06, 'icon-micro-postbox', 0.09, 'icon-micro-shelter', 0.19, 'icon-micro-exit', 0.28, 0.12],
+        20.6, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.24, 'icon-micro-postbox', 0.38, 'icon-micro-shelter', 0.78, 'icon-micro-exit', 1.15, 0.50]
+      ],
       'icon-allow-overlap': true,
       'text-field': ['get', 'label'],
       'text-size': 10,
@@ -1494,7 +1498,7 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }
   });
 
-  // 模擬路人（12 位不同外觀像素 RPG 小人）與車輛（4 種比例剛好貼合車道的像素小黃／轎車／公車，避免重疊成團）
+  // 模擬路人（真實身高約 1.7m，Z20.6 ≈ 38px）與車輛（小黃／轎車約 4.2m 長、公車約 10m 長，真實比例隨縮放等比變化）
   map.addSource('sim-npcs-src', { type: 'geojson', data: emptyFC });
   map.addSource('sim-vehicles-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
@@ -1503,9 +1507,9 @@ function addAllGameGeoJSONLayers() {
       visibility: layerVisibility.simCrowd ? 'visible' : 'none',
       'icon-image': ['get', 'iconId'],
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.55, 17, 0.85, 20.6, 1.25],
+      'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 16, 0.14, 18, 0.32, 20.6, 1.18],
       'icon-allow-overlap': false,
-      'icon-padding': 6
+      'icon-padding': 4
     }
   });
   map.addLayer({
@@ -1514,9 +1518,14 @@ function addAllGameGeoJSONLayers() {
       visibility: layerVisibility.simCrowd ? 'visible' : 'none',
       'icon-image': ['get', 'iconId'],
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.55, 17, 0.82, 20.6, 1.15],
+      'icon-size': [
+        'interpolate', ['exponential', 2], ['zoom'],
+        16, ['match', ['get', 'iconId'], 'pixel-veh-bus', 0.20, 0.14],
+        18, ['match', ['get', 'iconId'], 'pixel-veh-bus', 0.54, 0.36],
+        20.6, ['match', ['get', 'iconId'], 'pixel-veh-bus', 2.45, 1.65]
+      ],
       'icon-allow-overlap': false,
-      'icon-padding': 8
+      'icon-padding': 6
     }
   });
 
@@ -1546,7 +1555,7 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#0c4a6e', 'text-halo-color': '#ffffff', 'text-halo-width': 2 }
   });
 
-  // 即時公車（像素台北公車圖示）與列車（預設 OFF）
+  // 即時公車（真實約 10m 公車比例，隨縮放指數縮放）與列車（預設 OFF）
   map.addSource('live-buses-src', { type: 'geojson', data: emptyFC });
   map.addSource('live-rail-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
@@ -1555,7 +1564,7 @@ function addAllGameGeoJSONLayers() {
       visibility: 'none',
       'icon-image': 'pixel-veh-bus',
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.45, 16, 0.85, 20.6, 1.2],
+      'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 12, 0.25, 16, 0.45, 18, 0.72, 20.6, 2.45],
       'icon-allow-overlap': true
     }
   });
@@ -2576,6 +2585,23 @@ function initPlayerMarker() {
   playerMarker = new maplibregl.Marker({ element: wrap, anchor: 'bottom' })
     .setLngLat(toLngLat(playerState.lat, playerState.lon))
     .addTo(map);
+  updatePlayerRealWorldScale();
+}
+
+function updatePlayerRealWorldScale() {
+  if (!playerMarker || !map) return;
+  const z = map.getZoom();
+  // 台北緯度 25.05°N：每公尺對應像素數 ≈ 22.4 * 2^(z - 20.6)；主角真實身高 1.7m（遠景保底 28px 方便辨識）
+  const pxPerMeter = 22.4 * Math.pow(2, z - 20.6);
+  const targetH = Math.round(Math.max(28, Math.min(82, 1.75 * pxPerMeter)));
+  const el = playerMarker.getElement();
+  const core = el.querySelector('.player-avatar-core');
+  el.style.width = `${targetH + 4}px`;
+  el.style.height = `${targetH + 6}px`;
+  if (core) {
+    core.style.width = `${targetH}px`;
+    core.style.height = `${targetH}px`;
+  }
 }
 
 function isCollidingWithBuilding(lat, lon) {
@@ -3683,7 +3709,10 @@ function initPureMapLibre3D() {
     if (!initialTilesRendered) finishInitialRender();
   });
 
-  map.on('move', updateCameraHUD);
+  map.on('move', () => {
+    updateCameraHUD();
+    updatePlayerRealWorldScale();
+  });
   map.on('moveend', () => {
     updateCameraHUD();
     updateBuildingCountHUD();
