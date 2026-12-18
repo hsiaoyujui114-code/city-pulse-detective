@@ -1021,7 +1021,178 @@ function addAllGameGeoJSONLayers() {
 
   // （已統一精簡：移除 6 層重複雕刻擠出層，改回單層 8 類彩色建築＋Cool Map 即時太陽側光，確保全開也不卡）
 
-  // 註冊 160×160 預留圖示（與 3D PNG 同尺寸，確保 map.updateImage 100% 成功無縫替換成真實 3D 公仔與載具！）
+  // 繪製復古像素 RPG 小人（16×16 像素格放大至 64×64，對齊截圖可愛深色描邊像素風格，每人髮型服裝皆不同）
+  const drawPixelCharacterCanvas = (cfg) => {
+    const scale = 4; // 16×16 -> 64×64
+    const c = document.createElement('canvas');
+    c.width = 16 * scale;
+    c.height = 16 * scale;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const O = '#2d2a38'; // 深色像素外框
+    const S = cfg.skin || '#f6c7a8'; // 膚色
+    const H = cfg.hair;
+    const H2 = cfg.hairShade || cfg.hair;
+    const J = cfg.jacket;
+    const I = cfg.inner || '#e2e8f0';
+    const P = cfg.pants || '#3b4252';
+    const B = cfg.shoes || '#26232e';
+    const K = cfg.hat || null;
+
+    const px = (x, y, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+    };
+
+    // 頭部外框與頭髮
+    px(4, 1, 8, 1, O);
+    px(3, 2, 10, 6, O);
+    px(4, 2, 8, 5, H);
+    px(4, 2, 8, 2, H2);
+    if (K) {
+      // 帽子／鴨舌帽
+      px(3, 1, 10, 2, O);
+      px(4, 1, 8, 2, K);
+      px(3, 3, 10, 1, K);
+    }
+    if (cfg.style === 'long' || cfg.style === 'bob') {
+      // 長髮／鮑伯頭兩側垂髮
+      px(3, 5, 2, cfg.style === 'long' ? 6 : 3, O);
+      px(11, 5, 2, cfg.style === 'long' ? 6 : 3, O);
+      px(3, 5, 1, cfg.style === 'long' ? 5 : 2, H);
+      px(12, 5, 1, cfg.style === 'long' ? 5 : 2, H);
+    } else if (cfg.style === 'twintail') {
+      px(2, 4, 2, 5, H);
+      px(12, 4, 2, 5, H);
+    } else if (cfg.style === 'spiky') {
+      px(5, 0, 2, 1, H);
+      px(9, 0, 2, 1, H);
+    }
+
+    // 臉部與像素小眼睛（可愛 Q 版比例）
+    px(4, 5, 8, 4, S);
+    px(4, 4, 2, 2, H); // 瀏海
+    px(10, 4, 2, 1, H);
+    px(5, 6, 1, 2, O); // 左眼
+    px(10, 6, 1, 2, O); // 右眼
+    px(4, 8, 8, 1, O); // 下巴描邊
+    if (cfg.glasses) {
+      px(4, 6, 3, 1, '#38bdf8');
+      px(9, 6, 3, 1, '#38bdf8');
+    }
+
+    // 身體／外套＋內搭＋手臂
+    px(3, 9, 10, 4, O);
+    px(4, 9, 8, 4, J);
+    px(7, 9, 2, 4, I); // 內搭衣領
+    if (cfg.plaid) {
+      px(5, 10, 1, 1, '#ef4444');
+      px(10, 10, 1, 1, '#ef4444');
+      px(5, 12, 1, 1, '#ef4444');
+      px(10, 12, 1, 1, '#ef4444');
+    }
+    px(3, 10, 1, 2, S); // 左手
+    px(12, 10, 1, 2, S); // 右手
+
+    // 褲子／裙子與小鞋子
+    px(4, 13, 8, 2, O);
+    px(5, 13, 2, 2, P);
+    px(9, 13, 2, 2, P);
+    px(4, 15, 3, 1, B);
+    px(9, 15, 3, 1, B);
+
+    return c;
+  };
+
+  // 繪製復古像素風小車／計程車／公車（20×14 像素放大至 80×56，比例剛好貼合馬路車道）
+  const drawPixelVehicleCanvas = (kind) => {
+    const scale = 3;
+    const c = document.createElement('canvas');
+    c.width = 24 * scale;
+    c.height = 16 * scale;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const O = '#1e293b';
+    const px = (x, y, w, h, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x * scale, y * scale, w * scale, h * scale);
+    };
+
+    if (kind === 'bus') {
+      // 台北像素低地板公車（白＋藍綠條紋）
+      px(2, 3, 20, 10, O);
+      px(3, 4, 18, 8, '#f8fafc');
+      px(3, 5, 18, 3, '#38bdf8'); // 車窗
+      px(8, 5, 1, 3, '#1e293b');
+      px(14, 5, 1, 3, '#1e293b');
+      px(3, 9, 18, 1, '#10b981'); // 綠條紋
+      px(3, 10, 18, 2, '#0284c7'); // 藍下擺
+      px(5, 12, 3, 2, O);
+      px(16, 12, 3, 2, O);
+      px(6, 12, 1, 1, '#cbd5e1');
+      px(17, 12, 1, 1, '#cbd5e1');
+    } else {
+      const body = kind === 'taxi' ? '#facc15' : (kind === 'white' ? '#f1f5f9' : '#3b82f6');
+      const roof = kind === 'taxi' ? '#fde047' : (kind === 'white' ? '#ffffff' : '#60a5fa');
+      if (kind === 'taxi') {
+        px(10, 2, 4, 2, O);
+        px(11, 2, 2, 1, '#ffffff'); // TAXI 燈
+      }
+      px(6, 4, 12, 4, O);
+      px(7, 5, 10, 3, roof);
+      px(8, 5, 3, 2, '#334155'); // 前窗
+      px(12, 5, 4, 2, '#334155'); // 後窗
+      px(3, 7, 18, 5, O);
+      px(4, 8, 16, 3, body);
+      px(4, 9, 2, 1, '#fef08a'); // 頭燈
+      px(18, 9, 2, 1, '#ef4444'); // 尾燈
+      px(6, 11, 3, 2, O);
+      px(15, 11, 3, 2, O);
+      px(7, 11, 1, 1, '#cbd5e1');
+      px(16, 11, 1, 1, '#cbd5e1');
+    }
+    return c;
+  };
+
+  // 12 位長相、髮型、服裝完全不同的像素 RPG 台北路人
+  const PIXEL_NPC_PROFILES = [
+    { hair: '#6b4c3b', hairShade: '#8b634b', jacket: '#3b4252', inner: '#e2e8f0', pants: '#475569', plaid: true, style: 'short' },
+    { hair: '#1e293b', hairShade: '#334155', jacket: '#f472b6', inner: '#ffffff', pants: '#3b82f6', style: 'long' },
+    { hair: '#451a03', hairShade: '#78350f', jacket: '#10b981', inner: '#fef08a', pants: '#334155', style: 'bob' },
+    { hair: '#0f766e', hairShade: '#14b8a6', jacket: '#f59e0b', inner: '#ffffff', pants: '#1e3a8a', style: 'spiky' },
+    { hair: '#b45309', hairShade: '#d97706', jacket: '#6366f1', inner: '#f8fafc', pants: '#1f2937', glasses: true, style: 'short' },
+    { hair: '#7c2d12', hairShade: '#9a3412', jacket: '#ef4444', inner: '#fde68a', pants: '#4b5563', style: 'twintail' },
+    { hair: '#334155', hairShade: '#475569', jacket: '#0ea5e9', inner: '#f1f5f9', pants: '#1e293b', hat: '#1e293b', style: 'short' },
+    { hair: '#eab308', hairShade: '#facc15', jacket: '#ec4899', inner: '#ffffff', pants: '#334155', style: 'bob' },
+    { hair: '#581c87', hairShade: '#7e22ce', jacket: '#14b8a6', inner: '#f8fafc', pants: '#312e81', style: 'long' },
+    { hair: '#1f2937', hairShade: '#374151', jacket: '#d97706', inner: '#fef3c7', pants: '#3f3f46', glasses: true, style: 'short' },
+    { hair: '#991b1b', hairShade: '#dc2626', jacket: '#2563eb', inner: '#ffffff', pants: '#1e293b', style: 'spiky' },
+    { hair: '#94a3b8', hairShade: '#cbd5e1', jacket: '#4f46e5', inner: '#e0e7ff', pants: '#1f2937', style: 'bob' }
+  ];
+
+  PIXEL_NPC_PROFILES.forEach((prof, idx) => {
+    const id = `pixel-npc-${idx}`;
+    if (!map.hasImage(id)) {
+      const c = drawPixelCharacterCanvas(prof);
+      map.addImage(id, c.getContext('2d').getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
+    }
+  });
+
+  ['taxi', 'white', 'blue', 'bus'].forEach(kind => {
+    const id = `pixel-veh-${kind}`;
+    if (!map.hasImage(id)) {
+      const c = drawPixelVehicleCanvas(kind);
+      map.addImage(id, c.getContext('2d').getImageData(0, 0, c.width, c.height), { pixelRatio: 2 });
+    }
+  });
+
+  // 註冊主角像素圖 DataURL 供 initPlayerMarker 使用
+  window.__PIXEL_HERO_DATA_URL__ = drawPixelCharacterCanvas({
+    hair: '#5c4033', hairShade: '#7c5844', hat: '#1e293b',
+    jacket: '#c2a67d', inner: '#1d4ed8', pants: '#334155', plaid: false, style: 'short'
+  }).toDataURL('image/png');
+
+  // 註冊 160×160 預留圖示（案件地標、超商、捷運出口、候車亭、郵筒、消防栓）
   const registerBadgeIcon = (id, bg, border, emoji) => {
     if (map.hasImage(id)) return;
     const size = 160;
@@ -1043,9 +1214,6 @@ function addAllGameGeoJSONLayers() {
     const imgData = ctx.getImageData(0, 0, size, size);
     map.addImage(id, imgData, { pixelRatio: 2 });
   };
-  registerBadgeIcon('icon-npc-walker', '#0284c7', '#ffffff', '🚶');
-  registerBadgeIcon('icon-sim-car', '#ea580c', '#fef08a', '🚗');
-  registerBadgeIcon('icon-sim-bus', '#d97706', '#ffffff', '🚌');
   registerBadgeIcon('icon-case-pin-3d', '#dc2626', '#fef08a', '🔍');
   registerBadgeIcon('icon-store-3d', '#16a34a', '#ffffff', '🏪');
   registerBadgeIcon('icon-micro-exit', '#1d4ed8', '#ffffff', '🚇');
@@ -1073,9 +1241,6 @@ function addAllGameGeoJSONLayers() {
     };
     img.src = absUrl;
   };
-  load3DSpriteIcon('icon-npc-walker', 'assets/npc-pedestrian-3d.png');
-  load3DSpriteIcon('icon-sim-car', 'assets/vehicle-car-3d.png');
-  load3DSpriteIcon('icon-sim-bus', 'assets/vehicle-bus-3d.png');
   load3DSpriteIcon('icon-case-pin-3d', 'assets/case-pin-3d.png');
   load3DSpriteIcon('icon-store-3d', 'assets/store-3d.png');
   load3DSpriteIcon('icon-micro-exit', 'assets/mrt-exit-3d.png');
@@ -1223,18 +1388,18 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }
   });
 
-  // 模擬路人（3D 公仔，上限 12）與車輛（3D 小黃計程車＋3D 台北公車，上限 8，預設 ON 且在玩家附近街道生成）
+  // 模擬路人（12 位不同外觀像素 RPG 小人）與車輛（4 種比例剛好貼合車道的像素小黃／轎車／公車，避免重疊成團）
   map.addSource('sim-npcs-src', { type: 'geojson', data: emptyFC });
   map.addSource('sim-vehicles-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
     id: 'sim-npcs-icon', type: 'symbol', source: 'sim-npcs-src',
     layout: {
       visibility: layerVisibility.simCrowd ? 'visible' : 'none',
-      'icon-image': 'icon-npc-walker',
+      'icon-image': ['get', 'iconId'],
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.36, 16, 0.56, 20.6, 1.05],
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.55, 17, 0.85, 20.6, 1.25],
+      'icon-allow-overlap': false,
+      'icon-padding': 6
     }
   });
   map.addLayer({
@@ -1243,9 +1408,9 @@ function addAllGameGeoJSONLayers() {
       visibility: layerVisibility.simCrowd ? 'visible' : 'none',
       'icon-image': ['get', 'iconId'],
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.42, 16, 0.66, 20.6, 1.18],
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.55, 17, 0.82, 20.6, 1.15],
+      'icon-allow-overlap': false,
+      'icon-padding': 8
     }
   });
 
@@ -1275,16 +1440,16 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#0c4a6e', 'text-halo-color': '#ffffff', 'text-halo-width': 2 }
   });
 
-  // 即時公車（3D 台北公車圖示）與列車（預設 OFF）
+  // 即時公車（像素台北公車圖示）與列車（預設 OFF）
   map.addSource('live-buses-src', { type: 'geojson', data: emptyFC });
   map.addSource('live-rail-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
     id: 'live-buses-circle', type: 'symbol', source: 'live-buses-src',
     layout: {
       visibility: 'none',
-      'icon-image': 'icon-sim-bus',
+      'icon-image': 'pixel-veh-bus',
       'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.25, 16, 0.52, 20.6, 0.92],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.45, 16, 0.85, 20.6, 1.2],
       'icon-allow-overlap': true
     }
   });
@@ -2010,30 +2175,37 @@ function isPointOnRoad(lat, lon) {
   }
 }
 
-function spawnSimEntity(type) {
-  const speed = type === 'vehicle' ? 0.000042 : 0.000014;
-  const iconId = type === 'vehicle' ? (Math.random() < 0.3 ? 'icon-sim-bus' : 'icon-sim-car') : 'icon-npc-walker';
+function spawnSimEntity(type, slotIdx, existingList) {
+  const speed = type === 'vehicle' ? 0.000038 : 0.000012;
+  const vehPool = ['pixel-veh-taxi', 'pixel-veh-white', 'pixel-veh-blue', 'pixel-veh-bus'];
+  const iconId = type === 'vehicle'
+    ? vehPool[(slotIdx || 0) % vehPool.length]
+    : `pixel-npc-${(slotIdx || 0) % 12}`;
   let lat = playerState.lat;
   let lon = playerState.lon;
   let placed = false;
-  // 優先 32 次嘗試：嚴格限制生成在真實道路（road 圖層）上且絕不落在建築、公園或廣場內
-  for (let tries = 0; tries < 32; tries++) {
+  const others = Array.isArray(existingList) ? existingList : [];
+
+  // 嚴格限制在真實道路上生成，且彼此保持至少 18 公尺間距，絕不擠成一團！
+  for (let tries = 0; tries < 36; tries++) {
     const angle = Math.random() * Math.PI * 2;
-    const distDeg = 0.00006 + Math.random() * 0.00042; // 約 6m~50m（就在玩家身邊街道）
+    const distDeg = 0.00014 + Math.random() * 0.00072; // 約 15m~95m 均勻分散
     const candLat = playerState.lat + Math.sin(angle) * distDeg;
     const candLon = playerState.lon + Math.cos(angle) * distDeg * 1.1;
-    if (isPointOnRoad(candLat, candLon) && !isPointInsideBuildingFootprint(candLat, candLon)) {
+    if (!isPointOnRoad(candLat, candLon) || isPointInsideBuildingFootprint(candLat, candLon)) continue;
+    const tooClose = others.some(o => o && calcDistanceMeters(candLat, candLon, o.lat, o.lon) < 18);
+    if (!tooClose) {
       lat = candLat;
       lon = candLon;
       placed = true;
       break;
     }
   }
-  // 若當下鏡頭尚未涵蓋道路，沿忠孝西路／玩家所在街道軸線微偏移
   if (!placed) {
-    const offset = (Math.random() - 0.5) * 0.00035;
-    lat = playerState.lat + (Math.random() - 0.5) * 0.00004;
-    lon = playerState.lon + offset;
+    const spreadAng = ((slotIdx || 0) * 1.35) % (Math.PI * 2);
+    const spreadR = 0.00022 + ((slotIdx || 0) % 4) * 0.00014;
+    lat = playerState.lat + Math.sin(spreadAng) * spreadR;
+    lon = playerState.lon + Math.cos(spreadAng) * spreadR * 1.1;
   }
   const dir = Math.random() * Math.PI * 2;
   return {
@@ -2045,8 +2217,14 @@ function spawnSimEntity(type) {
 }
 
 function initSimCrowdEntities() {
-  simCrowdState.npcs = Array.from({ length: 12 }, () => spawnSimEntity('npc'));
-  simCrowdState.vehicles = Array.from({ length: 8 }, () => spawnSimEntity('vehicle'));
+  simCrowdState.npcs = [];
+  for (let i = 0; i < 12; i++) {
+    simCrowdState.npcs.push(spawnSimEntity('npc', i, simCrowdState.npcs));
+  }
+  simCrowdState.vehicles = [];
+  for (let i = 0; i < 6; i++) {
+    simCrowdState.vehicles.push(spawnSimEntity('vehicle', i, simCrowdState.vehicles));
+  }
 }
 
 function tickSimCrowd() {
@@ -2081,8 +2259,8 @@ function tickSimCrowd() {
         e.dLon = ndLon;
       }
       const dist = calcDistanceMeters(playerState.lat, playerState.lon, e.lat, e.lon);
-      if (dist > 80 || isPointInsideBuildingFootprint(e.lat, e.lon)) {
-        arr[i] = spawnSimEntity(type);
+      if (dist > 110 || isPointInsideBuildingFootprint(e.lat, e.lon)) {
+        arr[i] = spawnSimEntity(type, i, arr);
       }
     }
   };
@@ -2095,7 +2273,7 @@ function tickSimCrowd() {
     npcSrc.setData({
       type: 'FeatureCollection',
       features: simCrowdState.npcs.map((n, idx) => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(n.lat, n.lon) }, properties: { id: `npc_${idx}`, iconId: n.iconId || 'icon-npc-walker' }
+        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(n.lat, n.lon) }, properties: { id: `npc_${idx}`, iconId: n.iconId || `pixel-npc-${idx % 12}` }
       }))
     });
   }
@@ -2104,7 +2282,7 @@ function tickSimCrowd() {
     vehSrc.setData({
       type: 'FeatureCollection',
       features: simCrowdState.vehicles.map((v, idx) => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(v.lat, v.lon) }, properties: { id: `veh_${idx}`, iconId: v.iconId || 'icon-sim-car' }
+        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(v.lat, v.lon) }, properties: { id: `veh_${idx}`, iconId: v.iconId || 'pixel-veh-taxi' }
       }))
     });
   }
@@ -2257,10 +2435,11 @@ function stopLiveTransit() {
 function initPlayerMarker() {
   const wrap = document.createElement('div');
   wrap.className = 'player-avatar-marker';
+  const heroSrc = window.__PIXEL_HERO_DATA_URL__ || 'assets/player-detective-3d.png';
   wrap.innerHTML = `
     <div class="player-heading-ring"><div class="player-heading-arrow"></div></div>
     <div class="player-avatar-core">
-      <img class="player-3d-sprite" src="assets/player-detective-3d.png" alt="都會調查員 3D 角色" draggable="false">
+      <img class="player-3d-sprite" src="${heroSrc}" alt="都會調查員像素 RPG 角色" draggable="false">
       <span class="player-ghost-badge" aria-hidden="true">👻</span>
     </div>
   `;

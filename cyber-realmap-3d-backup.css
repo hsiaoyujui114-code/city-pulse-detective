@@ -809,8 +809,8 @@ html, body {
 
 /* 玩家單一 MapLibre Marker（含朝向旋轉箭頭與走路律動動畫） */
 .player-avatar-marker {
-  width: 58px;
-  height: 64px;
+  width: 44px;
+  height: 48px;
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -822,13 +822,13 @@ html, body {
 
 .player-heading-ring {
   position: absolute;
-  bottom: -6px;
+  bottom: -5px;
   left: 50%;
-  width: 38px;
-  height: 38px;
-  margin-left: -19px;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(2, 132, 199, 0.08) 70%, transparent 100%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, rgba(2, 132, 199, 0.06) 70%, transparent 100%);
   border: 2px dashed rgba(56, 189, 248, 0.85);
   transition: transform 0.1s linear;
   pointer-events: none;
@@ -837,22 +837,22 @@ html, body {
 
 .player-heading-arrow {
   position: absolute;
-  top: -9px;
+  top: -8px;
   left: 50%;
   transform: translateX(-50%);
   width: 0;
   height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 10px solid #0284c7;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 9px solid #0284c7;
   filter: drop-shadow(0 0 2px #ffffff);
 }
 
 .player-avatar-core {
   position: relative;
   z-index: 2;
-  width: 56px;
-  height: 56px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -864,45 +864,47 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 6px 8px rgba(15, 23, 42, 0.55));
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 4px 5px rgba(15, 23, 42, 0.48));
   pointer-events: none;
   user-select: none;
-  transition: transform 0.14s ease, filter 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
 }
 
 .player-ghost-badge {
   position: absolute;
   top: -12px;
   right: -2px;
-  font-size: 18px;
+  font-size: 16px;
   display: none;
   filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.95));
 }
 
-/* 遊戲模式超近街道視角：3D 人物公仔大幅放大站立於街面 */
+/* 遊戲模式街道視角：像素 RPG 主角清晰比例（對齊截圖樣式） */
 .player-avatar-marker.game-scale {
-  width: 104px;
-  height: 112px;
+  width: 62px;
+  height: 66px;
 }
 
 .player-avatar-marker.game-scale .player-avatar-core {
-  width: 104px;
-  height: 104px;
+  width: 60px;
+  height: 60px;
 }
 
 .player-avatar-marker.game-scale .player-heading-ring {
-  bottom: -10px;
-  width: 58px;
-  height: 58px;
-  margin-left: -29px;
-  border-width: 3px;
+  bottom: -7px;
+  width: 42px;
+  height: 42px;
+  margin-left: -21px;
+  border-width: 2.5px;
 }
 
 .player-avatar-marker.game-scale .player-heading-arrow {
-  top: -13px;
-  border-left-width: 8px;
-  border-right-width: 8px;
-  border-bottom-width: 15px;
+  top: -10px;
+  border-left-width: 6px;
+  border-right-width: 6px;
+  border-bottom-width: 11px;
 }
 
 .player-avatar-marker.ghost .player-3d-sprite {
