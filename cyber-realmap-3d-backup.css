@@ -935,8 +935,11 @@ html, body {
   right: 0;
   bottom: 0;
   z-index: 40;
-  padding: 5px 12px;
-  background: rgba(15, 23, 42, 0.88);
+  min-height: 28px;
+  line-height: 1.45;
+  padding: 6px 12px calc(7px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.9);
   border-top: 1px solid rgba(148, 163, 184, 0.25);
   font-size: 11px;
   color: #cbd5e1;
