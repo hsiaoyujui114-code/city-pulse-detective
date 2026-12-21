@@ -428,12 +428,12 @@ function buildPure3DStyle() {
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 16.5, 0.96],
           'line-width': [
             'interpolate', ['exponential', 2], ['zoom'],
-            16, ['match', ['get', 'class'], 'major', 17.5, 'secondary', 12.5, 8],
-            20.6, ['match', ['get', 'class'], 'major', 415, 'secondary', 290, 185]
+            16, ['match', ['get', 'class'], 'major', 16.5, 'secondary', 11.5, 7.6],
+            20.6, ['match', ['get', 'class'], 'major', 385, 'secondary', 265, 170]
           ]
         }
       },
-      // 柏油路汽車道（依真實台北道路寬度指數縮放：幹道約 14m、次要約 9m、巷弄約 5.5m）
+      // 柏油路汽車道（依真實台北道路寬度指數縮放，保留外側人行道與行道樹空間，避免車道吞沒路樹）
       {
         id: 'road', type: 'line', source: 'merged', 'source-layer': 'road',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -447,8 +447,8 @@ function buildPure3DStyle() {
             'interpolate', ['exponential', 2], ['zoom'],
             10, ['match', ['get', 'class'], 'major', 1.2, 'secondary', 0.8, 0.5],
             14, ['match', ['get', 'class'], 'major', 3.2, 'secondary', 2.1, 1.3],
-            16, ['match', ['get', 'class'], 'major', 13, 'secondary', 8.4, 5.2],
-            20.6, ['match', ['get', 'class'], 'major', 310, 'secondary', 200, 124]
+            16, ['match', ['get', 'class'], 'major', 11.5, 'secondary', 7.6, 4.8],
+            20.6, ['match', ['get', 'class'], 'major', 265, 'secondary', 175, 110]
           ]
         }
       },
@@ -477,17 +477,17 @@ function buildPure3DStyle() {
         layout: { visibility: 'none' },
         paint: { 'circle-radius': 3.8, 'circle-color': '#fef08a', 'circle-opacity': 0.85, 'circle-stroke-color': '#f59e0b', 'circle-stroke-width': 1 }
       },
-      // 3D 樹木（嚴格置於 building-3d 下方，配合 100% 不透明建築自動遮擋屋頂誤標樹點，只顯示街道旁與公園地面行道樹！）
+      // 3D 像素立體行道樹（具樹幹與多層光影樹冠，告別平貼綠圓點，自動碰撞防密擠）
       {
-        id: 'tree-3d', type: 'circle', source: 'merged', 'source-layer': 'tree',
-        minzoom: 16.2,
-        layout: { visibility: 'visible' },
-        paint: {
-          'circle-color': '#4d9452',
-          'circle-stroke-color': '#2f6b35',
-          'circle-stroke-width': 1.2,
-          'circle-opacity': 0.88,
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 16.2, 2.5, 18.5, 5.5, 20.6, 9.5]
+        id: 'tree-3d', type: 'symbol', source: 'merged', 'source-layer': 'tree',
+        minzoom: 16.5,
+        layout: {
+          visibility: 'visible',
+          'icon-image': 'pixel-tree-3d',
+          'icon-anchor': 'bottom',
+          'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 16.5, 0.24, 18.5, 0.54, 20.6, 1.32],
+          'icon-allow-overlap': false,
+          'icon-padding': 16
         }
       },
       // 隱藏式 2D 建築底面碰撞層（只測地面 footprint，避免 3D 高樓屋頂傾斜投影誤擋街道）
@@ -571,27 +571,27 @@ function buildPure3DStyle() {
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.5, 16, 3.5, 18, 5]
         }
       },
-      // 分級路名（手機依護欄隱藏，街道層級優先顯示）
+      // 分級路名（強制貼合柏油路面 pitch-alignment:'map' 並加大間距，杜絕路名重複 3~4 次浮在建築屋頂上！）
       {
         id: 'road-label-major', type: 'symbol', source: 'merged', 'source-layer': 'road',
         minzoom: 11.5,
         filter: ['all', ['==', ['get', 'class'], 'major'], ['!=', ['get', 'name'], '']],
-        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 13, 'symbol-spacing': 380, 'text-padding': 6, 'symbol-sort-key': 3 },
-        paint: { 'text-color': '#4a4238', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.6 }
+        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-pitch-alignment': 'map', 'text-rotation-alignment': 'map', 'text-max-angle': 25, 'text-field': ['get', 'name'], 'text-size': 13, 'symbol-spacing': 620, 'text-padding': 12, 'symbol-sort-key': 3 },
+        paint: { 'text-color': '#3f3a32', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.8 }
       },
       {
         id: 'road-label-secondary', type: 'symbol', source: 'merged', 'source-layer': 'road',
         minzoom: 13.5,
         filter: ['all', ['==', ['get', 'class'], 'secondary'], ['!=', ['get', 'name'], '']],
-        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 12, 'symbol-spacing': 340, 'text-padding': 6, 'symbol-sort-key': 4 },
-        paint: { 'text-color': '#5a5148', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.5 }
+        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-pitch-alignment': 'map', 'text-rotation-alignment': 'map', 'text-max-angle': 25, 'text-field': ['get', 'name'], 'text-size': 12, 'symbol-spacing': 560, 'text-padding': 12, 'symbol-sort-key': 4 },
+        paint: { 'text-color': '#4f483f', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.6 }
       },
       {
         id: 'road-label-minor', type: 'symbol', source: 'merged', 'source-layer': 'road',
-        minzoom: 15.5,
+        minzoom: 15.8,
         filter: ['all', ['==', ['get', 'class'], 'minor'], ['!=', ['get', 'name'], '']],
-        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11, 'symbol-spacing': 300, 'text-padding': 6, 'symbol-sort-key': 5 },
-        paint: { 'text-color': '#6b6156', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.4 }
+        layout: { visibility: mobile ? 'none' : 'visible', 'symbol-placement': 'line', 'text-pitch-alignment': 'map', 'text-rotation-alignment': 'map', 'text-max-angle': 25, 'text-field': ['get', 'name'], 'text-size': 11, 'symbol-spacing': 500, 'text-padding': 12, 'symbol-sort-key': 5 },
+        paint: { 'text-color': '#5c5349', 'text-halo-color': '#f7f4ec', 'text-halo-width': 1.5 }
       },
       // 高速公路／交流道編號（預設 ON）
       {
@@ -861,9 +861,41 @@ function buildTransitGeoJSON() {
 }
 
 const snappedStoreCache = new Map();
+const snappedCaseCache = new Map();
+
+function hasRenderedBuildingFootprints() {
+  if (!map || !map.getLayer('building-footprint-hit')) return false;
+  try {
+    const hits = map.queryRenderedFeatures({ layers: ['building-footprint-hit'] });
+    return hits && hits.length > 0;
+  } catch (_) {
+    return false;
+  }
+}
+
+function snapPointOffBuildingRoof(lat, lon) {
+  if (!isPointInsideBuildingFootprint(lat, lon, 8)) return null;
+  // 先找最近人行道／路邊，再退回離建築外緣 ≥8px 的開闊街道（半徑 12m~58m）
+  const radii = [0.00012, 0.00022, 0.00034, 0.00046, 0.00056];
+  for (let pass = 0; pass < 2; pass++) {
+    for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+      const r = radii[rIdx];
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI * 2) / 12;
+        const cLat = lat + Math.sin(ang) * r;
+        const cLon = lon + Math.cos(ang) * r * 1.1;
+        const ok = pass === 0
+          ? isPointOnSidewalk(cLat, cLon)
+          : !isPointInsideBuildingFootprint(cLat, cLon, 8);
+        if (ok) return { lat: cLat, lon: cLon };
+      }
+    }
+  }
+  return null;
+}
 
 function snapVisibleStoresOffRoof() {
-  if (!map || map.getZoom() < 16.5 || !map.getLayer('building-footprint-hit')) return;
+  if (!map || map.getZoom() < 15.8 || !hasRenderedBuildingFootprints()) return;
   const bounds = map.getBounds();
   if (!bounds) return;
   let changed = false;
@@ -873,33 +905,42 @@ function snapVisibleStoresOffRoof() {
     const key = s.id || s.name;
     if (snappedStoreCache.has(key)) continue;
     if (!bounds.contains([s.lon, s.lat])) continue;
-    if (!isPointInsideBuildingFootprint(s.lat, s.lon)) {
-      snappedStoreCache.set(key, true);
-      continue;
-    }
-    // 若門市座標落在建築屋頂內，沿 8 方向找最近街道／人行道外緣（半徑 10m~35m）
-    const radii = [0.00010, 0.00018, 0.00028, 0.00038];
-    let moved = false;
-    for (let rIdx = 0; rIdx < radii.length && !moved; rIdx++) {
-      const r = radii[rIdx];
-      for (let a = 0; a < 8; a++) {
-        const ang = (a * Math.PI) / 4;
-        const cLat = s.lat + Math.sin(ang) * r;
-        const cLon = s.lon + Math.cos(ang) * r * 1.1;
-        if (!isPointInsideBuildingFootprint(cLat, cLon)) {
-          s.lat = cLat;
-          s.lon = cLon;
-          moved = true;
-          changed = true;
-          break;
-        }
-      }
+    const nudged = snapPointOffBuildingRoof(s.lat, s.lon);
+    if (nudged) {
+      s.lat = nudged.lat;
+      s.lon = nudged.lon;
+      changed = true;
     }
     snappedStoreCache.set(key, true);
   }
   if (changed) {
     const src = map.getSource('stores-src');
     if (src) src.setData(buildStoresGeoJSON(selectedStoreBrand));
+  }
+}
+
+function snapVisibleCasesOffRoof() {
+  if (!map || map.getZoom() < 15.8 || !hasRenderedBuildingFootprints()) return;
+  const bounds = map.getBounds();
+  if (!bounds) return;
+  let changed = false;
+  for (let i = 0; i < CASES_LIST.length; i++) {
+    const c = CASES_LIST[i];
+    if (typeof c.lat !== 'number' || typeof c.lon !== 'number') continue;
+    const key = c.id;
+    if (snappedCaseCache.has(key)) continue;
+    if (!bounds.contains([c.lon, c.lat])) continue;
+    const nudged = snapPointOffBuildingRoof(c.lat, c.lon);
+    if (nudged) {
+      c.lat = nudged.lat;
+      c.lon = nudged.lon;
+      changed = true;
+    }
+    snappedCaseCache.set(key, true);
+  }
+  if (changed) {
+    const src = map.getSource('cases-src');
+    if (src) src.setData(buildCasesGeoJSON());
   }
 }
 
@@ -1018,13 +1059,14 @@ function addAllGameGeoJSONLayers() {
     paint: { 'circle-radius': 8, 'circle-color': '#3b82f6', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 }
   });
 
-  // 大地標高度標籤（預設 ON）
+  // 大地標高度標籤（僅於總覽層級 Z11.5~16.5 顯示，街道近景自動隱藏避免浮在牆面或屋頂上！）
   map.addSource('landmark-heights-src', { type: 'geojson', data: buildLandmarkHeightsGeoJSON() });
   map.addLayer({
     id: 'landmark-height-label',
     type: 'symbol',
     source: 'landmark-heights-src',
     minzoom: 11.5,
+    maxzoom: 16.5,
     layout: {
       visibility: 'visible',
       'text-field': ['concat', '🗼 ', ['get', 'name'], ' ', ['to-string', ['get', 'height']], 'm'],
@@ -1037,7 +1079,7 @@ function addAllGameGeoJSONLayers() {
     paint: { 'text-color': '#1e293b', 'text-halo-color': '#fef08a', 'text-halo-width': 2 }
   });
 
-  // 四軌路線與車站（圓點置於 building-3d 下方，且街道近景 Z17+ 自動隱藏總覽大圓點與站名避免壓在台北車站屋頂上！）
+  // 四軌路線與車站（圓點置於 building-3d 下方，且街道近景 Z16.5+ 自動隱藏總覽大圓點與站名避免壓在台北車站屋頂上！）
   const beforeBldgTop = map.getLayer('building-3d') ? 'building-3d' : undefined;
   map.addSource('transit-lines-src', { type: 'geojson', data: transitData.lines });
   map.addSource('transit-stations-src', { type: 'geojson', data: transitData.stations });
@@ -1053,14 +1095,14 @@ function addAllGameGeoJSONLayers() {
     paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-opacity': 0.92 }
   }, beforeBldgTop);
   map.addLayer({
-    id: 'transit-stations-circle', type: 'circle', source: 'transit-stations-src', minzoom: 11, maxzoom: 17,
+    id: 'transit-stations-circle', type: 'circle', source: 'transit-stations-src', minzoom: 11, maxzoom: 16.5,
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 16, 6.5],
       'circle-color': '#ffffff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2.2
     }
   }, beforeBldgTop);
   map.addLayer({
-    id: 'transit-stations-label', type: 'symbol', source: 'transit-stations-src', minzoom: 13, maxzoom: 17,
+    id: 'transit-stations-label', type: 'symbol', source: 'transit-stations-src', minzoom: 13, maxzoom: 16.5,
     layout: { 'text-field': ['concat', ['get', 'code'], ' ', ['get', 'name']], 'text-size': 11, 'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-optional': true, 'text-padding': 6, 'text-allow-overlap': false, 'symbol-sort-key': 2 },
     paint: { 'text-color': '#0f172a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   });
@@ -1350,20 +1392,52 @@ function addAllGameGeoJSONLayers() {
   load3DSpriteIcon('icon-micro-postbox', 'assets/postbox-3d.png');
   load3DSpriteIcon('icon-micro-hydrant', 'assets/hydrant-3d.png');
 
-  // 50 宗案件（3D 紅金放大鏡立體地標，最高標籤優先度，預設 ON）
+  // 註冊 64×64 像素立體行道樹圖示（含地面陰影、樹幹、三層光影圓樹冠，告別平面綠貼紙）
+  const registerPixelTreeSprite = () => {
+    if (!map || map.hasImage('pixel-tree-3d')) return;
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 4, y * 4, w * 4, h * 4); };
+    // 地面陰影
+    px(4, 14, 8, 2, 'rgba(15,23,42,0.28)');
+    // 樹幹（深棕外框＋亮木色）
+    px(6, 10, 4, 5, '#4a2e1b');
+    px(7, 10, 2, 5, '#7c4d2b');
+    px(7, 11, 1, 3, '#9a653e');
+    // 樹冠外框與深綠底層
+    px(4, 2, 8, 9, '#1f4d28');
+    px(3, 3, 10, 7, '#1f4d28');
+    px(2, 5, 12, 4, '#1f4d28');
+    // 中層翠綠
+    px(4, 3, 8, 7, '#2f7a3d');
+    px(3, 4, 10, 5, '#2f7a3d');
+    // 亮部樹冠高光（受光面）
+    px(4, 3, 6, 4, '#4aa356');
+    px(5, 2, 5, 3, '#68bf6e');
+    px(5, 3, 3, 2, '#8cd689');
+    map.addImage('pixel-tree-3d', ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+  };
+  registerPixelTreeSprite();
+
+  // 50 宗案件（3D 紅金放大鏡立體地標，貼地防浮屋頂，預設 ON）
   map.addSource('cases-src', { type: 'geojson', data: buildCasesGeoJSON() });
   map.addLayer({
     id: 'cases-circle', type: 'symbol', source: 'cases-src',
     layout: {
       'icon-image': 'icon-case-pin-3d',
       'icon-anchor': 'bottom',
+      'icon-pitch-alignment': 'map',
       'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.32, 16, 0.56, 20.6, 0.85],
-      'icon-allow-overlap': true
+      'icon-allow-overlap': false,
+      'icon-padding': 4
     }
   });
   map.addLayer({
     id: 'cases-label', type: 'symbol', source: 'cases-src', minzoom: 12,
-    layout: { 'text-field': ['get', 'id'], 'text-size': 11, 'text-offset': [0, 0.35], 'text-anchor': 'top', 'text-padding': 6, 'text-allow-overlap': false, 'text-optional': true, 'symbol-sort-key': 1 },
+    layout: { 'text-field': ['get', 'id'], 'text-size': 11, 'text-offset': [0, 0.35], 'text-anchor': 'top', 'text-pitch-alignment': 'map', 'text-padding': 8, 'text-allow-overlap': false, 'text-optional': true, 'symbol-sort-key': 1 },
     paint: { 'text-color': '#991b1b', 'text-halo-color': '#fef9c3', 'text-halo-width': 2 }
   });
 
@@ -1391,30 +1465,7 @@ function addAllGameGeoJSONLayers() {
     [[25.0468, 121.5172], [25.0432, 121.5172]], [[25.0468, 121.5168], [25.0432, 121.5168]],
     [[25.0461, 121.5125], [25.0461, 121.5195]], [[25.0427, 121.5042], [25.0427, 121.5082]]
   ];
-  const microFurniture = [
-    // 捷運與地下街出口（精準對齊忠孝西路一段南北側人行道緣，絕不落在建築屋頂上！）
-    { icon: 'icon-micro-exit', label: 'Z1 出口', lat: 25.04642, lon: 121.51660 },
-    { icon: 'icon-micro-exit', label: 'Z2 出口', lat: 25.04642, lon: 121.51615 },
-    { icon: 'icon-micro-exit', label: 'Z4 出口', lat: 25.04640, lon: 121.51695 },
-    { icon: 'icon-micro-exit', label: 'M3 出口', lat: 25.04668, lon: 121.51845 },
-    { icon: 'icon-micro-exit', label: 'M4 出口', lat: 25.04670, lon: 121.51775 },
-    { icon: 'icon-micro-exit', label: 'M5 出口', lat: 25.04642, lon: 121.51740 },
-    { icon: 'icon-micro-exit', label: 'M6 出口', lat: 25.04640, lon: 121.51815 },
-    { icon: 'icon-micro-exit', label: '西門 1 出口', lat: 25.04232, lon: 121.50780 },
-    { icon: 'icon-micro-exit', label: '西門 6 出口', lat: 25.04238, lon: 121.50830 },
-    // 智慧公車候車亭（對齊忠孝西路中央公車島／路緣）
-    { icon: 'icon-micro-shelter', label: '北車西向候車亭', lat: 25.04660, lon: 121.51625 },
-    { icon: 'icon-micro-shelter', label: '北車東向候車亭', lat: 25.04652, lon: 121.51775 },
-    { icon: 'icon-micro-shelter', label: '館前路候車亭', lat: 25.04560, lon: 121.51702 },
-    { icon: 'icon-micro-shelter', label: '西門站候車亭', lat: 25.04280, lon: 121.50855 },
-    // 郵筒與消防栓（對齊人行道緣）
-    { icon: 'icon-micro-postbox', label: '中華郵政雙色郵筒', lat: 25.04638, lon: 121.51672 },
-    { icon: 'icon-micro-postbox', label: '重慶南路郵筒', lat: 25.04500, lon: 121.51365 },
-    { icon: 'icon-micro-postbox', label: '西門郵筒', lat: 25.04225, lon: 121.50755 },
-    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04638, lon: 121.51608 },
-    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04490, lon: 121.51688 },
-    { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04252, lon: 121.50730 }
-  ];
+  const microFurniture = MICRO_FURNITURE_LIST;
 
   // 台北真實公車專用道走廊（紅磚色專用道鋪面＋公車專用道標字，覆蓋忠孝西路、中華路、民權東西路、南京東西路、信義路、仁愛路、羅斯福路、松江路、敦化南北路）
   const taipeiBusLanes = [
@@ -1528,9 +1579,9 @@ function addAllGameGeoJSONLayers() {
       }))
     }
   });
-  // 街景設施（捷運出口、候車亭、郵筒、消防栓）改為地面貼平（pitch-alignment:'map'），絕不立在建築屋頂或牆面！
+  // 街景設施（捷運出口 Z1~M6、候車亭、郵筒、消防栓）提高出口標籤優先權，讓台北車站周邊清楚顯示出口編號
   map.addLayer({
-    id: 'street-micro-furniture', type: 'symbol', source: 'street-micro-furniture-src', minzoom: 16.5,
+    id: 'street-micro-furniture', type: 'symbol', source: 'street-micro-furniture-src', minzoom: 15.8,
     layout: {
       'icon-image': ['get', 'icon'],
       'icon-anchor': 'bottom',
@@ -1538,21 +1589,22 @@ function addAllGameGeoJSONLayers() {
       // 依真實高度等比縮放（top-level zoom interpolate）：消防栓 0.85m、郵筒 1.35m、候車亭 3.0m、捷運出口 4.2m
       'icon-size': [
         'interpolate', ['exponential', 2], ['zoom'],
-        16.5, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.02, 'icon-micro-postbox', 0.03, 'icon-micro-shelter', 0.05, 'icon-micro-exit', 0.07, 0.04],
+        15.8, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.02, 'icon-micro-postbox', 0.03, 'icon-micro-shelter', 0.05, 'icon-micro-exit', 0.08, 0.04],
         18.5, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.06, 'icon-micro-postbox', 0.09, 'icon-micro-shelter', 0.19, 'icon-micro-exit', 0.28, 0.12],
         20.6, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.24, 'icon-micro-postbox', 0.38, 'icon-micro-shelter', 0.78, 'icon-micro-exit', 1.15, 0.50]
       ],
       'icon-allow-overlap': false,
-      'icon-padding': 4,
+      'icon-padding': 2,
       'text-field': ['get', 'label'],
-      'text-size': 10,
+      'text-size': 11,
       'text-offset': [0, 0.35],
       'text-anchor': 'top',
       'text-pitch-alignment': 'map',
-      'text-optional': true,
-      'text-padding': 10
+      'text-optional': false,
+      'text-padding': 4,
+      'symbol-sort-key': 2
     },
-    paint: { 'text-color': '#1e293b', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 }
+    paint: { 'text-color': '#1e3a8a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 }
   }, beforeBldg);
 
   // 模擬路人（瀏覽模式 Z16.5+ 與遊戲模式 Z20.6 皆清楚可辨識，走人行道／路邊）與車輛（小黃／轎車／公車，走柏油車道）
@@ -1838,18 +1890,36 @@ function setLayerGroupVisible(groupKey, visible) {
         map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
       }
     });
-    // 關閉「377 連鎖門市」時，同步過濾 PMTiles shop 層內的 convenience（7-Eleven／全家等）避免像關不掉
+    // 關閉「377 連鎖門市」時，徹底隱藏門市點與文字、清除開啟中的門市 Popup，並同步過濾 PMTiles shop 層內的便利商店／連鎖咖啡避免殘留「7-Eleven」
     if (groupKey === 'stores') {
+      const notChainStore = ['all',
+        ['!=', ['get', 'cat'], 'convenience'],
+        ['!', ['in', ['get', 'name'], ['literal', ['7-Eleven', '7-ELEVEN', '統一超商', '全家', '全家便利商店', 'FamilyMart', '萊爾富', 'OK超商', '星巴克', 'Starbucks']]]]
+      ];
       if (map.getLayer('shop-dot')) {
         map.setFilter('shop-dot', visible
           ? ['==', ['get', 'rank'], 1]
-          : ['all', ['==', ['get', 'rank'], 1], ['!=', ['get', 'cat'], 'convenience']]);
+          : ['all', ['==', ['get', 'rank'], 1], notChainStore]);
+      }
+      if (map.getLayer('shop-label-2')) {
+        map.setFilter('shop-label-2', visible
+          ? ['all', ['<=', ['get', 'rank'], 2], ['!=', ['get', 'cat'], 'convenience']]
+          : ['all', ['<=', ['get', 'rank'], 2], notChainStore]);
       }
       if (map.getLayer('shop-label-3')) {
         map.setFilter('shop-label-3', visible
           ? ['any', ['==', ['get', 'rank'], 3], ['==', ['get', 'cat'], 'convenience']]
-          : ['all', ['==', ['get', 'rank'], 3], ['!=', ['get', 'cat'], 'convenience']]);
+          : ['all', ['==', ['get', 'rank'], 3], notChainStore]);
       }
+      if (!visible) {
+        if (activePopup) {
+          activePopup.remove();
+          activePopup = null;
+        }
+      } else {
+        snapVisibleStoresOffRoof();
+      }
+      map.triggerRepaint();
     }
   }
   if (groupKey === 'cases' && miniMap && miniMap.getLayer('mini-cases-dot')) {
@@ -1979,6 +2049,26 @@ function applyDayNightTheme(mode) {
   setP(map, 'street-lamp-dot', 'circle-radius', cfg.lampRadius);
   setP(map, 'street-lamp-glow', 'circle-opacity', cfg.glowOpacity);
   setP(map, 'street-lamp-glow', 'circle-radius', cfg.glowRadius);
+
+  // 夜間模式同步路名與地名標籤為「亮色字＋深藍光暈」，徹底消除黑夜白斜條反差問題！
+  const isNight = phase === 'night';
+  const roadLabelColor = isNight ? '#e2e8f0' : '#3f3a32';
+  const roadLabelHalo = isNight ? '#0f172a' : '#f7f4ec';
+  ['road-label-major', 'road-label-secondary', 'road-label-minor', 'rail-label'].forEach(lid => {
+    setP(map, lid, 'text-color', roadLabelColor);
+    setP(map, lid, 'text-halo-color', roadLabelHalo);
+  });
+  ['place-label-1', 'place-label-2', 'place-label-3'].forEach(lid => {
+    setP(map, lid, 'text-color', isNight ? '#f8fafc' : '#2d261f');
+    setP(map, lid, 'text-halo-color', isNight ? '#0f172a' : '#f7f4ec');
+  });
+  ['waterway-label-river', 'waterway-label-stream'].forEach(lid => {
+    setP(map, lid, 'text-color', isNight ? '#7dd3fc' : '#2f6f9f');
+    setP(map, lid, 'text-halo-color', isNight ? '#0f172a' : '#eef5fb');
+  });
+  setP(map, 'street-micro-furniture', 'text-color', isNight ? '#93c5fd' : '#1e3a8a');
+  setP(map, 'street-micro-furniture', 'text-halo-color', isNight ? '#0f172a' : '#ffffff');
+
   if (phase === 'night' && !layerVisibility.streetLamps) {
     setLayerGroupVisible('streetLamps', true);
   }
@@ -2048,8 +2138,38 @@ function toggleRainEffect(forceState) {
 // ──────────────────────────────────────────
 // 8. 整合搜尋框與我的位置 GPS（遊戲模式絕不瞬移玩家！）
 // ──────────────────────────────────────────
+const MICRO_FURNITURE_LIST = [
+  // 捷運與地下街出口（精準對齊忠孝西路一段南北側人行道緣，絕不落在建築屋頂上！）
+  { icon: 'icon-micro-exit', label: 'Z1 出口', searchName: '台北車站 Z1 出口', lat: 25.04642, lon: 121.51660 },
+  { icon: 'icon-micro-exit', label: 'Z2 出口', searchName: '台北車站 Z2 出口', lat: 25.04642, lon: 121.51615 },
+  { icon: 'icon-micro-exit', label: 'Z4 出口', searchName: '台北車站 Z4 出口', lat: 25.04640, lon: 121.51695 },
+  { icon: 'icon-micro-exit', label: 'M3 出口', searchName: '台北車站 M3 出口', lat: 25.04668, lon: 121.51845 },
+  { icon: 'icon-micro-exit', label: 'M4 出口', searchName: '台北車站 M4 出口', lat: 25.04670, lon: 121.51775 },
+  { icon: 'icon-micro-exit', label: 'M5 出口', searchName: '台北車站 M5 出口', lat: 25.04642, lon: 121.51740 },
+  { icon: 'icon-micro-exit', label: 'M6 出口', searchName: '台北車站 M6 出口', lat: 25.04640, lon: 121.51815 },
+  { icon: 'icon-micro-exit', label: '西門 1 出口', searchName: '西門站 1 號出口', lat: 25.04232, lon: 121.50780 },
+  { icon: 'icon-micro-exit', label: '西門 6 出口', searchName: '西門站 6 號出口', lat: 25.04238, lon: 121.50830 },
+  // 智慧公車候車亭（對齊忠孝西路中央公車島／路緣）
+  { icon: 'icon-micro-shelter', label: '北車西向候車亭', lat: 25.04660, lon: 121.51625 },
+  { icon: 'icon-micro-shelter', label: '北車東向候車亭', lat: 25.04652, lon: 121.51775 },
+  { icon: 'icon-micro-shelter', label: '館前路候車亭', lat: 25.04560, lon: 121.51702 },
+  { icon: 'icon-micro-shelter', label: '西門站候車亭', lat: 25.04280, lon: 121.50855 },
+  // 郵筒與消防栓（對齊人行道緣）
+  { icon: 'icon-micro-postbox', label: '中華郵政雙色郵筒', lat: 25.04638, lon: 121.51672 },
+  { icon: 'icon-micro-postbox', label: '重慶南路郵筒', lat: 25.04500, lon: 121.51365 },
+  { icon: 'icon-micro-postbox', label: '西門郵筒', lat: 25.04225, lon: 121.50755 },
+  { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04638, lon: 121.51608 },
+  { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04490, lon: 121.51688 },
+  { icon: 'icon-micro-hydrant', label: '消防栓', lat: 25.04252, lon: 121.50730 }
+];
+
 function buildSearchIndex() {
   const items = [];
+  MICRO_FURNITURE_LIST.forEach((f, idx) => {
+    if (f.icon === 'icon-micro-exit') {
+      items.push({ kind: 'exit', id: `exit_${idx}`, name: f.searchName || f.label, sub: `捷運出口 · ${f.label}`, lat: f.lat, lon: f.lon });
+    }
+  });
   CASES_LIST.forEach(c => {
     if (typeof c.lat === 'number' && typeof c.lon === 'number') {
       items.push({ kind: 'case', id: c.id, name: `${c.id} ${c.title}`, sub: `案件 · ${c.district || ''}`, lat: c.lat, lon: c.lon });
@@ -2171,17 +2291,28 @@ function updateNavRouteVisual() {
   const dist = calcDistanceMeters(playerState.lat, playerState.lon, activeNavTarget.lat, activeNavTarget.lon);
 
   if (src) {
+    const startLL = toLngLat(playerState.lat, playerState.lon);
+    const endLL = toLngLat(activeNavTarget.lat, activeNavTarget.lon);
+    let lineCoords = [startLL, endLL];
+    // 距離超過 60m 時改走棋盤格 L 型街廓折線（優先挑不壓建築的轉折角），視覺更貼合台北街道！
+    if (dist > 60) {
+      const c1 = { lat: playerState.lat, lon: activeNavTarget.lon };
+      const c2 = { lat: activeNavTarget.lat, lon: playerState.lon };
+      const c1Blocked = isPointInsideBuildingFootprint(c1.lat, c1.lon, 6);
+      const corner = c1Blocked ? c2 : c1;
+      lineCoords = [startLL, toLngLat(corner.lat, corner.lon), endLL];
+    }
     src.setData({
       type: 'FeatureCollection',
       features: [
         {
           type: 'Feature',
-          geometry: { type: 'LineString', coordinates: [toLngLat(playerState.lat, playerState.lon), toLngLat(activeNavTarget.lat, activeNavTarget.lon)] },
+          geometry: { type: 'LineString', coordinates: lineCoords },
           properties: {}
         },
         {
           type: 'Feature',
-          geometry: { type: 'Point', coordinates: toLngLat(activeNavTarget.lat, activeNavTarget.lon) },
+          geometry: { type: 'Point', coordinates: endLL },
           properties: {}
         }
       ]
@@ -2326,14 +2457,15 @@ function closeStoreShopModal() {
 // ──────────────────────────────────────────
 // 10. 玩家附近模擬路人（上限 12）與車輛（上限 8，嚴格限於街道生成與移動，絕不上屋頂）
 // ──────────────────────────────────────────
-function isPointInsideBuildingFootprint(lat, lon) {
+function isPointInsideBuildingFootprint(lat, lon, padPx = 6) {
   if (!map) return false;
   const hitLayer = map.getLayer('building-footprint-hit') ? 'building-footprint-hit' : null;
   if (!hitLayer) return false;
   try {
     const pt = map.project(toLngLat(lat, lon));
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
-    const bbox = [[pt.x - 3, pt.y - 3], [pt.x + 3, pt.y + 3]];
+    const p = typeof padPx === 'number' ? padPx : 6;
+    const bbox = [[pt.x - p, pt.y - p], [pt.x + p, pt.y + p]];
     const hits = map.queryRenderedFeatures(bbox, { layers: [hitLayer] });
     return hits && hits.length > 0;
   } catch (e) {
@@ -2343,12 +2475,12 @@ function isPointInsideBuildingFootprint(lat, lon) {
 
 function isPointOnRoad(lat, lon) {
   if (!map || !map.getLayer('road')) return false;
-  // 瀏覽模式遠距視角下退回避開建築即可，街道模式（Z>=16）嚴格鎖在馬路上
-  if (map.getZoom() < 16) return !isPointInsideBuildingFootprint(lat, lon);
+  if (map.getZoom() < 15.5) return false;
+  if (isPointInsideBuildingFootprint(lat, lon, 7)) return false;
   try {
     const pt = map.project(toLngLat(lat, lon));
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
-    const bbox = [[pt.x - 16, pt.y - 16], [pt.x + 16, pt.y + 16]];
+    const bbox = [[pt.x - 4, pt.y - 4], [pt.x + 4, pt.y + 4]];
     const hits = map.queryRenderedFeatures(bbox, { layers: ['road'] });
     return hits && hits.length > 0;
   } catch (e) {
@@ -2358,16 +2490,16 @@ function isPointOnRoad(lat, lon) {
 
 function isPointOnSidewalk(lat, lon) {
   if (!map) return false;
-  if (isPointInsideBuildingFootprint(lat, lon)) return false;
-  if (map.getZoom() < 16 || !map.getLayer('road-sidewalk')) return !isPointInsideBuildingFootprint(lat, lon);
+  if (map.getZoom() < 15.5 || !map.getLayer('road-sidewalk')) return false;
+  if (isPointInsideBuildingFootprint(lat, lon, 7)) return false;
   try {
     const pt = map.project(toLngLat(lat, lon));
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
     const swHits = map.queryRenderedFeatures([[pt.x - 4, pt.y - 4], [pt.x + 4, pt.y + 4]], { layers: ['road-sidewalk'] });
     const rdHits = map.getLayer('road')
-      ? map.queryRenderedFeatures([[pt.x - 2, pt.y - 2], [pt.x + 2, pt.y + 2]], { layers: ['road'] })
+      ? map.queryRenderedFeatures([[pt.x - 3, pt.y - 3], [pt.x + 3, pt.y + 3]], { layers: ['road'] })
       : [];
-    // 在人行道帶上且不在柏油車道中央
+    // 嚴格在人行道外側帶上、不在柏油車道中央、且與建築底面保持 ≥7px 距離
     return swHits.length > 0 && rdHits.length === 0;
   } catch (e) {
     return false;
@@ -2375,8 +2507,8 @@ function isPointOnSidewalk(lat, lon) {
 }
 
 function spawnSimEntity(type, slotIdx, existingList) {
-  // 配合 450ms 節流更新率等比調整步距（視覺移動速度不變，CPU 查詢量砍 85%）
-  const speed = type === 'vehicle' ? 0.000068 : 0.000022;
+  // 配合 450ms 節流更新率等比調整步距（視覺移動速度不變，CPU 查詢量極低）
+  const speed = type === 'vehicle' ? 0.000062 : 0.000020;
   const vehPool = ['pixel-veh-taxi', 'pixel-veh-white', 'pixel-veh-blue', 'pixel-veh-bus'];
   const iconId = type === 'vehicle'
     ? vehPool[(slotIdx || 0) % vehPool.length]
@@ -2386,31 +2518,35 @@ function spawnSimEntity(type, slotIdx, existingList) {
   let placed = false;
   const others = Array.isArray(existingList) ? existingList : [];
 
-  // 路人優先生成在「人行道／路邊」，車輛嚴格生成在「柏油車道」，皆絕不落屋頂且保持 16m 間距
-  for (let tries = 0; tries < 36; tries++) {
-    const angle = Math.random() * Math.PI * 2;
-    const distDeg = 0.00010 + Math.random() * 0.00065; // 約 11m~85m（出生點與瀏覽近景皆看得到）
-    const candLat = playerState.lat + Math.sin(angle) * distDeg;
-    const candLon = playerState.lon + Math.cos(angle) * distDeg * 1.1;
-    const okZone = type === 'npc'
-      ? (isPointOnSidewalk(candLat, candLon) || (tries > 20 && isPointOnRoad(candLat, candLon) && !isPointInsideBuildingFootprint(candLat, candLon)))
-      : (isPointOnRoad(candLat, candLon) && !isPointInsideBuildingFootprint(candLat, candLon));
-    if (!okZone) continue;
-    const tooClose = others.some(o => o && calcDistanceMeters(candLat, candLon, o.lat, o.lon) < 16);
-    if (!tooClose) {
-      lat = candLat;
-      lon = candLon;
-      placed = true;
-      break;
+  // 嚴格分流：路人只允許生在「人行道帶」、車輛只允許生在「柏油車道」，皆絕不落廣場或建築邊緣
+  if (map && map.getZoom() >= 15.5) {
+    for (let tries = 0; tries < 44; tries++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distDeg = 0.00010 + Math.random() * 0.00062;
+      const candLat = playerState.lat + Math.sin(angle) * distDeg;
+      const candLon = playerState.lon + Math.cos(angle) * distDeg * 1.1;
+      const okZone = type === 'npc'
+        ? isPointOnSidewalk(candLat, candLon)
+        : isPointOnRoad(candLat, candLon);
+      if (!okZone) continue;
+      const tooClose = others.some(o => o && calcDistanceMeters(candLat, candLon, o.lat, o.lon) < 15);
+      if (!tooClose) {
+        lat = candLat;
+        lon = candLon;
+        placed = true;
+        break;
+      }
     }
   }
   if (!placed) {
-    // 安全保底：路人嚴格沿忠孝西路南北兩側人行道緣、車輛在忠孝西路車道中央，絕不落建築屋頂
-    const along = ((slotIdx || 0) - 5) * 0.00012;
-    lat = type === 'npc' ? (25.04638 + ((slotIdx || 0) % 2) * 0.00036) : 25.04658;
+    // 安全保底：路人嚴格沿忠孝西路南北兩側人行道緣、車輛嚴格在忠孝西路柏油車道中央，絕不落廣場或建築屋頂
+    const along = ((slotIdx || 0) - 5) * 0.00013;
+    lat = type === 'npc' ? (25.04637 + ((slotIdx || 0) % 2) * 0.00034) : 25.04654;
     lon = 121.51700 + along;
   }
-  const dir = Math.random() * Math.PI * 2;
+  // 預設沿東西向或南北向道路走，減少斜切穿進人行道或廣場
+  const cardinalDirs = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const dir = cardinalDirs[Math.floor(Math.random() * cardinalDirs.length)];
   return {
     lat, lon,
     dLat: Math.sin(dir) * speed,
@@ -2436,37 +2572,44 @@ function tickSimCrowd() {
   if (!layerVisibility.simCrowd || !map || document.hidden) return;
   if (!simCrowdState.npcs.length) initSimCrowdEntities();
   simCrowdTickCount++;
+  const canCheckZone = map.getZoom() >= 15.5;
 
   const updateList = (arr, type) => {
+    const checkZone = type === 'npc' ? isPointOnSidewalk : isPointOnRoad;
     for (let i = 0; i < arr.length; i++) {
       const e = arr[i];
       const nextLat = e.lat + e.dLat;
       const nextLon = e.lon + e.dLon;
-      // 分批節流碰撞查詢（每 3 幀錯峰查一次），將每秒 GPU 查詢從 144 次降到 ~13 次！
-      const shouldCheckCollision = ((simCrowdTickCount + i) % 3) === 0;
-      const hitsBldg = shouldCheckCollision ? isPointInsideBuildingFootprint(nextLat, nextLon) : false;
-      const onRoad = shouldCheckCollision ? isPointOnRoad(nextLat, nextLon) : true;
-      if (hitsBldg || !onRoad) {
-        const turn = Math.PI * (0.7 + Math.random() * 0.6);
-        const cos = Math.cos(turn), sin = Math.sin(turn);
-        const ndLat = e.dLat * cos - e.dLon * sin;
-        const ndLon = e.dLat * sin + e.dLon * cos;
-        e.dLat = ndLat;
-        e.dLon = ndLon;
+      // 每 450ms 全量檢查 18 隻角色（總計僅 ~40 次微查詢/秒），嚴格防止計程車開進廣場或路人走進車道／建築邊緣
+      const nextOk = !canCheckZone || checkZone(nextLat, nextLon);
+      if (!nextOk) {
+        // 嘗試左轉 90°、右轉 90° 或掉頭 180°，挑選仍在合法帶內的合法方向
+        const turns = [Math.PI / 2, -Math.PI / 2, Math.PI];
+        let turned = false;
+        for (let t = 0; t < turns.length; t++) {
+          const cos = Math.cos(turns[t]), sin = Math.sin(turns[t]);
+          const ndLat = e.dLat * cos - e.dLon * sin;
+          const ndLon = e.dLat * sin + e.dLon * cos;
+          if (!canCheckZone || checkZone(e.lat + ndLat, e.lon + ndLon)) {
+            e.dLat = ndLat;
+            e.dLon = ndLon;
+            e.lat += ndLat;
+            e.lon += ndLon;
+            turned = true;
+            break;
+          }
+        }
+        if (!turned) {
+          e.dLat = -e.dLat;
+          e.dLon = -e.dLon;
+        }
       } else {
         e.lat = nextLat;
         e.lon = nextLon;
       }
-      if (Math.random() < 0.05) {
-        const turn = (Math.random() - 0.5) * 0.45;
-        const cos = Math.cos(turn), sin = Math.sin(turn);
-        const ndLat = e.dLat * cos - e.dLon * sin;
-        const ndLon = e.dLat * sin + e.dLon * cos;
-        e.dLat = ndLat;
-        e.dLon = ndLon;
-      }
       const dist = calcDistanceMeters(playerState.lat, playerState.lon, e.lat, e.lon);
-      if (dist > 110 || (shouldCheckCollision && isPointInsideBuildingFootprint(e.lat, e.lon))) {
+      const curInvalid = canCheckZone && !checkZone(e.lat, e.lon);
+      if (dist > 110 || curInvalid) {
         arr[i] = spawnSimEntity(type, i, arr);
       }
     }
@@ -2705,22 +2848,28 @@ function isCollidingWithBuilding(lat, lon) {
 }
 
 function ensurePlayerOnOpenStreet() {
-  if (playerState.ghost || !map || !isCollidingWithBuilding(playerState.lat, playerState.lon)) return false;
-  // 若出生點或舊存檔座標落在建築底面內，自動沿 8 方向螺旋移出到最近街道空地
+  if (playerState.ghost || !map || !hasRenderedBuildingFootprints()) return false;
+  if (!isCollidingWithBuilding(playerState.lat, playerState.lon)) return false;
+  // 若出生點或舊存檔座標落在建築底面內，優先移至最近人行道／街道，絕不站在屋頂上！
   const radii = [0.00012, 0.00024, 0.00040, 0.00060, 0.00085, 0.00110];
-  for (let rIdx = 0; rIdx < radii.length; rIdx++) {
-    const r = radii[rIdx];
-    for (let a = 0; a < 8; a++) {
-      const ang = (a * Math.PI) / 4;
-      const candLat = playerState.lat + Math.sin(ang) * r;
-      const candLon = playerState.lon + Math.cos(ang) * r * 1.1;
-      if (!isCollidingWithBuilding(candLat, candLon)) {
-        playerState.lat = candLat;
-        playerState.lon = candLon;
-        if (playerMarker) playerMarker.setLngLat(toLngLat(candLat, candLon));
-        if (isGameMode) map.jumpTo({ center: toLngLat(candLat, candLon) });
-        saveState();
-        return true;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+      const r = radii[rIdx];
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI * 2) / 12;
+        const candLat = playerState.lat + Math.sin(ang) * r;
+        const candLon = playerState.lon + Math.cos(ang) * r * 1.1;
+        const ok = pass === 0
+          ? (isPointOnSidewalk(candLat, candLon) || isPointOnRoad(candLat, candLon))
+          : !isPointInsideBuildingFootprint(candLat, candLon, 8);
+        if (ok) {
+          playerState.lat = candLat;
+          playerState.lon = candLon;
+          if (playerMarker) playerMarker.setLngLat(toLngLat(candLat, candLon));
+          if (isGameMode) map.jumpTo({ center: toLngLat(candLat, candLon) });
+          saveState();
+          return true;
+        }
       }
     }
   }
@@ -2932,7 +3081,7 @@ function toggleGameMode(forceState) {
     if (returnBtn) returnBtn.hidden = !openedFullMapFromGame;
     if (hintPill) hintPill.textContent = '🎮 點擊回遊戲';
     if (map) {
-      map.easeTo({ pitch: 45, zoom: Math.min(map.getZoom(), 14.8), duration: 600 });
+      map.easeTo({ pitch: 45, zoom: Math.min(map.getZoom(), 16.5), duration: 550 });
     }
     showToast(openedFullMapFromGame
       ? '🗺️ 已展開完整地圖樣式（點上方「🎮 回到遊戲視角」或小地圖即可回遊戲）'
@@ -3194,6 +3343,7 @@ function ensureMini3DMap() {
     miniMapLastSyncKey = '';
     const miniHint = document.getElementById('minimapLoadingHint');
     if (miniHint) miniHint.classList.add('hidden');
+    applyDayNightTheme(currentDayNightMode || 'auto');
     renderMinimap();
   });
   miniMap.once('idle', () => {
@@ -3689,22 +3839,32 @@ function bindUIControls() {
   const btnCamNorth = document.getElementById('btnCamRotNorth');
   if (btnCamNorth) btnCamNorth.addEventListener('click', resetMapOrientation);
 
-  // 鍵盤連續移動（WASD / 方向鍵）、Q/E 旋轉視角、G 幽靈模式、Esc 關閉彈窗
+  // 鍵盤連續移動（支援實體鍵碼 e.code，即使開啟注音／中文輸入法 WASD 與 Q/E/G 也能 100% 順暢移動！）
+  const normalizeMoveKey = (e) => {
+    const codeMap = {
+      KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+      KeyQ: 'q', KeyE: 'e', KeyG: 'g',
+      ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
+      ShiftLeft: 'shift', ShiftRight: 'shift'
+    };
+    return codeMap[e.code] || (e.key ? e.key.toLowerCase() : '');
+  };
+
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' || e.code === 'Escape') {
       closeCaseBriefModal();
       closeBackpackPanel();
       closeStoreShopModal();
       if (activePopup) activePopup.remove();
       return;
     }
-    if (e.key === 'g' || e.key === 'G') {
+    const k = normalizeMoveKey(e);
+    if (k === 'g') {
       e.preventDefault();
       toggleGhostMode();
       return;
     }
-    const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
       if (k !== 'shift') e.preventDefault();
       pressedKeys.add(k);
@@ -3713,7 +3873,8 @@ function bindUIControls() {
   });
 
   window.addEventListener('keyup', (e) => {
-    pressedKeys.delete(e.key.toLowerCase());
+    pressedKeys.delete(normalizeMoveKey(e));
+    if (e.key) pressedKeys.delete(e.key.toLowerCase());
   });
   window.addEventListener('blur', () => {
     pressedKeys.clear();
@@ -3815,6 +3976,8 @@ function initPureMapLibre3D() {
     initialTilesRendered = true;
     hideMapLoadingOverlay();
     ensurePlayerOnOpenStreet();
+    snapVisibleStoresOffRoof();
+    snapVisibleCasesOffRoof();
     updateCameraHUD();
     updateBuildingCountHUD();
     updatePlayerRealWorldScale();
@@ -3885,17 +4048,39 @@ function initPureMapLibre3D() {
     updateCameraHUD();
     updatePlayerRealWorldScale();
   });
+  map.on('styleimagemissing', (e) => {
+    if (e && e.id === 'pixel-tree-3d' && !map.hasImage('pixel-tree-3d')) {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 4, y * 4, w * 4, h * 4); };
+      px(4, 14, 8, 2, 'rgba(15,23,42,0.28)');
+      px(6, 10, 4, 5, '#4a2e1b'); px(7, 10, 2, 5, '#7c4d2b'); px(7, 11, 1, 3, '#9a653e');
+      px(4, 2, 8, 9, '#1f4d28'); px(3, 3, 10, 7, '#1f4d28'); px(2, 5, 12, 4, '#1f4d28');
+      px(4, 3, 8, 7, '#2f7a3d'); px(3, 4, 10, 5, '#2f7a3d');
+      px(4, 3, 6, 4, '#4aa356'); px(5, 2, 5, 3, '#68bf6e'); px(5, 3, 3, 2, '#8cd689');
+      map.addImage('pixel-tree-3d', ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+    }
+  });
+
   map.on('moveend', () => {
     updateCameraHUD();
     updateBuildingCountHUD();
     updatePlayerRealWorldScale();
     snapVisibleStoresOffRoof();
+    snapVisibleCasesOffRoof();
     saveState();
   });
   map.on('zoomend', () => {
     updateCameraHUD();
     updateBuildingCountHUD();
     updatePlayerRealWorldScale();
+    if (map.getZoom() >= 15.8) {
+      ensurePlayerOnOpenStreet();
+      snapVisibleStoresOffRoof();
+      snapVisibleCasesOffRoof();
+    }
     // 瀏覽模式放大到街道層級（Z16+）時，確保出生點周邊馬路／人行道看得到路人與車輛
     if (layerVisibility.simCrowd && map.getZoom() >= 16) {
       if (!simCrowdState.timer) startSimCrowd();

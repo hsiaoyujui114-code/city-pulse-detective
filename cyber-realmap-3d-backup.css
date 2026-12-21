@@ -81,11 +81,11 @@ html, body {
 .map3d-attribution-badge {
   position: fixed;
   left: 12px;
-  bottom: 34px;
-  z-index: 50;
+  bottom: 36px;
+  z-index: 48;
   padding: 3px 9px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.86);
   color: #e2e8f0;
   border: 1px solid rgba(148, 163, 184, 0.45);
   font-size: 11px;
@@ -297,6 +297,7 @@ html, body {
   color: var(--text-muted);
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hud-val {
@@ -304,6 +305,8 @@ html, body {
   font-weight: 700;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -314,12 +317,14 @@ html, body {
 .hud-val.amber { color: #fbbf24; }
 
 .hud-mini-btn {
+  flex-shrink: 0;
   background: rgba(239, 68, 68, 0.25);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.5);
   border-radius: 4px;
-  padding: 0 5px;
+  padding: 1px 6px;
   font-size: 10px;
+  line-height: 1.3;
   cursor: pointer;
 }
 
@@ -812,7 +817,7 @@ html, body {
   width: 44px;
   height: 48px;
   position: relative;
-  z-index: 20;
+  z-index: 25;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -829,8 +834,9 @@ html, body {
   height: 32px;
   margin-left: -16px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.32) 0%, rgba(2, 132, 199, 0.06) 70%, transparent 100%);
-  border: 2px dashed rgba(56, 189, 248, 0.85);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(2, 132, 199, 0.14) 70%, transparent 100%);
+  border: 2px dashed rgba(56, 189, 248, 0.95);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
   transition: transform 0.1s linear;
   pointer-events: none;
   z-index: 1;
@@ -931,11 +937,11 @@ html, body {
   50% { transform: translateY(-7px) scale(1.04); }
 }
 
-/* 視角旋轉控制盤（右下角，支援點擊轉 30° 或長按連續 360° 旋轉） */
+/* 視角旋轉控制盤（右下角，避開底部 OpenStreetMap 版權與提示條，支援點擊轉 30° 或長按連續 360° 旋轉） */
 .cam-rotate-pad {
   position: fixed;
   right: 16px;
-  bottom: 42px;
+  bottom: 74px;
   z-index: 41;
   display: flex;
   align-items: center;
@@ -984,25 +990,34 @@ html, body {
   font-size: 14px;
 }
 
-/* 底部操作提示條（高 z-index 永不被右側面板或搖桿遮擋） */
+/* 底部操作提示條（固定單行不重疊，永不被右側面板或搖桿遮擋） */
 .bottom-hint-bar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 50;
-  min-height: 28px;
-  line-height: 1.45;
-  padding: 6px 12px calc(7px + env(safe-area-inset-bottom, 0px));
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
   box-sizing: border-box;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(15, 23, 42, 0.96);
   border-top: 1px solid rgba(148, 163, 184, 0.3);
   font-size: 11px;
+  line-height: 1;
   color: #cbd5e1;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.bottom-hint-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bottom-hint-bar kbd {
