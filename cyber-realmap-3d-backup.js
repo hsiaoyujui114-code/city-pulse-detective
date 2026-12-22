@@ -179,7 +179,7 @@ let playerWalkFrameIdx = 1;
 const measureState = { active: false, points: [] };
 
 // 路人與車流狀態
-const simCrowdState = { timer: null, npcs: [], vehicles: [], stepPhase: 1 };
+const simCrowdState = { timer: null, vehTimer: null, lastVehTickMs: 0, npcs: [], vehicles: [], roadPolylines: [], lastRoadPoolRefreshMs: 0, stepPhase: 1 };
 
 // 下雨特效狀態（預設 OFF）
 const rainState = { rafId: null, lastDrawMs: 0, drops: [] };
@@ -494,9 +494,10 @@ function drawPixelCharacterCanvas(cfg, frame = 0) {
   return c;
 }
 
+// 俯視貼地像素車輛（車頭一律朝正北 y=0，搭配 MapLibre icon-rotate + map 對齊，100% 沿道路方向行駛絕不橫著走）
 function drawPixelVehicleCanvas(kind) {
   const isBus = kind === 'bus';
-  const w = isBus ? 28 : 20, h = isBus ? 14 : 12, s = 4;
+  const w = isBus ? 16 : 14, h = isBus ? 36 : 24, s = 4;
   const c = document.createElement('canvas');
   c.width = w * s; c.height = h * s;
   const ctx = c.getContext('2d');
@@ -505,22 +506,52 @@ function drawPixelVehicleCanvas(kind) {
   const O = '#1e293b';
 
   if (isBus) {
-    px(1, 12, 26, 2, 'rgba(15,23,42,0.3)');
-    px(1, 2, 26, 10, O); px(2, 3, 24, 8, '#f8fafc');
-    px(2, 8, 24, 3, '#16a34a'); px(2, 3, 24, 1, '#15803d');
-    for (let x = 3; x <= 21; x += 4) px(x, 4, 3, 3, '#38bdf8');
-    px(4, 11, 4, 2, '#0f172a'); px(20, 11, 4, 2, '#0f172a');
-    px(25, 9, 1, 2, '#fef08a');
+    // 地面微陰影
+    px(1, 2, 15, 34, 'rgba(15,23,42,0.28)');
+    // 車身外框（車頭在上方 y=1，車尾在下方 y=34）
+    px(1, 1, 14, 34, O);
+    // 台北公車白綠車身
+    px(2, 2, 12, 32, '#f8fafc');
+    px(2, 2, 2, 32, '#16a34a');
+    px(12, 2, 2, 32, '#16a34a');
+    px(2, 2, 12, 2, '#15803d');
+    // 前擋風玻璃（車頭朝上）與後窗
+    px(3, 3, 10, 4, '#38bdf8');
+    px(4, 3, 8, 1, '#bae6fd');
+    px(4, 31, 8, 2, '#334155');
+    // 車頂冷氣與逃生口細節
+    px(4, 10, 8, 6, '#e2e8f0'); px(5, 11, 6, 4, '#cbd5e1');
+    px(4, 20, 8, 6, '#e2e8f0'); px(5, 21, 6, 4, '#cbd5e1');
+    // 車頭燈（黃白）與車尾煞車燈（紅）
+    px(2, 1, 3, 1, '#fef08a'); px(11, 1, 3, 1, '#fef08a');
+    px(2, 34, 3, 1, '#ef4444'); px(11, 34, 3, 1, '#ef4444');
   } else {
     const body = kind === 'taxi' ? '#facc15' : (kind === 'white' ? '#f1f5f9' : '#3b82f6');
     const roof = kind === 'taxi' ? '#eab308' : (kind === 'white' ? '#cbd5e1' : '#2563eb');
-    px(1, 10, 18, 2, 'rgba(15,23,42,0.28)');
-    px(4, 2, 12, 4, O); px(5, 3, 10, 3, roof);
-    px(6, 3, 3, 2, '#bae6fd'); px(11, 3, 3, 2, '#bae6fd');
-    if (kind === 'taxi') px(8, 1, 4, 1, '#dc2626');
-    px(1, 5, 18, 5, O); px(2, 6, 16, 3, body);
-    px(3, 9, 3, 2, '#0f172a'); px(14, 9, 3, 2, '#0f172a');
-    px(17, 7, 1, 2, '#fef08a'); px(2, 7, 1, 2, '#ef4444');
+    const hood = kind === 'taxi' ? '#fde047' : (kind === 'white' ? '#ffffff' : '#60a5fa');
+    // 地面微陰影
+    px(2, 2, 12, 22, 'rgba(15,23,42,0.28)');
+    // 四輪微露外緣
+    px(0, 4, 1, 4, '#0f172a'); px(13, 4, 1, 4, '#0f172a');
+    px(0, 16, 1, 4, '#0f172a'); px(13, 16, 1, 4, '#0f172a');
+    // 車身外框（車頭在上方 y=1，車尾在下方 y=22）
+    px(1, 1, 12, 22, O);
+    px(2, 2, 10, 20, body);
+    // 引擎蓋（上方車頭）
+    px(3, 2, 8, 4, hood);
+    // 前擋風玻璃
+    px(3, 6, 8, 3, '#38bdf8'); px(4, 6, 6, 1, '#bae6fd');
+    // 車頂
+    px(3, 9, 8, 7, roof);
+    if (kind === 'taxi') {
+      // 計程車車頂紅白 TAXI 燈
+      px(5, 11, 4, 2, '#dc2626'); px(6, 11, 2, 1, '#fef08a');
+    }
+    // 後擋風玻璃
+    px(3, 16, 8, 3, '#334155');
+    // 車頭燈（上方）與煞車尾燈（下方）
+    px(2, 1, 3, 1, '#fef08a'); px(9, 1, 3, 1, '#fef08a');
+    px(2, 22, 3, 1, '#ef4444'); px(9, 22, 3, 1, '#ef4444');
   }
   return c;
 }
@@ -1034,13 +1065,27 @@ function addAllGameLayers() {
     layout: { visibility: 'visible', 'icon-image': ['get', 'iconId'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 0.55, 17.5, 0.85, 20.6, 1.18], 'icon-allow-overlap': false, 'icon-padding': 4 }
   });
   map.addLayer({
-    id: 'sim-vehicles-icon', type: 'symbol', source: 'sim-vehicles-src',
+    id: 'sim-vehicles-icon', type: 'symbol', source: 'sim-vehicles-src', minzoom: 15.0,
     layout: {
-      visibility: 'visible', 'icon-image': ['get', 'iconId'], 'icon-anchor': 'bottom',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, ['match', ['get', 'iconId'], 'pixel-veh-bus', 0.85, 0.65], 17.5, ['match', ['get', 'iconId'], 'pixel-veh-bus', 1.35, 1.0], 20.6, ['match', ['get', 'iconId'], 'pixel-veh-bus', 2.45, 1.65]],
-      'icon-allow-overlap': false, 'icon-padding': 6
+      visibility: 'visible',
+      'icon-image': ['get', 'iconId'],
+      'icon-anchor': 'center',
+      'icon-rotate': ['get', 'bearing'],
+      'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map',
+      'icon-size': [
+        'interpolate', ['exponential', 2], ['zoom'],
+        15.5, ['match', ['get', 'iconId'], 'pixel-veh-bus', 0.24, 0.20],
+        18.0, ['match', ['get', 'iconId'], 'pixel-veh-bus', 0.72, 0.58],
+        20.6, ['match', ['get', 'iconId'], 'pixel-veh-bus', 1.95, 1.48]
+      ],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true
+    },
+    paint: {
+      'icon-opacity': ['coalesce', ['get', 'opacity'], 1]
     }
-  });
+  }, beforeBldg);
 
   // 導航虛線與 GPS 位置
   map.addSource('nav-route-src', { type: 'geojson', data: emptyFC });
@@ -1146,30 +1191,285 @@ function setLayerGroupVisible(groupKey, visible) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// 8. 像素路人（人行道）與車輛（柏油車道）模擬引擎
+// 8. 像素路人（人行道）與真實沿路行駛車輛引擎（絕不橫著走、絕不畫面中憑空出現）
 // ──────────────────────────────────────────────────────────────────────────
-function spawnSimEntity(type, slotIdx, existing) {
-  const speed = type === 'vehicle' ? 0.000058 : 0.000018;
-  const vehPool = ['pixel-veh-taxi', 'pixel-veh-white', 'pixel-veh-blue', 'pixel-veh-bus'];
-  const iconId = type === 'vehicle' ? vehPool[slotIdx % vehPool.length] : `pixel-npc-${slotIdx % 12}-f1`;
+const SIM_VEHICLE_MAX_COUNT = 8;
+
+function computeBearingDeg(lat1, lon1, lat2, lon2) {
+  const dLat = lat2 - lat1;
+  const dLon = (lon2 - lon1) * Math.cos((((lat1 + lat2) * 0.5) * Math.PI) / 180);
+  if (Math.abs(dLat) < 1e-12 && Math.abs(dLon) < 1e-12) return 0;
+  return ((Math.atan2(dLon, dLat) * 180) / Math.PI + 360) % 360;
+}
+
+function angleDiffDeg(a, b) {
+  let d = ((b - a + 540) % 360) - 180;
+  return d;
+}
+
+function stepBearingSmooth(cur, target, maxStepDeg) {
+  const diff = angleDiffDeg(cur, target);
+  if (Math.abs(diff) <= maxStepDeg) return (target + 360) % 360;
+  return (cur + Math.sign(diff) * maxStepDeg + 360) % 360;
+}
+
+function offsetRightHandLane(lat, lon, bearingDeg, meters = 1.6) {
+  const rad = (bearingDeg * Math.PI) / 180;
+  // 台灣靠右行駛：行進方向 (cos(b) N, sin(b) E) 的右側法向量為 (-sin(b) N, +cos(b) E)
+  const dLat = (-Math.sin(rad) * meters) / 111320;
+  const dLon = (Math.cos(rad) * meters) / (111320 * Math.cos((lat * Math.PI) / 180));
+  const oLat = lat + dLat;
+  const oLon = lon + dLon;
+  if (map && map.getZoom() >= 15.5 && isPointInsideBuilding(oLat, oLon, 4)) {
+    return { lat, lon };
+  }
+  return { lat: oLat, lon: oLon };
+}
+
+function isPointVisibleOnScreen(lat, lon, marginPx = 28) {
+  if (!map) return false;
+  try {
+    const canvas = map.getCanvas();
+    const w = canvas ? canvas.clientWidth : window.innerWidth;
+    const h = canvas ? canvas.clientHeight : window.innerHeight;
+    const pt = map.project(toLngLat(lat, lon));
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+    return pt.x >= -marginPx && pt.x <= w + marginPx && pt.y >= -marginPx && pt.y <= h + marginPx;
+  } catch (_) {
+    return false;
+  }
+}
+
+function buildRoadPolylineObj(id, coordsLngLat, roadClass, isBusLane) {
+  if (!Array.isArray(coordsLngLat) || coordsLngLat.length < 2) return null;
+  const pts = [];
+  for (let i = 0; i < coordsLngLat.length; i++) {
+    const c = coordsLngLat[i];
+    if (!c || c.length < 2 || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue;
+    if (pts.length > 0 && calcDistanceMeters(pts[pts.length - 1][1], pts[pts.length - 1][0], c[1], c[0]) < 1.5) continue;
+    pts.push([c[0], c[1]]);
+  }
+  if (pts.length < 2) return null;
+  const segLens = [];
+  const segBearings = [];
+  let totalLen = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const len = calcDistanceMeters(pts[i][1], pts[i][0], pts[i + 1][1], pts[i + 1][0]);
+    if (len < 0.5) continue;
+    segLens.push(len);
+    segBearings.push(computeBearingDeg(pts[i][1], pts[i][0], pts[i + 1][1], pts[i + 1][0]));
+    totalLen += len;
+  }
+  if (segLens.length === 0 || totalLen < 25) return null;
+  return { id, pts, segLens, segBearings, totalLen, roadClass: roadClass || 'secondary', isBusLane: Boolean(isBusLane) };
+}
+
+function refreshSimRoadPool(force = false) {
+  if (!map) return;
+  const now = Date.now();
+  if (!force && simCrowdState.roadPolylines.length >= 6 && now - simCrowdState.lastRoadPoolRefreshMs < 2000) return;
+  simCrowdState.lastRoadPoolRefreshMs = now;
+
+  const refLat = isGameMode ? playerState.lat : map.getCenter().lat;
+  const refLon = isGameMode ? playerState.lon : map.getCenter().lng;
+  const seen = new Set();
+  const list = [];
+  let seq = 0;
+
+  const addCandidate = (coords, cls, isBusLane) => {
+    if (!Array.isArray(coords) || coords.length < 2) return;
+    const p0 = coords[0], pN = coords[coords.length - 1];
+    if (!p0 || !pN) return;
+    const mid = coords[Math.floor(coords.length / 2)];
+    const dMin = Math.min(
+      calcDistanceMeters(refLat, refLon, p0[1], p0[0]),
+      calcDistanceMeters(refLat, refLon, pN[1], pN[0]),
+      calcDistanceMeters(refLat, refLon, mid[1], mid[0])
+    );
+    if (dMin > 460) return;
+    const key = `${p0[0].toFixed(5)},${p0[1].toFixed(5)}->${pN[0].toFixed(5)},${pN[1].toFixed(5)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const obj = buildRoadPolylineObj(`rd_${seq++}`, coords, cls, isBusLane);
+    if (obj) list.push(obj);
+  };
+
+  // 1. 加入台北公車專用道（真實幹道）
+  if (typeof TAIPEI_BUS_LANES !== 'undefined' && Array.isArray(TAIPEI_BUS_LANES)) {
+    TAIPEI_BUS_LANES.forEach(bl => addCandidate(bl.coords, 'major', true));
+  }
+
+  // 2. 從 PMTiles road 圖層抽取玩家周邊真實道路折線
+  const nonDrivable = new Set(['footway', 'path', 'steps', 'cycleway', 'pedestrian', 'track', 'bridleway', 'corridor', 'service']);
+  try {
+    const rawRoads = map.querySourceFeatures('merged', { sourceLayer: 'road' });
+    for (let i = 0; i < rawRoads.length; i++) {
+      const f = rawRoads[i];
+      if (!f || !f.geometry) continue;
+      const cls = String((f.properties && (f.properties.class || f.properties.highway)) || 'secondary').toLowerCase();
+      if (nonDrivable.has(cls)) continue;
+      if (f.geometry.type === 'LineString') {
+        addCandidate(f.geometry.coordinates, cls, false);
+      } else if (f.geometry.type === 'MultiLineString') {
+        for (let k = 0; k < f.geometry.coordinates.length; k++) {
+          addCandidate(f.geometry.coordinates[k], cls, false);
+        }
+      }
+      if (list.length >= 160) break;
+    }
+  } catch (_) {}
+
+  // 3. 若圖磚剛啟動尚未吐出 road，使用台北車站周邊真實主幹道座標保底（同樣嚴格沿路行駛）
+  if (list.length === 0) {
+    addCandidate([[121.5112, 25.04665], [121.5150, 25.04655], [121.5180, 25.04648], [121.5220, 25.04640]], 'major', true);
+    addCandidate([[121.51695, 25.0432], [121.51695, 25.0450], [121.51695, 25.0465]], 'secondary', false);
+    addCandidate([[121.51355, 25.0432], [121.51355, 25.0452], [121.51355, 25.0472]], 'major', false);
+    addCandidate([[121.51910, 25.0432], [121.51910, 25.0452], [121.51910, 25.0472]], 'secondary', false);
+  }
+
+  simCrowdState.roadPolylines = list;
+}
+
+function evalVehiclePosOnPoly(poly, segIdx, distOnSeg, dir, laneOffsetM) {
+  const pA = dir === 1 ? poly.pts[segIdx] : poly.pts[segIdx + 1];
+  const pB = dir === 1 ? poly.pts[segIdx + 1] : poly.pts[segIdx];
+  const segLen = Math.max(0.5, poly.segLens[segIdx]);
+  const u = Math.max(0, Math.min(1, distOnSeg / segLen));
+  const rawLat = pA[1] + (pB[1] - pA[1]) * u;
+  const rawLon = pA[0] + (pB[0] - pA[0]) * u;
+  const bearing = dir === 1 ? poly.segBearings[segIdx] : (poly.segBearings[segIdx] + 180) % 360;
+  const pos = offsetRightHandLane(rawLat, rawLon, bearing, laneOffsetM);
+  return { lat: pos.lat, lon: pos.lon, rawLat, rawLon, bearing };
+}
+
+function findConnectingRoad(lat, lon, curBearing, curPolyId, isBus) {
+  const pool = simCrowdState.roadPolylines;
+  let best = null;
+  let bestScore = Infinity;
+  for (let i = 0; i < pool.length; i++) {
+    const poly = pool[i];
+    if (poly.id === curPolyId) continue;
+    const ends = [
+      { dir: 1, segIdx: 0, pt: poly.pts[0], bearing: poly.segBearings[0] },
+      { dir: -1, segIdx: poly.segLens.length - 1, pt: poly.pts[poly.pts.length - 1], bearing: (poly.segBearings[poly.segLens.length - 1] + 180) % 360 }
+    ];
+    for (let k = 0; k < ends.length; k++) {
+      const e = ends[k];
+      const dist = calcDistanceMeters(lat, lon, e.pt[1], e.pt[0]);
+      if (dist > 18) continue;
+      const turnAbs = Math.abs(angleDiffDeg(curBearing, e.bearing));
+      if (turnAbs > 115) continue; // 不在路口突兀原地 180° 迴轉
+      let score = dist * 2.2 + turnAbs * 0.45;
+      if (isBus && (poly.isBusLane || poly.roadClass === 'major')) score -= 12;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { poly, dir: e.dir, segIdx: e.segIdx, bearing: e.bearing };
+      }
+    }
+  }
+  return best;
+}
+
+function spawnRoadVehicle(slotIdx, existing, requireOffscreen = true) {
+  refreshSimRoadPool();
+  const pool = simCrowdState.roadPolylines;
+  if (!pool.length || !map) return null;
+
+  const kinds = ['taxi', 'white', 'blue', 'bus'];
+  const kind = kinds[slotIdx % kinds.length];
+  const isBus = kind === 'bus';
+  const iconId = `pixel-veh-${kind}`;
+  const laneOffsetM = isBus ? 1.8 : 1.55;
+  const speedMps = isBus ? (6.4 + Math.random() * 2.2) : (7.8 + Math.random() * 3.8);
+
+  const refLat = isGameMode ? playerState.lat : map.getCenter().lat;
+  const refLon = isGameMode ? playerState.lon : map.getCenter().lng;
+
+  const offscreenCandidates = [];
+  const outerRingCandidates = [];
+
+  for (let i = 0; i < pool.length; i++) {
+    const poly = pool[i];
+    if (isBus && !poly.isBusLane && poly.roadClass !== 'major' && pool.some(p => p.isBusLane || p.roadClass === 'major')) {
+      continue;
+    }
+    const entries = [
+      { dir: 1, segIdx: 0, pt: poly.pts[0], bearing: poly.segBearings[0] },
+      { dir: -1, segIdx: poly.segLens.length - 1, pt: poly.pts[poly.pts.length - 1], bearing: (poly.segBearings[poly.segLens.length - 1] + 180) % 360 }
+    ];
+    for (let k = 0; k < entries.length; k++) {
+      const en = entries[k];
+      const lat = en.pt[1], lon = en.pt[0];
+      const dist = calcDistanceMeters(refLat, refLon, lat, lon);
+      if (dist < 42 || dist > 360) continue;
+
+      // 確認車輛行進方向朝向視野／玩家側，才會自然從畫面外駛進來
+      const toRefBearing = computeBearingDeg(lat, lon, refLat, refLon);
+      const headingDelta = Math.abs(angleDiffDeg(en.bearing, toRefBearing));
+      if (headingDelta > 82) continue;
+
+      const lanePos = offsetRightHandLane(lat, lon, en.bearing, laneOffsetM);
+      if (existing.some(v => v && calcDistanceMeters(lanePos.lat, lanePos.lon, v.lat, v.lon) < 22)) continue;
+
+      const visible = isPointVisibleOnScreen(lanePos.lat, lanePos.lon, 24);
+      const cand = { poly, dir: en.dir, segIdx: en.segIdx, bearing: en.bearing, lat: lanePos.lat, lon: lanePos.lon, rawLat: lat, rawLon: lon, dist, headingDelta };
+      if (!visible) {
+        offscreenCandidates.push(cand);
+      } else if (!requireOffscreen && dist >= 72) {
+        outerRingCandidates.push(cand);
+      }
+    }
+  }
+
+  // 絕對優先從畫面外道路端點駛入；動態補充時嚴禁在可視畫面內憑空生車！
+  const bucket = offscreenCandidates.length > 0 ? offscreenCandidates : (requireOffscreen ? [] : outerRingCandidates);
+  if (bucket.length === 0) return null;
+
+  bucket.sort((a, b) => (a.dist + a.headingDelta * 0.6) - (b.dist + b.headingDelta * 0.6));
+  const pickIdx = Math.floor(Math.random() * Math.min(bucket.length, 6));
+  const chosen = bucket[pickIdx];
+
+  return {
+    kind,
+    iconId,
+    isBus,
+    laneOffsetM,
+    poly: chosen.poly,
+    segIdx: chosen.segIdx,
+    distOnSeg: 0,
+    dir: chosen.dir,
+    speedMps,
+    lat: chosen.lat,
+    lon: chosen.lon,
+    rawLat: chosen.rawLat,
+    rawLon: chosen.rawLon,
+    bearing: chosen.bearing,
+    targetBearing: chosen.bearing,
+    opacity: 0.0,
+    exiting: false,
+    spawnedOffscreen: offscreenCandidates.length > 0
+  };
+}
+
+function spawnSimNpc(slotIdx, existing) {
+  const speed = 0.000018;
+  const iconId = `pixel-npc-${slotIdx % 12}-f1`;
   let lat = DEFAULT_PLAYER_SPAWN.lat, lon = DEFAULT_PLAYER_SPAWN.lon, placed = false;
 
   if (map && map.getZoom() >= 15.5) {
     for (let t = 0; t < 44; t++) {
       const ang = Math.random() * Math.PI * 2;
-      const distDeg = 0.00008 + Math.random() * 0.00058;
+      const distDeg = 0.00014 + Math.random() * 0.00056;
       const cLat = playerState.lat + Math.sin(ang) * distDeg;
       const cLon = playerState.lon + Math.cos(ang) * distDeg * 1.1;
-      const ok = type === 'npc' ? isPointOnSidewalk(cLat, cLon) : isPointOnRoad(cLat, cLon, 3);
-      if (!ok) continue;
+      if (!isPointOnSidewalk(cLat, cLon)) continue;
       if (existing.some(o => o && calcDistanceMeters(cLat, cLon, o.lat, o.lon) < 14)) continue;
       lat = cLat; lon = cLon; placed = true; break;
     }
   }
   if (!placed) {
-    // 安全保底：僅回傳「絕不在建築底面內（±10px）」的忠孝西路南側人行道／車道座標，找不到就不硬生
     const along = (slotIdx - 4) * 0.00010;
-    const fbLat = type === 'npc' ? 25.04638 : 25.04652;
+    const fbLat = 25.04638;
     const fbLon = 121.51690 + along;
     if (!map || map.getZoom() < 15.5 || !isPointInsideBuilding(fbLat, fbLon, 10)) {
       lat = fbLat; lon = fbLon; placed = true;
@@ -1182,55 +1482,172 @@ function spawnSimEntity(type, slotIdx, existing) {
   return { lat, lon, dLat: Math.sin(dir) * speed, dLon: Math.cos(dir) * speed, iconId };
 }
 
-function initSimCrowdEntities() {
+function initSimCrowdEntities(preserveActiveVehicles = false) {
   simCrowdState.npcs = [];
   for (let i = 0; i < 10; i++) {
-    const ent = spawnSimEntity('npc', i, simCrowdState.npcs);
+    const ent = spawnSimNpc(i, simCrowdState.npcs);
     if (ent) simCrowdState.npcs.push(ent);
   }
-  simCrowdState.vehicles = [];
-  for (let i = 0; i < 6; i++) {
-    const ent = spawnSimEntity('vehicle', i, simCrowdState.vehicles);
-    if (ent) simCrowdState.vehicles.push(ent);
+  refreshSimRoadPool(true);
+  if (!preserveActiveVehicles) {
+    simCrowdState.vehicles = [];
+  } else {
+    simCrowdState.vehicles = simCrowdState.vehicles.filter(v => v && calcDistanceMeters(playerState.lat, playerState.lon, v.lat, v.lon) <= 320);
+  }
+  for (let i = simCrowdState.vehicles.length; i < SIM_VEHICLE_MAX_COUNT; i++) {
+    const veh = spawnRoadVehicle(i, simCrowdState.vehicles, false);
+    if (veh) simCrowdState.vehicles.push(veh);
+  }
+  simCrowdState.lastVehTickMs = Date.now();
+}
+
+function tickSimVehicles() {
+  if (!layerVisibility.simCrowd || !map || document.hidden) return;
+  if (map.getZoom() < 15.0) return;
+
+  const now = Date.now();
+  const dt = Math.min(0.25, Math.max(0.02, (now - (simCrowdState.lastVehTickMs || now)) / 1000));
+  simCrowdState.lastVehTickMs = now;
+
+  if (simCrowdState.roadPolylines.length === 0) refreshSimRoadPool(true);
+
+  const refLat = isGameMode ? playerState.lat : map.getCenter().lat;
+  const refLon = isGameMode ? playerState.lon : map.getCenter().lng;
+  const arr = simCrowdState.vehicles;
+
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const v = arr[i];
+    if (!v || !v.poly) { arr.splice(i, 1); continue; }
+
+    // 同向跟車安全距離：前方 16m 內有同向車時自然減速，不互撞重疊
+    let effSpeed = v.speedMps;
+    for (let j = 0; j < arr.length; j++) {
+      if (i === j || !arr[j]) continue;
+      const o = arr[j];
+      if (Math.abs(angleDiffDeg(v.bearing, o.bearing)) > 45) continue;
+      const gap = calcDistanceMeters(v.lat, v.lon, o.lat, o.lon);
+      if (gap < 16) {
+        const toOther = computeBearingDeg(v.lat, v.lon, o.lat, o.lon);
+        if (Math.abs(angleDiffDeg(v.bearing, toOther)) < 40) {
+          effSpeed = Math.min(effSpeed, gap < 9 ? 0.4 : o.speedMps * 0.75);
+        }
+      }
+    }
+
+    // 嚴格沿道路折線前進（不橫移、不穿牆）
+    let remaining = effSpeed * dt;
+    let reachedDeadEnd = false;
+    while (remaining > 0 && !reachedDeadEnd) {
+      const segLen = Math.max(0.5, v.poly.segLens[v.segIdx]);
+      const leftOnSeg = segLen - v.distOnSeg;
+      if (remaining < leftOnSeg) {
+        v.distOnSeg += remaining;
+        remaining = 0;
+      } else {
+        remaining -= leftOnSeg;
+        const nextSeg = v.segIdx + v.dir;
+        if (nextSeg >= 0 && nextSeg < v.poly.segLens.length) {
+          v.segIdx = nextSeg;
+          v.distOnSeg = 0;
+        } else {
+          // 抵達此條路末端 → 嘗試無縫銜接路口相連的下一條道路
+          const endPt = v.dir === 1 ? v.poly.pts[v.poly.pts.length - 1] : v.poly.pts[0];
+          const conn = findConnectingRoad(endPt[1], endPt[0], v.targetBearing, v.poly.id, v.isBus);
+          if (conn) {
+            v.poly = conn.poly;
+            v.dir = conn.dir;
+            v.segIdx = conn.segIdx;
+            v.distOnSeg = 0;
+            v.targetBearing = conn.bearing;
+          } else {
+            v.distOnSeg = segLen;
+            reachedDeadEnd = true;
+          }
+        }
+      }
+    }
+
+    const evalPos = evalVehiclePosOnPoly(v.poly, v.segIdx, v.distOnSeg, v.dir, v.laneOffsetM);
+    v.lat = evalPos.lat;
+    v.lon = evalPos.lon;
+    v.rawLat = evalPos.rawLat;
+    v.rawLon = evalPos.rawLon;
+    v.targetBearing = evalPos.bearing;
+    v.bearing = stepBearingSmooth(v.bearing, v.targetBearing, 175 * dt);
+
+    const distFromRef = calcDistanceMeters(refLat, refLon, v.lat, v.lon);
+    const visible = isPointVisibleOnScreen(v.lat, v.lon, 32);
+
+    if (reachedDeadEnd || (!visible && distFromRef > 210)) {
+      if (!visible) {
+        // 已自然駛離畫面外 → 直接無縫退場
+        arr.splice(i, 1);
+        continue;
+      }
+      // 還在畫面內遇死巷時平滑淡出，絕不突兀消失
+      v.exiting = true;
+    }
+
+    if (v.exiting) {
+      v.opacity = Math.max(0, v.opacity - dt * 1.8);
+      if (v.opacity <= 0.02) {
+        arr.splice(i, 1);
+        continue;
+      }
+    } else if (v.opacity < 1) {
+      v.opacity = Math.min(1, v.opacity + dt * 2.0);
+    }
+  }
+
+  // 若車輛數低於目標，只從「畫面外道路入口」平順駛入新車（絕不在畫面中突然生車）
+  if (arr.length < SIM_VEHICLE_MAX_COUNT) {
+    const replacement = spawnRoadVehicle(Math.floor(Math.random() * 100) + arr.length, arr, true);
+    if (replacement) arr.push(replacement);
+  }
+
+  const vehSrc = map.getSource('sim-vehicles-src');
+  if (vehSrc) {
+    vehSrc.setData({
+      type: 'FeatureCollection',
+      features: arr.map(v => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: toLngLat(v.lat, v.lon) },
+        properties: { iconId: v.iconId, bearing: Number(v.bearing.toFixed(1)), opacity: Number(v.opacity.toFixed(2)) }
+      }))
+    });
   }
 }
 
 function tickSimCrowd() {
   if (!layerVisibility.simCrowd || !map || document.hidden) return;
-  if (!simCrowdState.npcs.length) initSimCrowdEntities();
+  if (!simCrowdState.npcs.length) initSimCrowdEntities(true);
   const canCheck = map.getZoom() >= 15.5;
 
-  const stepList = (arr, type) => {
-    const valid = (la, lo) => type === 'npc' ? isPointOnSidewalk(la, lo) : isPointOnRoad(la, lo, 3);
-    for (let i = 0; i < arr.length; i++) {
-      const e = arr[i];
-      const nLat = e.lat + e.dLat, nLon = e.lon + e.dLon;
-      if (!canCheck || valid(nLat, nLon)) {
-        e.lat = nLat; e.lon = nLon;
-      } else {
-        const turns = [Math.PI / 2, -Math.PI / 2, Math.PI];
-        let moved = false;
-        for (let t = 0; t < turns.length; t++) {
-          const cos = Math.cos(turns[t]), sin = Math.sin(turns[t]);
-          const ndLat = e.dLat * cos - e.dLon * sin, ndLon = e.dLat * sin + e.dLon * cos;
-          if (valid(e.lat + ndLat, e.lon + ndLon)) {
-            e.dLat = ndLat; e.dLon = ndLon; e.lat += ndLat; e.lon += ndLon; moved = true; break;
-          }
+  const arr = simCrowdState.npcs;
+  for (let i = 0; i < arr.length; i++) {
+    const e = arr[i];
+    const nLat = e.lat + e.dLat, nLon = e.lon + e.dLon;
+    if (!canCheck || isPointOnSidewalk(nLat, nLon)) {
+      e.lat = nLat; e.lon = nLon;
+    } else {
+      const turns = [Math.PI / 2, -Math.PI / 2, Math.PI];
+      let moved = false;
+      for (let t = 0; t < turns.length; t++) {
+        const cos = Math.cos(turns[t]), sin = Math.sin(turns[t]);
+        const ndLat = e.dLat * cos - e.dLon * sin, ndLon = e.dLat * sin + e.dLon * cos;
+        if (isPointOnSidewalk(e.lat + ndLat, e.lon + ndLon)) {
+          e.dLat = ndLat; e.dLon = ndLon; e.lat += ndLat; e.lon += ndLon; moved = true; break;
         }
-        if (!moved) { e.dLat = -e.dLat; e.dLon = -e.dLon; }
       }
-      if (calcDistanceMeters(playerState.lat, playerState.lon, e.lat, e.lon) > 110 || (canCheck && !valid(e.lat, e.lon))) {
-        const nextEnt = spawnSimEntity(type, i, arr);
-        if (nextEnt) arr[i] = nextEnt;
-      }
+      if (!moved) { e.dLat = -e.dLat; e.dLon = -e.dLon; }
     }
-  };
-  stepList(simCrowdState.npcs, 'npc');
-  stepList(simCrowdState.vehicles, 'vehicle');
-  // 最終安全過濾：絕不送出任何落在 2D 底面或 3D 建築投影上的路人或車輛（杜絕 55° 傾角透視壓屋頂）
-  const safeNpcs = canCheck ? simCrowdState.npcs.filter(n => n && !isPointVisuallyOnBuilding(n.lat, n.lon, 10)) : simCrowdState.npcs;
-  const safeVehs = canCheck ? simCrowdState.vehicles.filter(v => v && !isPointVisuallyOnBuilding(v.lat, v.lon, 10)) : simCrowdState.vehicles;
+    if (calcDistanceMeters(playerState.lat, playerState.lon, e.lat, e.lon) > 110 || (canCheck && !isPointOnSidewalk(e.lat, e.lon))) {
+      const nextEnt = spawnSimNpc(i, arr);
+      if (nextEnt) arr[i] = nextEnt;
+    }
+  }
 
+  const safeNpcs = canCheck ? simCrowdState.npcs.filter(n => n && !isPointVisuallyOnBuilding(n.lat, n.lon, 10)) : simCrowdState.npcs;
   simCrowdState.stepPhase = simCrowdState.stepPhase === 1 ? 2 : 1;
   const npcSrc = map.getSource('sim-npcs-src');
   if (npcSrc) {
@@ -1242,27 +1659,21 @@ function tickSimCrowd() {
       }))
     });
   }
-  const vehSrc = map.getSource('sim-vehicles-src');
-  if (vehSrc) {
-    vehSrc.setData({
-      type: 'FeatureCollection',
-      features: safeVehs.map(v => ({
-        type: 'Feature', geometry: { type: 'Point', coordinates: toLngLat(v.lat, v.lon) },
-        properties: { iconId: v.iconId }
-      }))
-    });
-  }
 }
 
 function startSimCrowd() {
   stopSimCrowd(false);
-  initSimCrowdEntities();
+  initSimCrowdEntities(false);
   tickSimCrowd();
+  tickSimVehicles();
   simCrowdState.timer = setInterval(tickSimCrowd, 400);
+  simCrowdState.vehTimer = setInterval(tickSimVehicles, 80);
+  if (typeof window !== 'undefined') window.__SIM_CROWD_STATE__ = simCrowdState;
 }
 
 function stopSimCrowd(clearData) {
   if (simCrowdState.timer) { clearInterval(simCrowdState.timer); simCrowdState.timer = null; }
+  if (simCrowdState.vehTimer) { clearInterval(simCrowdState.vehTimer); simCrowdState.vehTimer = null; }
   if (clearData && map) {
     const empty = { type: 'FeatureCollection', features: [] };
     if (map.getSource('sim-npcs-src')) map.getSource('sim-npcs-src').setData(empty);
@@ -1453,7 +1864,8 @@ function toggleGameMode(force) {
       map.once('moveend', () => {
         ensurePlayerOnOpenStreet();
         refreshCleanTreesInView();
-        if (layerVisibility.simCrowd) { initSimCrowdEntities(); tickSimCrowd(); }
+        refreshSimRoadPool(true);
+        if (layerVisibility.simCrowd) { initSimCrowdEntities(true); tickSimCrowd(); tickSimVehicles(); }
       });
     }
     checkNearbyStore();
@@ -2181,13 +2593,14 @@ function initApp() {
     if (!initialReady) finishBoot();
     snapVisiblePointsOffRoofs();
     refreshCleanTreesInView();
+    refreshSimRoadPool(false);
   });
 
   map.on('move', () => { updateCameraHUD(); updatePlayerScale(); });
-  map.on('moveend', () => { updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); saveState(); });
+  map.on('moveend', () => { updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); saveState(); });
   map.on('zoomend', () => {
     updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale();
-    if (map.getZoom() >= 15.6) { ensurePlayerOnOpenStreet(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); }
+    if (map.getZoom() >= 15.6) { ensurePlayerOnOpenStreet(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); }
   });
 
   setInterval(renderMinimap, 450);
