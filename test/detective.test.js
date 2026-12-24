@@ -769,8 +769,99 @@ function scanDirForForbiddenWords(dir) {
 scanDirForForbiddenWords(baseCodeDir);
 console.log('✅ [10] 全專案全域代碼、註解、JSON 資料稽核通過：0 違規！');
 
+// ─── 階段 11：全 50 宗案件分支對話樹 ✕ 四季節慶突發案 ✕ 隨機突發事件 ✕ 交通圍捕戰略驗證 ───
+console.log('\n🎯 正在執行階段 11：全 50 宗案件分支對話樹與企劃書新玩法驗證...');
+
+// 11.1 全 50 宗案件分支對話樹載入與完整閉環（CASE-01..CASE-50）
+const allCaseDlgIds = engine.loader.listCaseDialogueIds();
+assert.strictEqual(allCaseDlgIds.length, 50, '必須覆蓋全部 50 宗案件分支對話樹 (CASE-01..CASE-50)');
+for (let i = 1; i <= 50; i++) {
+  const cid = `CASE-${String(i).padStart(2, '0')}`;
+  const sid = `session_case_tree_${i}`;
+  const startR = engine.dialogueEngine.startCaseDialogue(sid, cid);
+  assert(startR.success, `${cid} 對話樹開啟失敗：${startR.error || ''}`);
+  assert(startR.options && startR.options.length >= 3, `${cid} root 應至少有 3 個分支選項`);
+  // 選擇第 3 項（index 2）：科學原理直球對質 -> node_confront_science
+  const midR = engine.dialogueEngine.selectOption(sid, 2, engine.investigator);
+  assert(midR.success && midR.currentNodeId === 'node_confront_science', `${cid} 應推進至 node_confront_science`);
+  assert(midR.psychologicalDefense < 100, `${cid} 科學對質後心理防線應下降`);
+  // 最終指證 -> node_confession
+  const endR = engine.dialogueEngine.selectOption(sid, 0, engine.investigator);
+  assert(endR.success && endR.caseClosed === true, `${cid} 最終指證應達成筆錄閉環 caseClosed=true`);
+  assert.strictEqual(endR.psychologicalDefense, 0, `${cid} 結案後心理防線應歸零`);
+}
+console.log('✅ [11.1] 全 50 宗案件 (CASE-01 ~ CASE-50) 分支對話樹與心防瓦解閉環 100% 通過！');
+
+// 11.2 四季節慶突發案 (#27)
+const seasonalList = engine.eventsAndPursuit.listSeasonalCases();
+assert.strictEqual(seasonalList.length, 4, '應包含春、夏、秋、冬共 4 宗季節慶突發案');
+const activeSeasonal = engine.eventsAndPursuit.getActiveSeasonalCase();
+assert(activeSeasonal && activeSeasonal.id, '應能依當前季節回傳主打節慶案');
+const seasonalCorrectKeys = {
+  'FEST-SPRING-01': 'A',
+  'FEST-SUMMER-01': 'B',
+  'FEST-AUTUMN-01': 'A',
+  'FEST-WINTER-01': 'C'
+};
+for (const [fid, rightKey] of Object.entries(seasonalCorrectKeys)) {
+  const wrongKey = rightKey === 'A' ? 'B' : 'A';
+  const badRes = engine.eventsAndPursuit.verifySeasonalScience(fid, wrongKey);
+  assert(badRes.success && badRes.correct === false, `${fid} 選錯選項應回傳 correct=false`);
+  const okRes = engine.eventsAndPursuit.verifySeasonalScience(fid, rightKey);
+  assert(okRes.success && okRes.correct === true && okRes.rewardBadge, `${fid} 選對選項應解鎖徽章`);
+}
+console.log('✅ [11.2] 四季節慶突發案 (平溪天燈/大稻埕煙火/台北燈會/新北耶誕城) 科學鑑識驗證通過！');
+
+// 11.3 隨機突發事件 (#13)
+const rollRes = engine.eventsAndPursuit.rollRandomIncident(25.0426, 121.5072, { force: true });
+assert(rollRes.triggered && rollRes.incident && rollRes.incident.id === 'RAND-CAFE-01', '西門町座標應觸發西門咖啡店突發封鎖事件');
+const incAcceptRes = engine.eventsAndPursuit.acceptIncident('RAND-CAFE-01');
+assert(incAcceptRes.success && incAcceptRes.incident.status === 'accepted', '接受限時突發事件應更新狀態為 accepted');
+const incDismissRes = engine.eventsAndPursuit.dismissIncident();
+assert(incDismissRes.success, '略過突發事件應成功返回自由漫遊');
+console.log('✅ [11.3] 隨機突發事件 (觸發/限時接取/略過漫遊) 驗證通過！');
+
+// 11.4 交通脈動非暴力圍捕戰略 (#20/#34)
+const pursuitList = engine.eventsAndPursuit.listPursuitOperations();
+assert.strictEqual(pursuitList.length, 3, '應提供 3 套雙北大規模交通圍捕行動');
+const pStart = engine.eventsAndPursuit.startPursuit('PURSUIT-01');
+assert(pStart.success && pStart.pursuit.status === 'active');
+const pAct1 = engine.eventsAndPursuit.executePursuitAction('toggle_signal', 'r1');
+assert(pAct1.success && pAct1.pursuit.sealedRoutes.includes('r1'));
+const pAct2 = engine.eventsAndPursuit.executePursuitAction('close_mrt_gate', 'r2');
+assert(pAct2.success && pAct2.pursuit.sealedRoutes.includes('r2'));
+const pAct3 = engine.eventsAndPursuit.executePursuitAction('deploy_barricade', 'r3');
+assert(pAct3.success && pAct3.pursuit.status === 'captured', '封鎖全部 3 條路線後應達成 captured 圍捕成功');
+console.log('✅ [11.4] 交通脈動非暴力圍捕 (紅綠燈號誌/捷運閘門/巡邏路障三路封鎖) 驗證通過！');
+
+// 11.5 新增 REST API 端點驗證
+const dlgCaseApi = await callApi('POST', '/api/detective/dialogue/case', { caseId: 'CASE-25', sessionId: 'api_case25' });
+assert.strictEqual(dlgCaseApi.code, 200);
+assert(dlgCaseApi.data.success && dlgCaseApi.data.options && dlgCaseApi.data.options.length >= 3);
+
+const seasonalApi = await callApi('GET', '/api/detective/seasonal');
+assert.strictEqual(seasonalApi.code, 200);
+assert(seasonalApi.data.success && seasonalApi.data.cases.length === 4);
+
+const seasonalVerifyApi = await callApi('POST', '/api/detective/seasonal/verify', { caseId: 'FEST-SUMMER-01', optionKey: 'B' });
+assert.strictEqual(seasonalVerifyApi.code, 200);
+assert(seasonalVerifyApi.data.success && seasonalVerifyApi.data.correct === true);
+
+const incidentRollApi = await callApi('POST', '/api/detective/incident/roll', { lat: 25.0478, lon: 121.5170, force: true });
+assert.strictEqual(incidentRollApi.code, 200);
+assert(incidentRollApi.data.triggered && incidentRollApi.data.incident);
+
+const pursuitStartApi = await callApi('POST', '/api/detective/pursuit/start', { operationId: 'PURSUIT-02' });
+assert.strictEqual(pursuitStartApi.code, 200);
+assert(pursuitStartApi.data.success && pursuitStartApi.data.pursuit.operationId === 'PURSUIT-02');
+
+const pursuitActApi = await callApi('POST', '/api/detective/pursuit/action', { actionType: 'toggle_signal', routeId: 'r1' });
+assert.strictEqual(pursuitActApi.code, 200);
+assert(pursuitActApi.data.success && pursuitActApi.data.pursuit.sealedRoutes.includes('r1'));
+console.log('✅ [11.5] 50 案對話樹 / 四季節慶 / 隨機突發 / 交通圍捕 REST API 端點 100% 驗證通過！');
+
 console.log('\n========================================================');
-console.log('🎉 ALL 10 PHASES PASSED! 《雙北漫遊：都會行蹤》偵探核心 100% 完工！');
+console.log('🎉 ALL 11 PHASES PASSED! 《雙北漫遊：都會行蹤》偵探核心 100% 完工！');
 console.log('========================================================\n');
 }
 

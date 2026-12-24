@@ -260,8 +260,24 @@ class StoryLoader {
   }
 
   getDialogueTree(npcId) {
+    if (!npcId) return null;
     if (npcId === 'suspect_01_barista') return this.dialogues.get('suspect_01_wu') || this.dialogues.get(npcId) || null;
-    return this.dialogues.get(npcId) || null;
+    if (this.dialogues.has(npcId)) return this.dialogues.get(npcId);
+    // 支援依案件編號（CASE-04 / case_04 / 4）或 suspect_04_culprit 自動查詢 50 案完整分支對話樹
+    const m = String(npcId).match(/^(?:CASE-|case_|suspect_)?0*(\d{1,2})(?:_culprit)?$/i);
+    if (m) {
+      const pad = m[1].padStart(2, '0');
+      return this.dialogues.get(`CASE-${pad}`) || this.dialogues.get(`suspect_${pad}_culprit`) || null;
+    }
+    return null;
+  }
+
+  getCaseDialogueTree(caseId) {
+    return this.getDialogueTree(caseId);
+  }
+
+  listCaseDialogueIds() {
+    return Array.from(this.dialogues.keys()).filter(k => /^CASE-\d{2}$/.test(k)).sort();
   }
 
   getItem(itemId) {

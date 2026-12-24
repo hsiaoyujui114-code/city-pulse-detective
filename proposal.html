@@ -3746,6 +3746,38 @@
 3. 嚴格遵守「先不要做修改代碼」指令：先提出你建議我們接下來如何利用已下載的 taiwan-261009.osm.pbf 原始圖資或 TDX 進行輕量化抽取（例如撰寫 Python 抽取腳本輸出 GeoJSON），提出完整規劃與我討論，不要擅自直接覆蓋代碼！
 4. 銘記工作鐵則：之後委託人每下達一個指令，做完後必須立刻 commit & push 至 GitHub，並同步修訂交接手冊與企劃書提示詞按鈕！`;
 
+    function copyFullProposal() {
+      const textToCopy = (typeof fullMarkdownText === 'string' && fullMarkdownText.trim().length > 0)
+        ? fullMarkdownText
+        : (document.body ? document.body.innerText : '');
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          showToast("📋 完整遊戲設計企劃書全文（Markdown）已複製到剪貼簿！");
+        }).catch(() => {
+          fallbackCopyText(textToCopy, "📋 完整遊戲設計企劃書全文已複製到剪貼簿！");
+        });
+      } else {
+        fallbackCopyText(textToCopy, "📋 完整遊戲設計企劃書全文已複製到剪貼簿！");
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch (err) {
+        console.error("複製失敗：", err);
+        alert("複製失敗，請手動選取內容複製。");
+      }
+    }
+
     function copyAiHandoverPrompt() {
       navigator.clipboard.writeText(aiHandoverPromptText).then(() => {
         showToast("🤖 給其他 AI 的最新交接提示詞已成功複製到剪貼簿！可直接貼給任何 AI 接手！");

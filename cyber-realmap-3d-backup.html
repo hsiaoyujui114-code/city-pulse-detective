@@ -199,6 +199,9 @@
           <span>🌧️ 下雨特效</span><span class="state-tag" id="rainStateTag">OFF</span>
         </button>
       </div>
+      <button type="button" class="layer-btn active" id="btnOpenProposalEventsHub" style="margin-top:6px;width:100%;" title="開啟四季節慶突發案 (#27)、隨機突發事件 (#13) 與交通脈動大規模圍捕 (#20/#34)">
+        <span>🎆 節慶／突發／交通圍捕</span><span class="state-tag">開啟</span>
+      </button>
     </div>
 
     <!-- 核心遊戲圖層（預設 ON） -->
@@ -335,6 +338,7 @@
       </div>
       <div class="modal-body" id="caseModalBody"></div>
       <div class="modal-footer">
+        <button type="button" class="modal-action-btn" id="btnCaseInterrogate" style="background:#7c3aed;border-color:#a78bfa;">🗣️ 展開分支筆錄詰問</button>
         <button type="button" class="modal-action-btn" id="btnCaseNavigate">🧭 設為導航目標</button>
         <button type="button" class="modal-action-btn" id="btnCaseFlyTo">🎯 鏡頭對焦現場</button>
         <button type="button" class="modal-action-btn secondary" id="btnCloseCaseModalFooter">關閉卷宗</button>
@@ -381,5 +385,7 @@
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
   <script src="cyber-realmap-3d-backup.js?v=20261221-rebuild"></script>
+  <!-- 50 案分支對話樹、四季節慶、隨機突發與交通圍捕互動模組 -->
+  <script src="proposal-gameplay-addon.js?v=20261224"></script>
 </body>
 </html>
