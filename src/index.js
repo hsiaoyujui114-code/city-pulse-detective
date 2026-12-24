@@ -26,6 +26,7 @@ const { DialogueEngine } = require('./storyline/DialogueEngine');
 const { DeductionBoard } = require('./core/DeductionBoard');
 const { TrustSystem } = require('./core/TrustSystem');
 const { CaseManager } = require('./core/CaseManager');
+const { EventsAndPursuitEngine } = require('./core/EventsAndPursuitEngine');
 const { MapBridge, defaultBridge, MapDetectiveEvents } = require('./bridge/MapBridge');
 const { MapPairingCoordinator } = require('./bridge/MapPairingCoordinator');
 
@@ -40,6 +41,7 @@ function createDetectiveEngine(customDataDir = null) {
   const deductionBoard = new DeductionBoard(loader, evidenceEngine);
   const trustSystem = new TrustSystem();
   const caseManager = new CaseManager(loader, evidenceEngine, dialogueEngine, deductionBoard, bridge);
+  const eventsAndPursuit = new EventsAndPursuitEngine();
   const mapCoordinator = new MapPairingCoordinator(loader, caseManager, investigator, bridge, buildingSystem);
 
   // ─── 自動掛載雙向協同事件監聽 (Map ⇄ Detective 自動聯動) ───
@@ -114,6 +116,7 @@ function createDetectiveEngine(customDataDir = null) {
     deductionBoard,
     trustSystem,
     caseManager,
+    eventsAndPursuit,
     mapCoordinator,
     events: MapDetectiveEvents,
     utils: {
@@ -134,6 +137,7 @@ module.exports = {
   DeductionBoard,
   TrustSystem,
   CaseManager,
+  EventsAndPursuitEngine,
   MapBridge,
   MapPairingCoordinator,
   defaultBridge,

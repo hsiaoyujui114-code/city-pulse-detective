@@ -720,6 +720,73 @@ async function handleDetectiveRequest(req, res, customEngine = null) {
     return true;
   }
 
+  // ─── 11. 50 案分支對話樹、四季節慶突發案 (#27)、隨機突發事件 (#13) 與交通圍捕 (#20/#34) API ───
+
+  if (pathname === '/api/detective/dialogue/case' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const sessionId = body.sessionId || `case_dlg_${Date.now()}`;
+    const result = engine.dialogueEngine.startCaseDialogue(sessionId, body.caseId);
+    sendJson(res, result.success ? 200 : 404, { ...result, sessionId });
+    return true;
+  }
+
+  if (pathname === '/api/detective/seasonal' && req.method === 'GET') {
+    sendJson(res, 200, {
+      success: true,
+      currentSeason: engine.eventsAndPursuit.getCurrentSeason(),
+      cases: engine.eventsAndPursuit.listSeasonalCases()
+    });
+    return true;
+  }
+
+  if (pathname === '/api/detective/seasonal/verify' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const result = engine.eventsAndPursuit.verifySeasonalScience(body.caseId, body.optionKey);
+    sendJson(res, result.success ? 200 : 400, result);
+    return true;
+  }
+
+  if (pathname === '/api/detective/incident/roll' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const result = engine.eventsAndPursuit.rollRandomIncident(body.lat, body.lon, { force: body.force !== false });
+    sendJson(res, 200, { success: true, ...result });
+    return true;
+  }
+
+  if (pathname === '/api/detective/incident/accept' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const result = engine.eventsAndPursuit.acceptIncident(body.incidentId);
+    sendJson(res, result.success ? 200 : 400, result);
+    return true;
+  }
+
+  if (pathname === '/api/detective/incident/dismiss' && req.method === 'POST') {
+    sendJson(res, 200, engine.eventsAndPursuit.dismissIncident());
+    return true;
+  }
+
+  if (pathname === '/api/detective/pursuit/list' && req.method === 'GET') {
+    sendJson(res, 200, {
+      success: true,
+      operations: engine.eventsAndPursuit.listPursuitOperations()
+    });
+    return true;
+  }
+
+  if (pathname === '/api/detective/pursuit/start' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const result = engine.eventsAndPursuit.startPursuit(body.operationId);
+    sendJson(res, 200, result);
+    return true;
+  }
+
+  if (pathname === '/api/detective/pursuit/action' && req.method === 'POST') {
+    const body = await parseBody(req);
+    const result = engine.eventsAndPursuit.executePursuitAction(body.actionType, body.routeId);
+    sendJson(res, result.success ? 200 : 400, result);
+    return true;
+  }
+
   // 若為 /api/detective/ 但未匹配具體路由
   if (pathname.startsWith('/api/detective/')) {
     sendJson(res, 404, { error: `未知的偵探核心路由 [${pathname}]` });

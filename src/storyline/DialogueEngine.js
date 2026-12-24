@@ -153,6 +153,20 @@ class DialogueEngine {
       return { success: false, error: `對話節點 [${nextNodeId}] 未定義。` };
     }
 
+    let defenseDelta = selectedOption.requiredEvidence ? -(selectedOption.defenseDamage || 50) : 0;
+    if (!selectedOption.requiredEvidence) {
+      if (nextNode.caseClosed) {
+        defenseDelta = -(session.psychologicalDefense ?? 0);
+        session.psychologicalDefense = 0;
+      } else if (nextNodeId === 'node_confront_science' || selectedOption.defenseDamage) {
+        const dmg = selectedOption.defenseDamage || 50;
+        session.psychologicalDefense = Math.max(0, (session.psychologicalDefense ?? 100) - dmg);
+        defenseDelta = -dmg;
+      }
+    } else if (nextNode.caseClosed && session.psychologicalDefense > 0) {
+      session.psychologicalDefense = 0;
+    }
+
     session.currentNodeId = nextNodeId;
     session.history.push({
       playerChoice: selectedOption.text,
@@ -186,7 +200,7 @@ class DialogueEngine {
       clueUnlocked,
       caseClosed: isClosed,
       psychologicalDefense: session.psychologicalDefense,
-      defenseChange: selectedOption.requiredEvidence ? -(selectedOption.defenseDamage || 50) : 0,
+      defenseChange: defenseDelta,
       isDefenseBroken,
       options: this.formatOptions(nextNode.options || [])
     };
@@ -273,6 +287,15 @@ class DialogueEngine {
       requiresEvidence: !!opt.requiredEvidence,
       requiredEvidenceId: opt.requiredEvidence || null
     }));
+  }
+
+  /**
+   * 依案件編號（CASE-01 ~ CASE-50）直接開啟對應真兇的完整分支對話樹
+   */
+  startCaseDialogue(sessionId, caseId) {
+    const m = String(caseId || '').match(/\d+/);
+    const key = m ? `CASE-${m[0].padStart(2, '0')}` : String(caseId || '');
+    return this.startDialogue(sessionId, key);
   }
 
   getSessionHistory(sessionId) {
