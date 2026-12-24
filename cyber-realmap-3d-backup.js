@@ -13,9 +13,9 @@ const DEFAULT_CENTER = { lat: 25.0468, lon: 121.5170 }; // 台北車站南側忠
 const DEFAULT_ZOOM = 15.5;
 const DEFAULT_PITCH = 45;
 const DEFAULT_BEARING = 0;
-const GAME_MODE_ZOOM = 20.6;
-const GAME_MODE_PITCH = 55;
-const DEFAULT_PLAYER_SPAWN = { lat: 25.04642, lon: 121.51685 }; // 忠孝西路一段南側開闊人行道
+const GAME_MODE_ZOOM = 19.0;
+const GAME_MODE_PITCH = 34;
+const DEFAULT_PLAYER_SPAWN = { lat: 25.04668, lon: 121.51685 }; // 忠孝西路一段北側站前開闊廣場人行道
 
 const CASES_LIST = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES))
   ? ALL_50_CASES
@@ -335,11 +335,84 @@ function isPointVisuallyOnBuilding(lat, lon, padPx = 10) {
   return false;
 }
 
-// 玩家真實公尺半徑碰撞檢查（中心 + 四周 ~2.2m，確保絕不穿進建築也不會卡邊）
+// 純數學多邊形建築碰撞快取（直接解析 PMTiles building 向量多邊形，絕不受 WebGL 渲染幀延遲影響！）
+const buildingPolyCache = { list: [], lastRefreshMs: 0, centerLat: 0, centerLon: 0 };
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    const intersect = ((yi > lat) !== (yj > lat)) && (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-15) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function refreshBuildingPolygonsCache(force = false) {
+  if (!map) return;
+  const now = Date.now();
+  const refLat = isGameMode ? playerState.lat : map.getCenter().lat;
+  const refLon = isGameMode ? playerState.lon : map.getCenter().lng;
+  const movedFar = calcDistanceMeters(refLat, refLon, buildingPolyCache.centerLat, buildingPolyCache.centerLon) > 45;
+  if (!force && !movedFar && buildingPolyCache.list.length > 0 && now - buildingPolyCache.lastRefreshMs < 2000) return;
+
+  buildingPolyCache.lastRefreshMs = now;
+  buildingPolyCache.centerLat = refLat;
+  buildingPolyCache.centerLon = refLon;
+
+  const polys = [];
+  const maxSpan = 0.0022; // 玩家周邊 ~240m 內的所有建築多邊形
+  try {
+    const feats = map.querySourceFeatures('merged', { sourceLayer: 'building' });
+    const addPoly = (rings) => {
+      if (!Array.isArray(rings) || !rings.length || !Array.isArray(rings[0]) || rings[0].length < 3) return;
+      const outer = rings[0];
+      let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      for (let k = 0; k < outer.length; k++) {
+        const pt = outer[k];
+        if (pt[0] < minLon) minLon = pt[0];
+        if (pt[0] > maxLon) maxLon = pt[0];
+        if (pt[1] < minLat) minLat = pt[1];
+        if (pt[1] > maxLat) maxLat = pt[1];
+      }
+      if (maxLat < refLat - maxSpan || minLat > refLat + maxSpan || maxLon < refLon - maxSpan || minLon > refLon + maxSpan) return;
+      polys.push({ minLon, maxLon, minLat, maxLat, rings });
+    };
+    for (let i = 0; i < feats.length; i++) {
+      const g = feats[i] && feats[i].geometry;
+      if (!g) continue;
+      if (g.type === 'Polygon') addPoly(g.coordinates);
+      else if (g.type === 'MultiPolygon') {
+        for (let m = 0; m < g.coordinates.length; m++) addPoly(g.coordinates[m]);
+      }
+    }
+  } catch (_) {}
+  if (polys.length > 0) buildingPolyCache.list = polys;
+}
+
+function isPointInBuildingPolygons(lat, lon) {
+  const list = buildingPolyCache.list;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (lon < p.minLon || lon > p.maxLon || lat < p.minLat || lat > p.maxLat) continue;
+    if (!pointInRing(lon, lat, p.rings[0])) continue;
+    // 排除中庭天井（內洞）
+    let inHole = false;
+    for (let h = 1; h < p.rings.length; h++) {
+      if (pointInRing(lon, lat, p.rings[h])) { inHole = true; break; }
+    }
+    if (!inHole) return true;
+  }
+  return false;
+}
+
+// 玩家雙重護盾碰撞檢查：純數學向量多邊形 Point-in-Polygon ＋ 渲染底面（中心 + 四周 ~2.4m），絕不穿建築、絕不卡死！
 function isPlayerFootprintBlocked(lat, lon) {
   if (!map || !map.getLayer('building-footprint-hit')) return false;
-  const rLat = 0.000020; // ~2.2m
-  const rLon = 0.000022;
+  refreshBuildingPolygonsCache(false);
+  const rLat = 0.000022; // ~2.4m
+  const rLon = 0.000024;
   const pts = [
     [lat, lon],
     [lat + rLat, lon],
@@ -348,6 +421,7 @@ function isPlayerFootprintBlocked(lat, lon) {
     [lat, lon - rLon]
   ];
   for (let i = 0; i < pts.length; i++) {
+    if (isPointInBuildingPolygons(pts[i][0], pts[i][1])) return true;
     if (isPointInsideBuilding(pts[i][0], pts[i][1], 3)) return true;
   }
   return false;
@@ -392,7 +466,7 @@ function isPointOnSidewalk(lat, lon, roadPadPx = 5, bldgPadPx = 10) {
 }
 
 function findNearestStreetPoint(lat, lon, avoid3D = true) {
-  const radii = [0.00009, 0.00016, 0.00025, 0.00036, 0.00050, 0.00068, 0.00086];
+  const radii = [0.00009, 0.00016, 0.00025, 0.00036, 0.00050, 0.00068, 0.00090, 0.00125, 0.00165, 0.00205];
   // Pass 0: 嚴格人行道且不被 3D 建築立面覆蓋
   // Pass 1: 任何開闊道路／人行道且不被 3D 建築覆蓋
   // Pass 2: 避開 2D 建築底面（緊急逃生保底）
@@ -2002,8 +2076,8 @@ function initPlayerMarker() {
 
 function updatePlayerScale() {
   if (!playerMarker || !map) return;
-  const pxPerMeter = 22.4 * Math.pow(2, map.getZoom() - 20.6);
-  const h = Math.round(Math.max(30, Math.min(78, 1.75 * pxPerMeter)));
+  const pxPerMeter = 22.4 * Math.pow(2, map.getZoom() - GAME_MODE_ZOOM);
+  const h = Math.round(Math.max(32, Math.min(68, 2.0 * pxPerMeter)));
   const el = playerMarker.getElement();
   el.style.width = `${h + 4}px`; el.style.height = `${h + 6}px`;
   const core = el.querySelector('.player-avatar-core');
@@ -2191,9 +2265,15 @@ function toggleGameMode(force) {
     if (hintPill) hintPill.textContent = '🗺️ 點擊看大地圖';
     if (isTerrainEnabled && map) { terrainPausedForGameMode = true; try { map.setTerrain(null); } catch (_) {} }
     if (map) {
+      // 遊戲步行模式將超高樓視覺高度柔和封頂於 24m，杜絕摩天樓近裁面紫色大三角形破洞與壓蓋街道／角色（切回瀏覽模式自動恢復真實 508m 高度）
+      if (map.getLayer('building-3d')) {
+        try { map.setPaintProperty('building-3d', 'fill-extrusion-height', ['min', ['get', 'height'], 24]); } catch (_) {}
+      }
       map.flyTo({ center: toLngLat(playerState.lat, playerState.lon), zoom: GAME_MODE_ZOOM, pitch: GAME_MODE_PITCH, duration: 850 });
       map.once('moveend', () => {
+        refreshBuildingPolygonsCache(true);
         ensurePlayerOnOpenStreet();
+        snapVisiblePointsOffRoofs();
         refreshCleanTreesInView();
         refreshSimRoadPool(true);
         if (layerVisibility.simCrowd) { initSimCrowdEntities(true); tickSimCrowd(); tickSimVehicles(); }
@@ -2202,6 +2282,9 @@ function toggleGameMode(force) {
     checkNearbyStore();
     showToast('🎮 已進入遊戲模式（WASD／方向鍵／搖桿步行，點右上小地圖可看大地圖）');
   } else {
+    if (map && map.getLayer('building-3d')) {
+      try { map.setPaintProperty('building-3d', 'fill-extrusion-height', ['get', 'height']); } catch (_) {}
+    }
     if (terrainPausedForGameMode && isTerrainEnabled && map) {
       terrainPausedForGameMode = false;
       try { map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 }); } catch (_) {}
@@ -2879,7 +2962,7 @@ function initApp() {
     style: buildPure3DStyle(),
     center: toLngLat(DEFAULT_CENTER.lat, DEFAULT_CENTER.lon),
     zoom: DEFAULT_ZOOM, pitch: DEFAULT_PITCH, bearing: DEFAULT_BEARING,
-    minZoom: 9, maxZoom: 23, interactive: true, keyboard: false,
+    minZoom: 9, maxZoom: 19.5, interactive: true, keyboard: false,
     antialias: false, fadeDuration: 0, maxTileCacheSize: 50,
     localIdeographFontFamily: 'PingFang TC, Microsoft JhengHei, sans-serif',
     attributionControl: false
@@ -2950,6 +3033,7 @@ function initApp() {
   map.on('idle', () => {
     updateBuildingCountHUD();
     if (!initialReady) finishBoot();
+    refreshBuildingPolygonsCache(false);
     snapVisiblePointsOffRoofs();
     refreshCleanTreesInView();
     refreshSimRoadPool(false);
@@ -2957,10 +3041,10 @@ function initApp() {
   });
 
   map.on('move', () => { updateCameraHUD(); updatePlayerScale(); });
-  map.on('moveend', () => { updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); if (layerVisibility.streetLamps) refreshNightStreetLamps(); saveState(); });
+  map.on('moveend', () => { updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale(); refreshBuildingPolygonsCache(false); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); if (layerVisibility.streetLamps) refreshNightStreetLamps(); saveState(); });
   map.on('zoomend', () => {
     updateCameraHUD(); updateBuildingCountHUD(); updatePlayerScale();
-    if (map.getZoom() >= 15.6) { ensurePlayerOnOpenStreet(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); }
+    if (map.getZoom() >= 15.6) { refreshBuildingPolygonsCache(true); ensurePlayerOnOpenStreet(); snapVisiblePointsOffRoofs(); refreshCleanTreesInView(); refreshSimRoadPool(false); }
     if (layerVisibility.streetLamps) refreshNightStreetLamps();
   });
 
