@@ -7,7 +7,7 @@
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261225-v11">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261225-v13">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
@@ -297,17 +297,17 @@
       <details id="map3dLegendDetails" class="legend-details">
         <summary>🎨 8 類建築顏色圖例</summary>
         <div id="map3dLegend" class="legend-body">
-          <div><span class="sw" style="background:#f2a65a"></span>住宅</div>
-          <div><span class="sw" style="background:#2f6fed"></span>學校</div>
-          <div><span class="sw" style="background:#d92b2b"></span>廟宇／宗教</div>
-          <div><span class="sw" style="background:#8b5cf6"></span>商業／商辦</div>
-          <div><span class="sw" style="background:#64748b"></span>工業</div>
-          <div><span class="sw" style="background:#0e9594"></span>公共／政府</div>
-          <div><span class="sw" style="background:#ec4899"></span>醫療</div>
-          <div><span class="sw" style="background:#d6c7a8"></span>其他</div>
-          <div><span class="sw" style="background:#b91c1c"></span>公車專用道</div>
-          <div><span class="sw" style="background:#a9cba0"></span>公園綠地</div>
-          <div><span class="sw" style="background:#a3c6e8"></span>水體</div>
+          <div><span class="sw" style="background:#d99b66"></span>住宅</div>
+          <div><span class="sw" style="background:#4a78c2"></span>學校</div>
+          <div><span class="sw" style="background:#b83c3c"></span>廟宇／宗教</div>
+          <div><span class="sw" style="background:#7a68b8"></span>商業／商辦</div>
+          <div><span class="sw" style="background:#607082"></span>工業</div>
+          <div><span class="sw" style="background:#2c8686"></span>公共／政府</div>
+          <div><span class="sw" style="background:#c46c94"></span>醫療</div>
+          <div><span class="sw" style="background:#c8bca6"></span>其他</div>
+          <div><span class="sw" style="background:#9f3a38"></span>公車專用道</div>
+          <div><span class="sw" style="background:#9ec296"></span>公園綠地</div>
+          <div><span class="sw" style="background:#8eb7dc"></span>水體</div>
           <div><span class="sw" style="background:#2f7a3d"></span>3D 行道樹</div>
         </div>
       </details>
@@ -319,6 +319,9 @@
     <span class="hint-desktop"><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
     <span class="hint-mobile">搖桿步行 · 右下盤轉向 · 點小地圖切大地圖</span>
   </div>
+
+  <!-- 縮放即時提示膠囊 -->
+  <div id="zoomFeedbackPill" class="zoom-feedback-pill" aria-live="polite"></div>
 
   <!-- Toast 通知 -->
   <div id="navToast" class="nav-toast" role="status" aria-live="polite"></div>
@@ -381,6 +384,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261225-v11"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261225-v13"></script>
 </body>
 </html>

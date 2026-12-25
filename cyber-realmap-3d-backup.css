@@ -1179,3 +1179,43 @@ html, body {
     justify-content: center;
   }
 }
+
+@media (max-width: 375px) {
+  .top-btn { padding: 0 5px; font-size: 10.5px; }
+  .search-wrap { flex: 1 1 92px; min-width: 88px; }
+  .telemetry-hud { width: 168px; font-size: 9.5px; }
+  .minimap-stage { width: 110px; height: 80px; }
+}
+
+/* 縮放即時回饋浮動提示膠囊（不遮擋操作、1.1 秒自動淡出） */
+.zoom-feedback-pill {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 47;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.zoom-feedback-pill.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (max-width: 900px) {
+  .zoom-feedback-pill {
+    top: 82px;
+    font-size: 10.5px;
+    padding: 4px 10px;
+  }
+}
