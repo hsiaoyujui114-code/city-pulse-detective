@@ -98,7 +98,8 @@ html, body {
   z-index: 28 !important;
 }
 
-.maplibregl-ctrl-bottom-right {
+.maplibregl-ctrl-bottom-right,
+.maplibregl-ctrl-attrib {
   display: none !important;
 }
 
@@ -655,16 +656,21 @@ html, body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 #nearbyStoreText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nearby-store-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 4px 11px;
   border-radius: 999px;
   border: none;
   background: #22c55e;
   color: #052e16;
   font-size: 11.5px;
+  line-height: 1.3;
   font-weight: 800;
   cursor: pointer;
 }
@@ -997,45 +1003,179 @@ html, body {
   margin-bottom: 7px;
 }
 
-/* 手機響應式 */
+.hint-mobile { display: none !important; }
+
+/* 窄桌機（1280px 等）防頂部標題徽章與按鈕微重疊 */
+@media (max-width: 1380px) {
+  .badge-3d { display: none; }
+  .brand-sub { max-width: 170px; }
+  .search-input { width: 150px; }
+  .top-select { max-width: 112px; }
+  .top-btn, .top-select { padding: 0 7px; font-size: 11.5px; }
+}
+
+/* 手機與直式視口響應式（全元件視口內完整可見、零裁切、零重疊） */
 @media (max-width: 900px) {
-  .brand-sub, .top-select, .top-link { display: none; }
+  .brand-block, .top-select, .top-link { display: none; }
   .mobile-only { display: inline-flex; }
-  .top-bar { padding: 6px 8px; gap: 6px; }
-  .top-controls {
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+  .hint-desktop { display: none !important; }
+  .hint-mobile { display: inline-block !important; }
+
+  .top-bar {
+    padding: 6px 8px;
     gap: 5px;
   }
-  .top-controls::-webkit-scrollbar { display: none; }
-  .top-btn { padding: 0 7px; font-size: 11px; height: 30px; flex-shrink: 0; }
-  .search-input { width: 110px; height: 30px; font-size: 11px; }
-  .telemetry-hud { width: 205px; font-size: 10.5px; top: 52px; }
-  .layers-panel {
-    top: 52px;
-    right: 8px;
-    bottom: 94px;
-    width: min(272px, 86vw);
-    z-index: 55;
-    transform: translateX(115%);
-    transition: transform 0.2s ease;
+  .top-controls {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 5px;
+    justify-content: flex-start;
   }
-  .layers-panel.open { transform: translateX(0); }
-  .minimap-widget { right: 10px; top: 185px; }
-  .minimap-stage { width: 124px; height: 90px; }
+  .top-btn {
+    padding: 0 7px;
+    font-size: 11px;
+    height: 29px;
+    flex-shrink: 0;
+  }
+  .search-wrap {
+    flex: 1 1 115px;
+    min-width: 105px;
+    max-width: 220px;
+  }
+  .search-input {
+    width: 100%;
+    height: 29px;
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  .search-results {
+    position: fixed;
+    top: 76px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 50vh;
+    z-index: 120;
+  }
+
+  .telemetry-hud {
+    top: 78px;
+    left: 8px;
+    width: 184px;
+    padding: 6px 8px;
+    font-size: 10px;
+    gap: 2px;
+  }
+  .minimap-widget {
+    top: 78px;
+    right: 8px;
+    padding: 4px;
+  }
+  .minimap-stage {
+    width: 124px;
+    height: 88px;
+  }
+  .maplibregl-ctrl-top-right {
+    top: 204px !important;
+    right: 8px !important;
+  }
+
+  /* 圖層面板：關閉時隱藏、開啟時完整落在視口內且高於所有浮動元件 */
+  .layers-panel {
+    display: none;
+    position: fixed;
+    top: 78px;
+    right: 8px;
+    bottom: 38px;
+    width: min(304px, calc(100vw - 16px));
+    z-index: 95;
+    transform: none;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+  .layers-panel.open {
+    display: flex;
+  }
+
+  /* 底部嚴格分層：提示條(0..28) < 版權&旋轉盤(34..70) < 比例尺(64..86) < 搖桿(94..192) < 門市條(204..240) < Toast(248) */
+  .bottom-hint-bar {
+    min-height: 28px;
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+  .map3d-attribution-badge {
+    left: 8px;
+    bottom: 34px;
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+  .cam-rotate-pad {
+    right: 8px;
+    bottom: 34px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .cam-rot-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  .cam-rot-btn.north {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+  .maplibregl-ctrl-bottom-left {
+    left: 8px !important;
+    bottom: 60px !important;
+  }
+  .joystick-container {
+    left: 10px;
+    bottom: 104px;
+    gap: 3px;
+  }
+  .joystick-base {
+    width: 76px;
+    height: 76px;
+  }
+  .joystick-knob {
+    width: 34px;
+    height: 34px;
+  }
+  .joystick-hint {
+    font-size: 9.5px;
+    padding: 1px 6px;
+  }
   .nearby-store-banner {
-    max-width: calc(100vw - 24px);
-    bottom: 92px;
+    left: 50%;
+    bottom: 214px;
+    max-width: calc(100vw - 16px);
     font-size: 11px;
     padding: 5px 10px;
+    gap: 8px;
   }
-  .nav-toast { bottom: 134px; font-size: 11px; }
-  .joystick-container { bottom: 118px; left: 12px; }
-  .cam-rotate-pad { right: 10px; bottom: 40px; }
-  .bottom-hint-bar { font-size: 10px; padding: 4px 8px; }
-}
-@media (max-width: 640px) {
-  .brand-block { display: none; }
+  .nearby-store-btn {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .nav-toast {
+    bottom: 258px;
+    font-size: 11px;
+    max-width: calc(100vw - 20px);
+  }
+  .return-to-game-btn {
+    top: 78px;
+    font-size: 12px;
+    padding: 6px 14px;
+  }
+  .measure-bar {
+    top: 78px;
+    max-width: calc(100vw - 16px);
+    padding: 5px 10px;
+    font-size: 11px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }

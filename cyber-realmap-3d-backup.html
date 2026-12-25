@@ -7,7 +7,7 @@
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261221-rebuild">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261225-v10">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
@@ -40,11 +40,15 @@
         🗺️ 瀏覽模式
       </button>
 
-      <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區；遊戲模式只設導航、絕不瞬移） -->
+      <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區 / 地標；遊戲模式只設導航、絕不瞬移） -->
       <div class="search-wrap" id="searchWrap">
-        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/出口/車站/特區…" autocomplete="off">
+        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/地標/車站…" autocomplete="off">
         <div id="searchResultsBox" class="search-results" hidden></div>
       </div>
+
+      <button type="button" class="top-btn mobile-only" id="btnMobileLayers" title="開啟／收合圖層面板">
+        ⚙️ 圖層
+      </button>
 
       <button type="button" class="top-btn" id="btnMeasureTool" title="量距離工具：點擊地圖量測多段真實公尺距離">
         📏 量距離
@@ -68,10 +72,6 @@
 
       <button type="button" class="top-btn" id="btnToggleGhost" title="幽靈穿牆巡航模式 (快捷鍵 G，預設 OFF)">
         👻 幽靈
-      </button>
-
-      <button type="button" class="top-btn mobile-only" id="btnMobileLayers" title="開啟／收合圖層面板">
-        ⚙️ 圖層
       </button>
 
       <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件展廳">📁 案件庫</a>
@@ -267,8 +267,8 @@
           <button type="button" class="layer-btn" data-layer-toggle="toilet">
             <span>🚻 公廁</span><span class="state-tag">OFF</span>
           </button>
-          <button type="button" class="layer-btn" data-layer-toggle="streetLamps">
-            <span>💡 路燈（夜間自動亮）</span><span class="state-tag">OFF</span>
+          <button type="button" class="layer-btn" data-layer-toggle="streetLamps" title="夜間模式自動開啟，或白天手動預覽路燈光暈">
+            <span>💡 夜間路燈</span><span class="state-tag">OFF</span>
           </button>
           <button type="button" class="layer-btn" data-layer-toggle="landmarkHeights">
             <span>🗼 大地標高度（總覽）</span><span class="state-tag">OFF</span>
@@ -316,7 +316,8 @@
 
   <!-- 底部操作提示條（固定單行不重疊不裁切） -->
   <div class="bottom-hint-bar">
-    <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
+    <span class="hint-desktop"><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
+    <span class="hint-mobile">搖桿步行 · 右下盤轉向 · 點小地圖切大地圖</span>
   </div>
 
   <!-- Toast 通知 -->
@@ -380,6 +381,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261221-rebuild"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261225-v10"></script>
 </body>
 </html>
