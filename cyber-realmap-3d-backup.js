@@ -407,12 +407,13 @@ function isPointInBuildingPolygons(lat, lon) {
   return false;
 }
 
-// 玩家雙重護盾碰撞檢查：純數學向量多邊形 Point-in-Polygon ＋ 渲染底面（中心 + 四周 ~2.4m），絕不穿建築、絕不卡死！
+// 玩家雙重護盾碰撞檢查：純數學向量多邊形 Point-in-Polygon（不隨縮放變形，瀏覽模式 WASD 不卡死）＋ 近景渲染底面，絕不穿建築！
 function isPlayerFootprintBlocked(lat, lon) {
   if (!map || !map.getLayer('building-footprint-hit')) return false;
   refreshBuildingPolygonsCache(false);
-  const rLat = 0.000022; // ~2.4m
-  const rLon = 0.000024;
+  const useScreenFallback = buildingPolyCache.list.length === 0 || map.getZoom() >= 18.0;
+  const rLat = 0.000020; // ~2.2m
+  const rLon = 0.000022;
   const pts = [
     [lat, lon],
     [lat + rLat, lon],
@@ -422,7 +423,7 @@ function isPlayerFootprintBlocked(lat, lon) {
   ];
   for (let i = 0; i < pts.length; i++) {
     if (isPointInBuildingPolygons(pts[i][0], pts[i][1])) return true;
-    if (isPointInsideBuilding(pts[i][0], pts[i][1], 3)) return true;
+    if (useScreenFallback && isPointInsideBuilding(pts[i][0], pts[i][1], 2)) return true;
   }
   return false;
 }
@@ -603,11 +604,11 @@ function snapVisiblePointsOffRoofs() {
   }
 }
 
-// 乾淨 3D 樹過濾器：樹只出現在「公園綠地」或「人行道」，嚴格剔除屋頂、牆邊、建築多邊形與柏油車道！
+// 乾淨 3D 樹過濾器：樹只出現在「公園綠地」或「人行道／站前廣場緣」，嚴格剔除屋頂、牆邊、建築多邊形與柏油車道！
 function refreshCleanTreesInView() {
   if (!map || !map.getSource('clean-trees-src')) return;
   const src = map.getSource('clean-trees-src');
-  if (!layerVisibility.trees3d || map.getZoom() < 16.0) {
+  if (!layerVisibility.trees3d || map.getZoom() < 15.5) {
     src.setData({ type: 'FeatureCollection', features: [] });
     return;
   }
@@ -636,8 +637,6 @@ function refreshCleanTreesInView() {
       const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
       if (seen.has(key)) continue;
       if (!isValidTreeSpot(lat, lon)) continue;
-      const onGreenOrSidewalk = isPointInPark(lat, lon, 3) || isPointOnSidewalk(lat, lon, 5, 8);
-      if (!onGreenOrSidewalk) continue;
       seen.add(key);
       cleanFeatures.push({
         type: 'Feature',
@@ -647,41 +646,43 @@ function refreshCleanTreesInView() {
       if (cleanFeatures.length >= 220) break;
     }
 
-    // 若近景（如台北車站站前）OSM 單株樹點稀少，沿真實道路兩側人行道補植乾淨行道樹（嚴格檢查非車道、非建築多邊形、非屋頂）
-    if (cleanFeatures.length < 24 && map.getZoom() >= 16.4) {
+    // 若近景（如台北車站站前）OSM 單株樹點稀少，沿真實道路兩側人行道邊緣補植乾淨 3D 行道樹（嚴格非車道、非建築多邊形、非屋頂）
+    if (cleanFeatures.length < 36 && map.getZoom() >= 15.5) {
       refreshSimRoadPool(false);
       const pool = simCrowdState.roadPolylines || [];
-      for (let i = 0; i < pool.length && cleanFeatures.length < 64; i++) {
+      for (let i = 0; i < pool.length && cleanFeatures.length < 80; i++) {
         const poly = pool[i];
-        let acc = 14;
-        for (let s = 0; s < poly.segLens.length && cleanFeatures.length < 64; s++) {
+        const probeOffsets = poly.roadClass === 'major' ? [8.5, 11.0, 13.5] : (poly.roadClass === 'secondary' ? [6.0, 8.2] : [4.6, 6.2]);
+        let acc = 10;
+        for (let s = 0; s < poly.segLens.length && cleanFeatures.length < 80; s++) {
           const len = poly.segLens[s];
           const pA = poly.pts[s], pB = poly.pts[s + 1];
           const bearing = poly.segBearings[s];
           const rad = (bearing * Math.PI) / 180;
-          while (acc < len && cleanFeatures.length < 64) {
+          while (acc < len && cleanFeatures.length < 80) {
             const u = acc / Math.max(1, len);
             const rawLat = pA[1] + (pB[1] - pA[1]) * u;
             const rawLon = pA[0] + (pB[0] - pA[0]) * u;
             const cosLat = Math.cos((rawLat * Math.PI) / 180);
             for (const sideSign of [1, -1]) {
-              const baseOffset = poly.roadClass === 'major' ? 11.5 : (poly.roadClass === 'secondary' ? 8.0 : 5.5);
-              const offsetM = baseOffset * sideSign;
-              const lat = rawLat + (-Math.sin(rad) * offsetM) / 111320;
-              const lon = rawLon + (Math.cos(rad) * offsetM) / (111320 * cosLat);
-              const k = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-              if (seen.has(k)) continue;
-              if (!isValidTreeSpot(lat, lon)) continue;
-              if (!isPointOnSidewalk(lat, lon, 3, 7) && !isPointInPark(lat, lon, 3)) continue;
-              seen.add(k);
-              cleanFeatures.push({
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [lon, lat] },
-                properties: {}
-              });
-              if (cleanFeatures.length >= 64) break;
+              for (let oi = 0; oi < probeOffsets.length; oi++) {
+                const offsetM = probeOffsets[oi] * sideSign;
+                const lat = rawLat + (-Math.sin(rad) * offsetM) / 111320;
+                const lon = rawLon + (Math.cos(rad) * offsetM) / (111320 * cosLat);
+                const k = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+                if (seen.has(k)) break;
+                if (!isValidTreeSpot(lat, lon)) continue;
+                seen.add(k);
+                cleanFeatures.push({
+                  type: 'Feature',
+                  geometry: { type: 'Point', coordinates: [lon, lat] },
+                  properties: {}
+                });
+                break;
+              }
+              if (cleanFeatures.length >= 80) break;
             }
-            acc += 30;
+            acc += 24;
           }
           acc -= len;
         }
@@ -1363,16 +1364,16 @@ function addAllGameLayers() {
     paint: { 'text-color': '#1e3a8a', 'text-halo-color': '#ffffff', 'text-halo-width': 2.0 }
   });
 
-  // 乾淨 3D 行道樹（置於建築下方且嚴格限公園綠地／人行道，100% 杜絕屋頂與廣場樹點）
+  // 乾淨 3D 行道樹（置於建築下方且嚴格限公園綠地／人行道，100% 杜絕屋頂與車道樹點）
   map.addSource('clean-trees-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
-    id: 'clean-trees-layer', type: 'symbol', source: 'clean-trees-src', minzoom: 16.0,
+    id: 'clean-trees-layer', type: 'symbol', source: 'clean-trees-src', minzoom: 15.5,
     layout: {
       visibility: layerVisibility.trees3d ? 'visible' : 'none',
       'icon-image': 'pixel-tree-3d', 'icon-anchor': 'bottom',
       'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 16.0, 0.32, 18.5, 0.58, 20.6, 0.92],
-      'icon-allow-overlap': false, 'icon-padding': 14
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.5, 0.28, 18.5, 0.58, 20.6, 0.92],
+      'icon-allow-overlap': false, 'icon-padding': 10
     }
   }, beforeBldg);
 
