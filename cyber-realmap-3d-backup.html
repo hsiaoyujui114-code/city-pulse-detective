@@ -7,18 +7,21 @@
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261226-v16">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261226-v17">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
   <!-- 主 3D 地圖容器（MapLibre GL JS 5.24.1 WebGL） -->
   <div id="map"></div>
 
-  <!-- 首次載入遮罩（建築補齊後自動消失） -->
+  <!-- 首次載入進度條（清楚顯示載入進度百分比、不模糊畫面） -->
   <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
     <div class="map-loading-pill">
-      <span id="mapLoadingText">🗺️ 正在載入雙北 3D 圖磚…</span>
-      <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+      <div class="map-loading-top">
+        <span id="mapLoadingText">🗺️ 正在連線雙北 3D 圖磚… 15%</span>
+        <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+      </div>
+      <div class="map-loading-track"><div id="mapLoadingBar" class="map-loading-bar" style="width:15%"></div></div>
     </div>
   </div>
 
@@ -384,6 +387,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261226-v16"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261226-v17"></script>
 </body>
 </html>

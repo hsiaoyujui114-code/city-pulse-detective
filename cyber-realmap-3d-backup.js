@@ -13,8 +13,8 @@ const DEFAULT_CENTER = { lat: 25.0468, lon: 121.5170 }; // 台北車站南側忠
 const DEFAULT_ZOOM = 15.5;
 const DEFAULT_PITCH = 45;
 const DEFAULT_BEARING = 0;
-const GAME_MODE_ZOOM = 19.0;
-const GAME_MODE_PITCH = 28;
+const GAME_MODE_ZOOM = 18.2;
+const GAME_MODE_PITCH = 34;
 const DEFAULT_PLAYER_SPAWN = { lat: 25.04668, lon: 121.51685 }; // 忠孝西路一段北側站前開闊廣場人行道
 
 const CASES_LIST = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES))
@@ -691,20 +691,20 @@ function refreshCleanTreesInView() {
       }
     }
 
-    // 3. 沿真實道路兩側人行道補植乾淨 3D 行道樹（確保行道樹 ON 時任何街區與瀏覽/遊戲縮放都清晰可見）
-    if (cleanFeatures.length < 95) {
+    // 3. 沿真實道路兩側人行道補植乾淨 3D 行道樹（間距 15m、上限 200 棵，確保任何街區皆綠蔭茂密且絕不上屋頂或車道）
+    if (cleanFeatures.length < 150) {
       refreshSimRoadPool(simCrowdState.roadPolylines.length === 0);
       const pool = simCrowdState.roadPolylines || [];
-      for (let i = 0; i < pool.length && cleanFeatures.length < 120; i++) {
+      for (let i = 0; i < pool.length && cleanFeatures.length < 200; i++) {
         const poly = pool[i];
         const probeOffsets = poly.roadClass === 'major' ? [8.5, 11.0, 13.5] : (poly.roadClass === 'secondary' ? [6.2, 8.4] : [4.8, 6.4]);
-        let acc = 10;
-        for (let s = 0; s < poly.segLens.length && cleanFeatures.length < 120; s++) {
+        let acc = 7;
+        for (let s = 0; s < poly.segLens.length && cleanFeatures.length < 200; s++) {
           const len = poly.segLens[s];
           const pA = poly.pts[s], pB = poly.pts[s + 1];
           const bearing = poly.segBearings[s];
           const rad = (bearing * Math.PI) / 180;
-          while (acc < len && cleanFeatures.length < 120) {
+          while (acc < len && cleanFeatures.length < 200) {
             const u = acc / Math.max(1, len);
             const rawLat = pA[1] + (pB[1] - pA[1]) * u;
             const rawLon = pA[0] + (pB[0] - pA[0]) * u;
@@ -716,9 +716,9 @@ function refreshCleanTreesInView() {
                 const lon = rawLon + (Math.cos(rad) * offsetM) / (111320 * cosLat);
                 if (pushTree(lat, lon)) break;
               }
-              if (cleanFeatures.length >= 120) break;
+              if (cleanFeatures.length >= 200) break;
             }
-            acc += 22;
+            acc += 15;
           }
           acc -= len;
         }
@@ -1910,8 +1910,8 @@ function addAllGameLayers() {
       visibility: layerVisibility.trees3d ? 'visible' : 'none',
       'icon-image': 'pixel-tree-3d', 'icon-anchor': 'bottom',
       'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.28, 16.5, 0.46, 18.5, 0.66, 20.6, 0.96],
-      'icon-allow-overlap': false, 'icon-padding': 6
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.34, 16.5, 0.56, 18.2, 0.80, 20.6, 1.12],
+      'icon-allow-overlap': false, 'icon-padding': 4
     }
   }, beforeBldg);
 
@@ -2122,10 +2122,10 @@ function setLayerGroupVisible(groupKey, visible) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// 8. 像素路人（平滑人行道漫步＋淡入淡出）與真實車流引擎（16 輛車＋公車車體避牆＋畫面外平滑駛入）
+// 8. 像素路人（平滑人行道漫步＋淡入淡出）與真實車流引擎（24 輛車＋公車車體避牆＋畫面外平滑駛入）
 // ──────────────────────────────────────────────────────────────────────────
-const SIM_VEHICLE_MAX_COUNT = 16;
-const SIM_NPC_MAX_COUNT = 14;
+const SIM_VEHICLE_MAX_COUNT = 24;
+const SIM_NPC_MAX_COUNT = 20;
 
 function isVehicleHullBlocked(lat, lon, bearingDeg, isBus) {
   const halfLenM = isBus ? 5.2 : 2.3;
@@ -2910,10 +2910,10 @@ function startContinuousMoveLoop() {
       const bRad = map ? (map.getBearing() * Math.PI / 180) : 0;
       const worldLon = nx * Math.cos(bRad) + ny * Math.sin(bRad);
       const worldLat = -nx * Math.sin(bRad) + ny * Math.cos(bRad);
-      const baseSpeed = joystickVec.active ? 0.00033 : 0.00032;
+      const baseSpeed = joystickVec.active ? 0.00042 : 0.00034;
       const browseZoomBoost = (!isGameMode && map) ? Math.min(4.2, Math.max(1, Math.pow(2, Math.max(0, 18.0 - map.getZoom())))) : 1;
       const speed = playerState.ghost ? (pressedKeys.has('shift') ? 0.0038 : 0.0020) : (baseSpeed * browseZoomBoost);
-      const gain = joystickVec.active ? Math.min(1, mag) : 1;
+      const gain = joystickVec.active ? Math.pow(Math.min(1, mag), 0.72) : 1;
       setWalkingVisual(true);
       movedPos = tryMovePlayerStep(worldLat * speed * gain * dt, worldLon * speed * gain * 1.1 * dt, true);
     }
@@ -3726,8 +3726,8 @@ function bindUIControls() {
       if (camRotateDir === dir) camRotateDir = 0;
       if (!didContinuous && map) {
         map.easeTo({
-          bearing: (map.getBearing() + dir * 15 + 360) % 360,
-          duration: 240,
+          bearing: (map.getBearing() + dir * 12 + 360) % 360,
+          duration: 200,
           easing: t => 1 - Math.pow(1 - t, 3)
         });
       }
@@ -3779,7 +3779,7 @@ function bindUIControls() {
         } else if ((k === 'q' || k === 'e') && map) {
           const dir = k === 'q' ? -1 : 1;
           qTapTimers[k] = Date.now();
-          map.jumpTo({ bearing: (map.getBearing() + dir * 8 + 360) % 360 });
+          map.jumpTo({ bearing: (map.getBearing() + dir * 6 + 360) % 360 });
           updateCameraHUD();
         }
       }
@@ -3793,8 +3793,8 @@ function bindUIControls() {
     if ((k === 'q' || k === 'e') && qTapTimers[k] && Date.now() - qTapTimers[k] < 150 && map) {
       const dir = k === 'q' ? -1 : 1;
       map.easeTo({
-        bearing: (map.getBearing() + dir * 7 + 360) % 360,
-        duration: 160,
+        bearing: (map.getBearing() + dir * 6 + 360) % 360,
+        duration: 150,
         easing: t => 1 - Math.pow(1 - t, 3)
       });
     }
@@ -3921,6 +3921,13 @@ function initApp() {
 
   let initialReady = false;
   let firstTileAt = 0;
+  const setLoadProgress = (pct, msg) => {
+    const txt = document.getElementById('mapLoadingText');
+    const bar = document.getElementById('mapLoadingBar');
+    if (txt && msg) txt.textContent = `${msg} ${pct}%`;
+    if (bar) bar.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+  };
+  setLoadProgress(25, '🗺️ 正在初始化 3D 渲染引擎…');
   const syncTopBarHeightVar = () => {
     const tb = document.getElementById('topBar');
     if (tb) {
@@ -3938,6 +3945,7 @@ function initApp() {
   const finishBoot = () => {
     if (initialReady) return;
     initialReady = true;
+    setLoadProgress(100, '✅ 雙北 3D 地圖就緒');
     const ov = document.getElementById('mapLoadingOverlay');
     if (ov) { ov.hidden = true; ov.style.display = 'none'; }
     syncTopBarHeightVar();
@@ -3957,7 +3965,10 @@ function initApp() {
     try {
       const b = map.getLayer('building-3d') ? map.queryRenderedFeatures({ layers: ['building-3d'] }) : [];
       if (b.length > 0) {
-        if (!firstTileAt) firstTileAt = Date.now();
+        if (!firstTileAt) {
+          firstTileAt = Date.now();
+          setLoadProgress(78, '🏙️ 正在繪製 3D 建築與街景…');
+        }
         updateBuildingCountHUD();
         if (map.areTilesLoaded() || (Date.now() - firstTileAt > 1800 && b.length >= 60)) {
           clearInterval(poll);
@@ -3978,6 +3989,7 @@ function initApp() {
   document.getElementById('btnRetryMapLoad').addEventListener('click', () => map.setStyle(buildPure3DStyle()));
 
   map.on('load', () => {
+    setLoadProgress(55, '🧩 正在載入街景圖層與精靈圖集…');
     addAllGameLayers();
     initPlayerMarker();
     applyDayNightTheme('day');
