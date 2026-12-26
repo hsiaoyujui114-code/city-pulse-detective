@@ -7,18 +7,21 @@
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261221-rebuild">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261226-v17">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
   <!-- 主 3D 地圖容器（MapLibre GL JS 5.24.1 WebGL） -->
   <div id="map"></div>
 
-  <!-- 首次載入遮罩（建築補齊後自動消失） -->
+  <!-- 首次載入進度條（清楚顯示載入進度百分比、不模糊畫面） -->
   <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
     <div class="map-loading-pill">
-      <span id="mapLoadingText">🗺️ 正在載入雙北 3D 圖磚…</span>
-      <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+      <div class="map-loading-top">
+        <span id="mapLoadingText">🗺️ 正在連線雙北 3D 圖磚… 15%</span>
+        <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+      </div>
+      <div class="map-loading-track"><div id="mapLoadingBar" class="map-loading-bar" style="width:15%"></div></div>
     </div>
   </div>
 
@@ -40,11 +43,15 @@
         🗺️ 瀏覽模式
       </button>
 
-      <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區；遊戲模式只設導航、絕不瞬移） -->
+      <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區 / 地標；遊戲模式只設導航、絕不瞬移） -->
       <div class="search-wrap" id="searchWrap">
-        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/出口/車站/特區…" autocomplete="off">
+        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/地標/車站…" autocomplete="off">
         <div id="searchResultsBox" class="search-results" hidden></div>
       </div>
+
+      <button type="button" class="top-btn mobile-only" id="btnMobileLayers" title="開啟／收合圖層面板">
+        ⚙️ 圖層
+      </button>
 
       <button type="button" class="top-btn" id="btnMeasureTool" title="量距離工具：點擊地圖量測多段真實公尺距離">
         📏 量距離
@@ -68,10 +75,6 @@
 
       <button type="button" class="top-btn" id="btnToggleGhost" title="幽靈穿牆巡航模式 (快捷鍵 G，預設 OFF)">
         👻 幽靈
-      </button>
-
-      <button type="button" class="top-btn mobile-only" id="btnMobileLayers" title="開啟／收合圖層面板">
-        ⚙️ 圖層
       </button>
 
       <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件展廳">📁 案件庫</a>
@@ -267,8 +270,8 @@
           <button type="button" class="layer-btn" data-layer-toggle="toilet">
             <span>🚻 公廁</span><span class="state-tag">OFF</span>
           </button>
-          <button type="button" class="layer-btn" data-layer-toggle="streetLamps">
-            <span>💡 路燈（夜間自動亮）</span><span class="state-tag">OFF</span>
+          <button type="button" class="layer-btn" data-layer-toggle="streetLamps" title="切到夜晚自動 ON，白天可手動預覽路燈光暈">
+            <span>💡 路燈光暈（夜自動 ON）</span><span class="state-tag">OFF</span>
           </button>
           <button type="button" class="layer-btn" data-layer-toggle="landmarkHeights">
             <span>🗼 大地標高度（總覽）</span><span class="state-tag">OFF</span>
@@ -297,17 +300,17 @@
       <details id="map3dLegendDetails" class="legend-details">
         <summary>🎨 8 類建築顏色圖例</summary>
         <div id="map3dLegend" class="legend-body">
-          <div><span class="sw" style="background:#f2a65a"></span>住宅</div>
-          <div><span class="sw" style="background:#2f6fed"></span>學校</div>
-          <div><span class="sw" style="background:#d92b2b"></span>廟宇／宗教</div>
-          <div><span class="sw" style="background:#8b5cf6"></span>商業／商辦</div>
-          <div><span class="sw" style="background:#64748b"></span>工業</div>
-          <div><span class="sw" style="background:#0e9594"></span>公共／政府</div>
-          <div><span class="sw" style="background:#ec4899"></span>醫療</div>
-          <div><span class="sw" style="background:#d6c7a8"></span>其他</div>
-          <div><span class="sw" style="background:#b91c1c"></span>公車專用道</div>
-          <div><span class="sw" style="background:#a9cba0"></span>公園綠地</div>
-          <div><span class="sw" style="background:#a3c6e8"></span>水體</div>
+          <div><span class="sw" style="background:#d99b66"></span>住宅</div>
+          <div><span class="sw" style="background:#4a78c2"></span>學校</div>
+          <div><span class="sw" style="background:#b83c3c"></span>廟宇／宗教</div>
+          <div><span class="sw" style="background:#7a68b8"></span>商業／商辦</div>
+          <div><span class="sw" style="background:#607082"></span>工業</div>
+          <div><span class="sw" style="background:#2c8686"></span>公共／政府</div>
+          <div><span class="sw" style="background:#c46c94"></span>醫療</div>
+          <div><span class="sw" style="background:#c8bca6"></span>其他</div>
+          <div><span class="sw" style="background:#9f3a38"></span>公車專用道</div>
+          <div><span class="sw" style="background:#9ec296"></span>公園綠地</div>
+          <div><span class="sw" style="background:#8eb7dc"></span>水體</div>
           <div><span class="sw" style="background:#2f7a3d"></span>3D 行道樹</div>
         </div>
       </details>
@@ -316,8 +319,12 @@
 
   <!-- 底部操作提示條（固定單行不重疊不裁切） -->
   <div class="bottom-hint-bar">
-    <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
+    <span class="hint-desktop"><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
+    <span class="hint-mobile">搖桿步行 · 右下盤轉向 · 點小地圖切大地圖</span>
   </div>
+
+  <!-- 縮放即時提示膠囊 -->
+  <div id="zoomFeedbackPill" class="zoom-feedback-pill" aria-live="polite"></div>
 
   <!-- Toast 通知 -->
   <div id="navToast" class="nav-toast" role="status" aria-live="polite"></div>
@@ -380,6 +387,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261221-rebuild"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261226-v17"></script>
 </body>
 </html>
