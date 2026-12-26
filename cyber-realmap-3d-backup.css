@@ -1094,7 +1094,7 @@ html, body {
   }
   .search-results {
     position: fixed;
-    top: 76px;
+    top: calc(var(--topbar-h, 74px) + 4px);
     left: 8px;
     right: 8px;
     width: auto;
@@ -1103,7 +1103,7 @@ html, body {
   }
 
   .telemetry-hud {
-    top: 78px;
+    top: calc(var(--topbar-h, 74px) + 6px);
     left: 8px;
     width: 184px;
     padding: 6px 8px;
@@ -1111,7 +1111,7 @@ html, body {
     gap: 2px;
   }
   .minimap-widget {
-    top: 78px;
+    top: calc(var(--topbar-h, 74px) + 6px);
     right: 8px;
     padding: 4px;
   }
@@ -1120,7 +1120,7 @@ html, body {
     height: 88px;
   }
   .maplibregl-ctrl-top-right {
-    top: 204px !important;
+    top: calc(var(--topbar-h, 74px) + 128px) !important;
     right: 8px !important;
   }
 
@@ -1128,7 +1128,7 @@ html, body {
   .layers-panel {
     display: none;
     position: fixed;
-    top: 78px;
+    top: calc(var(--topbar-h, 74px) + 6px);
     right: 8px;
     bottom: 38px;
     width: min(304px, calc(100vw - 16px));
@@ -1207,12 +1207,12 @@ html, body {
     max-width: calc(100vw - 20px);
   }
   .return-to-game-btn {
-    top: 78px;
+    top: calc(var(--topbar-h, 74px) + 6px);
     font-size: 12px;
     padding: 6px 14px;
   }
   .measure-bar {
-    top: 78px;
+    top: calc(var(--topbar-h, 74px) + 6px);
     max-width: calc(100vw - 16px);
     padding: 5px 10px;
     font-size: 11px;
@@ -1221,11 +1221,32 @@ html, body {
   }
 }
 
-@media (max-width: 375px) {
-  .top-btn { padding: 0 5px; font-size: 10.5px; }
-  .search-wrap { flex: 1 1 92px; min-width: 88px; }
-  .telemetry-hud { width: 168px; font-size: 9.5px; }
-  .minimap-stage { width: 110px; height: 80px; }
+/* 390px 與小螢幕手機：兩列精簡工具列，絕不超出視口寬度 */
+@media (max-width: 400px) {
+  .top-bar { padding: 5px 6px; }
+  .top-controls { gap: 4px; }
+  .top-btn { padding: 0 6px; font-size: 10.5px; height: 27px; gap: 3px; }
+  .search-wrap { flex: 1 1 102px; min-width: 90px; }
+  .search-input { height: 27px; font-size: 10.5px; padding: 0 7px; }
+  .telemetry-hud { left: 6px; width: 172px; font-size: 9.5px; padding: 5px 7px; }
+  .minimap-widget { right: 6px; padding: 3px; }
+  .minimap-stage { width: 114px; height: 82px; }
+}
+
+/* 320px 極窄手機（iPhone SE / 小螢幕）：雙列不裁切、HUD 與小地圖零重疊 */
+@media (max-width: 340px) {
+  .top-bar { padding: 4px 5px; }
+  .top-controls { gap: 3px; }
+  .top-btn { padding: 0 5px; font-size: 10px; height: 25px; gap: 2px; }
+  .search-wrap { flex: 1 1 82px; min-width: 74px; max-width: 145px; }
+  .search-input { height: 25px; font-size: 10px; padding: 0 6px; }
+  .telemetry-hud { left: 5px; width: 154px; font-size: 9px; padding: 4px 6px; }
+  .minimap-widget { right: 5px; padding: 3px; }
+  .minimap-stage { width: 104px; height: 74px; }
+  .maplibregl-ctrl-top-right { top: calc(var(--topbar-h, 74px) + 114px) !important; right: 5px !important; }
+  .joystick-base { width: 68px; height: 68px; }
+  .joystick-knob { width: 30px; height: 30px; }
+  .bottom-hint-bar { font-size: 9.5px; padding: 2px 5px; }
 }
 
 /* 縮放即時回饋浮動提示膠囊（不遮擋操作、1.1 秒自動淡出） */
@@ -1255,7 +1276,7 @@ html, body {
 }
 @media (max-width: 900px) {
   .zoom-feedback-pill {
-    top: 82px;
+    top: calc(var(--topbar-h, 74px) + 8px);
     font-size: 10.5px;
     padding: 4px 10px;
   }
