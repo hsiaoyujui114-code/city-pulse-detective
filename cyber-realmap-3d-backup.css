@@ -1005,13 +1005,54 @@ html, body {
 
 .hint-mobile { display: none !important; }
 
-/* 窄桌機（1280px 等）防頂部標題徽章與按鈕微重疊 */
+/* 窄桌機（1280px~1380px）防頂部標題徽章與按鈕微重疊 */
 @media (max-width: 1380px) {
   .badge-3d { display: none; }
-  .brand-sub { max-width: 170px; }
-  .search-input { width: 150px; }
-  .top-select { max-width: 112px; }
+  .brand-sub { max-width: 155px; }
+  .search-input { width: 146px; }
+  .top-select { max-width: 108px; }
   .top-btn, .top-select { padding: 0 7px; font-size: 11.5px; }
+}
+
+/* 中等寬度（901px~1220px，如平板橫式／半螢幕筆電）：頂欄永不溢出截斷、圖層面板自動改為抽屜按鈕 */
+@media (max-width: 1220px) {
+  .brand-sub { display: none; }
+  .brand-title { font-size: 12.5px; }
+  .search-input { width: 130px; }
+  .top-select { max-width: 96px; }
+  .top-btn, .top-select { padding: 0 6px; font-size: 11px; gap: 3px; }
+  .nearby-store-banner { max-width: calc(100vw - 380px); }
+}
+
+@media (max-width: 1060px) {
+  .brand-block, .top-link { display: none; }
+  .mobile-only { display: inline-flex; }
+  .top-bar { padding: 6px 8px; }
+  .top-controls {
+    width: 100%;
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-start;
+  }
+  .search-wrap {
+    flex: 1 1 130px;
+    min-width: 110px;
+    max-width: 240px;
+  }
+  .search-input { width: 100%; }
+  .layers-panel {
+    display: none;
+    position: fixed;
+    top: 76px;
+    right: 8px;
+    bottom: 42px;
+    width: min(304px, calc(100vw - 16px));
+    z-index: 95;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  }
+  .layers-panel.open { display: flex; }
 }
 
 /* 手機與直式視口響應式（全元件視口內完整可見、零裁切、零重疊） */
