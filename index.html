@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>《雙北漫遊：都會行蹤》- 第一版：雙北全域地圖樣式總覽 ✕ 2.5D 動漫都會冒險</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 專題入口與都會探索沙盤</title>
   <link rel="stylesheet" href="style.css">
   <!-- 現行架構採極速原生 2.5D Canvas ✕ 原生 WebSocket (ws) 引擎，已移除閒置未調用之 Three.js/PixiJS/Socket.io 預載腳本以達零 404 與秒開效能 (詳見 ISSUE-04 與 P-02) -->
 </head>
@@ -31,14 +31,16 @@
     </div>
   </div>
 
-  <!-- 🧭 雙北全息戰術拓撲特區快速定位 (Cyber Holo-Grid Tactical Jump Bar) -->
+  <!-- 🧭 雙北 41 特區快速定位 -->
   <div class="district-jump-bar" id="districtJumpBar">
-    <span style="font-size:11px; color:#00f0ff; font-weight:800; margin-right:4px; letter-spacing:1px;">🛰️ 全境全息特區:</span>
-    <a href="cyber-realmap.html" class="district-jump-btn" id="btnJumpRealMap" style="background:linear-gradient(135deg, #059669, #10b981); border-color:#34d399; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(16,185,129,0.6);">🌐 1:1 真實雙北全息科技地圖 (附檔)</a>
-    <a href="/detective" target="_blank" class="district-jump-btn" id="btnJumpDetectiveCore" style="background:linear-gradient(135deg, #0284c7, #38bdf8); border-color:#38bdf8; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(56,189,248,0.6);">🕵️ 都會調查員・偵探核心工作台</a>
-    <button class="district-jump-btn highlight" id="btnJumpOverview" onclick="jumpToDistrict('overview')" style="background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#00f0ff; color:#ffffff; font-weight:900;">🗺️ 雙北全景總覽 (主檔)</button>
+    <span style="font-size:11px; color:#00f0ff; font-weight:800; margin-right:4px; letter-spacing:1px;">🧭 雙北特區:</span>
+    <a href="cyber-realmap.html" class="district-jump-btn" id="btnJumpRealMap" style="background:linear-gradient(135deg, #059669, #10b981); border-color:#34d399; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(16,185,129,0.6);">🗺️ 正檔地圖</a>
+    <a href="cyber-realmap-3d-backup.html" class="district-jump-btn" id="btnJump3dMap" style="background:linear-gradient(135deg, #0f766e, #14b8a6); border-color:#5eead4; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 10px rgba(20,184,166,0.5);">🏙️ 副檔（3D）</a>
+    <a href="cases.html" class="district-jump-btn" id="btnJumpCases" style="background:linear-gradient(135deg, #b45309, #f59e0b); border-color:#fde68a; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📁 50 案全集</a>
+    <a href="detective.html" target="_blank" class="district-jump-btn" id="btnJumpDetectiveCore" style="background:linear-gradient(135deg, #0284c7, #38bdf8); border-color:#38bdf8; color:#ffffff; font-weight:900; text-decoration:none; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(56,189,248,0.6);">🕵️ 偵探核心工作台</a>
+    <button class="district-jump-btn highlight" id="btnJumpOverview" onclick="jumpToDistrict('overview')" style="background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#00f0ff; color:#ffffff; font-weight:900;">🌐 雙北全景總覽</button>
     <button class="district-jump-btn" id="btnJumpStation" onclick="jumpToDistrict('station')">🏛️ 中正核心樞紐</button>
-    <button class="district-jump-btn" id="btnJumpXuefu" onclick="jumpToDistrict('banqiao_xuefu')">🏫 板橋學府量子區 (1:1)</button>
+    <button class="district-jump-btn" id="btnJumpXuefu" onclick="jumpToDistrict('banqiao_xuefu')">🏫 板橋學府商圈 (1:1)</button>
     <button class="district-jump-btn" id="btnJumpXimen" onclick="jumpToDistrict('chongqing_ximen')">🎮 萬華西門特區</button>
     <button class="district-jump-btn" id="btnJumpZhongshan" onclick="jumpToDistrict('zhongshan')">🌳 中山金融廊道</button>
     <button class="district-jump-btn" id="btnJumpDaan" onclick="jumpToDistrict('daan_park')">🌲 大安森林穹頂</button>
@@ -62,7 +64,7 @@
 
   <!-- 操作提示橫幅 -->
   <div class="fpv-hint" id="fpvHint">
-    <span>🌐 雙北全境科幻全像拓撲：[預設全域總覽] ｜ [滾輪] 自由縮放 ｜ [滑鼠拖曳/WASD] 巡航雙北 29+12 特區 ｜ [點擊上方特區] 即時戰術定位</span>
+    <span>🗺️ 《把臺灣「袋」著走—雙北城市線上和實境解謎》：[預設全景總覽] ｜ [滾輪] 縮放 ｜ [拖曳/WASD] 巡航雙北 41 特區 ｜ [點上方特區] 定位檢視</span>
   </div>
 
   <!-- 導航提示氣泡 (Navigation Toast) -->
@@ -89,19 +91,19 @@
 
   <!-- 頂部 HUD -->
   <div class="hud-top">
-    <!-- 左上角賽博全像系統狀態徽章 -->
+    <!-- 左上角專題系統狀態徽章 -->
     <div class="cyber-system-badge">
       <div class="cyber-pulse-dot"></div>
       <div class="cyber-badge-text">
-        <span class="cyber-badge-title">NEO-TAIPEI HOLO-GRID // 雙北全息拓撲</span>
-        <span class="cyber-badge-sub">臺北市 12 區 ✕ 新北市 29 行政特區 ｜ 全域光子網絡 100% ONLINE</span>
+        <span class="cyber-badge-title">把臺灣「袋」著走 — 雙北城市線上和實境解謎</span>
+        <span class="cyber-badge-sub">臺北市 12 區 ✕ 新北市 29 特區 ｜ 50 宗生活科學探究案</span>
       </div>
     </div>
 
-    <!-- 全域戰術拓撲快報欄 -->
+    <!-- 即時動態快報欄 -->
     <div class="breaking-news-banner" id="breakingNewsBanner">
-      <span>🛰️ 全域連線：</span>
-      <span id="breakingNewsText">雙北 29+12 全息行政特區幾何矩陣已鎖定，無邊界科幻網格運作中！</span>
+      <span>📡 即時動態：</span>
+      <span id="breakingNewsText">雙北 41 行政特區地圖與 50 宗生活科學案件已就緒，可切換正檔地圖或副檔（3D）深入探索！</span>
     </div>
 
     <!-- 右上角 HUD -->
