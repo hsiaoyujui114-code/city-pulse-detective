@@ -74,8 +74,10 @@ function roadWidth(extra) {
   ];
 }
 
+const PMTILES_VER = '20261229-v24b';
+let pmtilesBustSuffix = PMTILES_VER;
 function getTileUrl() {
-  return 'pmtiles://' + new URL('tiles/shuangbei-full.pmtiles', location.href).href;
+  return 'pmtiles://' + new URL('tiles/shuangbei-full.pmtiles?v=' + pmtilesBustSuffix, location.href).href;
 }
 
 function styleFor(c) {
@@ -922,10 +924,40 @@ function bindUI() {
   joy.addEventListener('pointercancel', endJoy);
 }
 
-// ── 地圖互動事件 ──
+// ── 地圖互動事件（防 GitHub Pages ETag 舊快取白屏：確認圖磚真的畫出來才關載入提示，異常自動換網址重抓一次） ──
+let tilesBootReady = false;
+let retriedPmtiles = false;
+function checkTilesReady() {
+  if (tilesBootReady) return;
+  try {
+    const hasB = map.getLayer('building-3d') && map.queryRenderedFeatures({ layers: ['building-3d'] }).length > 0;
+    const hasR = map.getLayer('road') && map.queryRenderedFeatures({ layers: ['road'] }).length > 0;
+    if (hasB || hasR) {
+      tilesBootReady = true;
+      document.getElementById('loading').style.display = 'none';
+    }
+  } catch (_) {}
+}
+
+function retryPmtilesWithFreshCache() {
+  if (retriedPmtiles) return;
+  retriedPmtiles = true;
+  pmtilesBustSuffix = PMTILES_VER + '-' + Date.now();
+  const el = document.getElementById('loading');
+  el.style.display = 'block';
+  el.textContent = '圖磚快取更新中，正在自動重抓…';
+  const c = map.getCenter(), z = map.getZoom(), p = map.getPitch(), b = map.getBearing();
+  map.setStyle(styleFor(night ? NIGHT : DAY), { diff: false });
+  map.once('style.load', () => {
+    map.jumpTo({ center: c, zoom: z, pitch: p, bearing: b });
+    addGameLayers();
+    updateSun();
+  });
+}
+
 map.on('load', () => {
   addGameLayers();
-  document.getElementById('loading').style.display = 'none';
+  checkTilesReady();
   const mode = QP.get('mode');
   if (QP.get('hour')) document.getElementById('hour').value = QP.get('hour');
   if (QP.get('date')) document.getElementById('datePick').value = QP.get('date');
@@ -942,13 +974,16 @@ map.on('load', () => {
       map.once('idle', computeRoute);
     }
   }
+  setTimeout(() => { if (!tilesBootReady) retryPmtilesWithFreshCache(); }, 6500);
 });
 
+map.on('idle', checkTilesReady);
+map.on('sourcedata', e => { if (e && e.sourceId === 'merged' && e.isSourceLoaded) checkTilesReady(); });
+
 map.on('error', e => {
-  if (e && e.error && /Failed to fetch|404/i.test(e.error.message || '')) {
-    const el = document.getElementById('loading');
-    el.style.display = 'block';
-    el.textContent = '地圖圖磚載入受阻，請重新整理';
+  const msg = (e && e.error && e.error.message) ? e.error.message : '';
+  if (/etag|mismatch|416|Failed to fetch|pmtiles/i.test(msg)) {
+    retryPmtilesWithFreshCache();
   }
 });
 
