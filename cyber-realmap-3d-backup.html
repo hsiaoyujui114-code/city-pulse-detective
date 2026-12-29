@@ -6,10 +6,11 @@
   <title>《把臺灣「袋」著走》雙北專業 3D 地圖 — 晴天找蔭・雨天騎樓・夜間亮路（副檔）</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-v24b">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-v24-full">
 </head>
 <body>
   <div id="map"></div>
+  <canvas id="rainCanvas" class="rain-canvas" hidden></canvas>
   <div id="loading" class="card">載入雙北專業地圖…</div>
 
   <!-- 左上白色圓角專業搜尋與模式卡（不遮擋地圖、手機 390px 不橫向溢出） -->
@@ -71,14 +72,20 @@
         <select id="storeBrandSelect" class="mini-sel" aria-label="門市分類篩選"><option value="all">全部 377 地點（門市319・場域58）</option></select>
       </div>
       <div class="chips">
+        <button type="button" class="chip extraChip" data-extra="crowds" aria-pressed="true">路人與車輛</button>
+        <button type="button" class="chip extraChip" data-extra="streetMicro" aria-pressed="true">斑馬線／出口</button>
         <button type="button" class="chip extraChip" data-extra="rail" aria-pressed="true">台鐵／高鐵</button>
         <button type="button" class="chip extraChip" data-extra="bike" aria-pressed="false">自行車道</button>
         <button type="button" class="chip extraChip" data-extra="youbike" aria-pressed="false">YouBike</button>
         <button type="button" class="chip extraChip" data-extra="busStops" aria-pressed="false">公車站</button>
         <button type="button" class="chip extraChip" data-extra="parking" aria-pressed="false">停車場</button>
         <button type="button" class="chip extraChip" data-extra="toilet" aria-pressed="false">公廁</button>
+        <button type="button" class="chip extraChip" data-extra="stops36" aria-pressed="false">36 走訪紅點</button>
+        <button type="button" class="chip extraChip" data-extra="special" aria-pressed="false">照片／場館</button>
         <button type="button" class="chip" id="btnMeasure" aria-pressed="false">量距離</button>
         <button type="button" class="chip" id="btnGhost" aria-pressed="false">幽靈穿牆(G)</button>
+        <button type="button" class="chip" id="btnTerrain" aria-pressed="false">3D 地形</button>
+        <button type="button" class="chip" id="btnRainFx" aria-pressed="false">下雨特效</button>
       </div>
     </div>
 
@@ -118,6 +125,25 @@
   <div id="nearbyBanner" class="card nearby-banner" hidden>
     <span id="nearbyText">附近門市</span>
     <button type="button" class="chip active-chip" id="btnEnterNearby">現場購買</button>
+  </div>
+
+  <!-- 右上角可收合小地圖（自動同步夜間模式，點擊切換步行／全圖） -->
+  <div id="minimapWidget" class="card minimap-widget">
+    <div class="minimap-head">
+      <span>小地圖</span>
+      <button type="button" id="btnToggleMinimap" class="minimap-btn" title="收合／展開小地圖">−</button>
+    </div>
+    <div id="minimapStage" class="minimap-stage" title="點擊切換步行遊戲／瀏覽全圖">
+      <div id="minimapMap" class="minimap-map"></div>
+      <div id="minimapDot" class="minimap-dot"></div>
+    </div>
+  </div>
+
+  <!-- 右下 360° 視角旋轉盤（長按連續旋轉，避開版權與縮放鈕） -->
+  <div id="camRotatePad" class="card cam-rotate-pad" aria-label="旋轉觀看方向">
+    <button type="button" class="rot-btn" id="btnRotL" title="向左轉（Q）">↺</button>
+    <button type="button" class="rot-btn" id="btnRotN" title="回正北">N</button>
+    <button type="button" class="rot-btn" id="btnRotR" title="向右轉（E）">↻</button>
   </div>
 
   <!-- 步行模式提示與虛擬搖桿 -->
@@ -169,6 +195,6 @@
   <script src="transit-data.js"></script>
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
   <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
-  <script src="cyber-realmap-3d-backup.js?v=20261229-v24b"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261229-v24-full"></script>
 </body>
 </html>

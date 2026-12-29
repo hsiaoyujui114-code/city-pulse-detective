@@ -74,7 +74,7 @@ function roadWidth(extra) {
   ];
 }
 
-const PMTILES_VER = '20261229-v24b';
+const PMTILES_VER = '20261229-v24-full';
 let pmtilesBustSuffix = PMTILES_VER;
 function getTileUrl() {
   return 'pmtiles://' + new URL('tiles/shuangbei-full.pmtiles?v=' + pmtilesBustSuffix, location.href).href;
@@ -84,7 +84,8 @@ function styleFor(c) {
   return {
     version: 8,
     sources: {
-      merged: { type: 'vector', url: getTileUrl(), attribution: '© OpenStreetMap contributors' }
+      merged: { type: 'vector', url: getTileUrl(), attribution: '© OpenStreetMap contributors' },
+      'terrain-dem': { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15 }
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': c.bg } },
@@ -203,7 +204,92 @@ let backpack = { money: 200, tokens: 0, items: [] };
 let player = null, playerPos = [121.5170, 25.0468], keys = {}, joyVec = [0, 0];
 let toastTimer = null;
 
-const extraVis = { rail: true, bike: false, youbike: false, busStops: false, parking: false, toilet: false };
+const extraVis = { crowds: true, streetMicro: true, rail: true, bike: false, youbike: false, busStops: false, parking: false, toilet: false, stops36: false, special: false };
+let terrainOn = false, rainOn = false, rainRaf = null, rainDrops = [], camRotDir = 0;
+let miniMap = null, miniReady = false, miniLastKey = '';
+const simCrowd = { timer: null, npcs: [], vehs: [], phase: 1 };
+
+const PHOTO_SPOTS_LIST = (typeof PHOTO_SPOTS !== 'undefined' && Array.isArray(PHOTO_SPOTS)) ? PHOTO_SPOTS : [];
+const MICRO_EXITS = [
+  { label: 'Z1 出口', lat: 25.04642, lon: 121.51660 }, { label: 'Z2 出口', lat: 25.04642, lon: 121.51615 },
+  { label: 'Z4 出口', lat: 25.04640, lon: 121.51695 }, { label: 'M3 出口', lat: 25.04668, lon: 121.51845 },
+  { label: 'M4 出口', lat: 25.04670, lon: 121.51775 }, { label: 'M5 出口', lat: 25.04642, lon: 121.51740 },
+  { label: 'M6 出口', lat: 25.04640, lon: 121.51815 }, { label: '西門 1 出口', lat: 25.04232, lon: 121.50780 },
+  { label: '西門 6 出口', lat: 25.04238, lon: 121.50830 }
+];
+const MICRO_CROSSINGS = [
+  [[121.51662, 25.04654], [121.51660, 25.04628]], [[121.51738, 25.04650], [121.51736, 25.04624]],
+  [[121.51676, 25.04622], [121.51724, 25.04620]], [[121.50800, 25.04230], [121.50890, 25.04230]]
+];
+const STOPS_36 = [
+  { label: '1-1', name: '廣州街胡椒餅攤', c: [121.5002, 25.0368] }, { label: '1-2', name: '剝皮寮', c: [121.4997, 25.0373] },
+  { label: '1-3', name: '青山宮', c: [121.4997, 25.0383] }, { label: '1-5', name: '西門町', c: [121.5081, 25.0422] },
+  { label: '1-6', name: '龍山寺', c: [121.4995, 25.0355] }, { label: '2-1', name: '迪化街中藥行', c: [121.5108, 25.0555] },
+  { label: '2-3', name: '北門廣場', c: [121.5108, 25.0486] }, { label: '2-4', name: '台北郵局', c: [121.5114, 25.0477] },
+  { label: '2-5', name: '當代藝術館', c: [121.5195, 25.0500] }, { label: '2-7', name: '華山', c: [121.5294, 25.0448] },
+  { label: '站', name: '台北車站', c: [121.5170, 25.0478] }, { label: '3-1', name: '海關碼頭', c: [121.43195, 25.1745] },
+  { label: '3-2', name: '紅毛城', c: [121.43292, 25.17538] }, { label: '4-2', name: '北投溫泉博物館', c: [121.50715, 25.13659] },
+  { label: '4-3', name: '科教館', c: [121.51671, 25.09612] }, { label: '5-1', name: '林家花園', c: [121.4563, 25.0114] },
+  { label: '7-3', name: '醉月湖', c: [121.53767, 25.01997] }
+];
+
+// 像素角色／車輛精靈圖（16x16 像素 RPG 風）
+function drawPixelChar(cfg, frame = 0) {
+  const s = 4, c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const O = '#24212e', S = '#f6c7a8', H = cfg.hair, J = cfg.jacket, P = cfg.pants || '#334155';
+  const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, w * s, h * s); };
+  px(4, 15, 8, 1, 'rgba(15,23,42,0.28)');
+  if (cfg.hat) { px(4, 0, 8, 1, O); px(3, 1, 10, 2, cfg.hat); }
+  px(4, 1, 8, 1, O); px(3, 2, 10, 5, O); px(4, 2, 8, 3, H); px(4, 4, 8, 3, S);
+  px(5, 5, 1, 1, O); px(10, 5, 1, 1, O);
+  px(4, 7, 8, 5, O); px(5, 8, 6, 4, J); px(7, 8, 2, 3, '#f8fafc');
+  if (frame === 1) {
+    px(2, 7, 2, 3, O); px(3, 8, 1, 2, J); px(12, 9, 2, 3, O); px(12, 10, 1, 2, S);
+    px(5, 12, 2, 3, P); px(9, 12, 2, 2, P);
+  } else if (frame === 2) {
+    px(2, 9, 2, 3, O); px(3, 10, 1, 2, S); px(12, 7, 2, 3, O); px(12, 8, 1, 2, J);
+    px(5, 12, 2, 2, P); px(9, 12, 2, 3, P);
+  } else {
+    px(3, 8, 1, 3, J); px(12, 8, 1, 3, J); px(5, 12, 2, 3, P); px(9, 12, 2, 3, P);
+  }
+  return c;
+}
+function drawPixelVeh(kind) {
+  const isBus = kind === 'bus', w = isBus ? 28 : 20, h = isBus ? 14 : 12, s = 4;
+  const c = document.createElement('canvas'); c.width = w * s; c.height = h * s;
+  const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const px = (x, y, rw, rh, col) => { ctx.fillStyle = col; ctx.fillRect(x * s, y * s, rw * s, rh * s); };
+  if (isBus) {
+    px(1, 2, 26, 10, '#1e293b'); px(2, 3, 24, 8, '#f8fafc'); px(2, 8, 24, 3, '#16a34a');
+    for (let x = 3; x <= 21; x += 4) px(x, 4, 3, 3, '#38bdf8');
+  } else {
+    const body = kind === 'taxi' ? '#facc15' : (kind === 'white' ? '#f1f5f9' : '#3b82f6');
+    px(4, 2, 12, 4, '#1e293b'); px(5, 3, 10, 3, body); px(1, 5, 18, 5, '#1e293b'); px(2, 6, 16, 3, body);
+    if (kind === 'taxi') px(8, 1, 4, 1, '#dc2626');
+  }
+  return c;
+}
+const HERO_FRAMES = [
+  drawPixelChar({ hair: '#2c1e16', jacket: '#2563eb', hat: '#475569' }, 0).toDataURL('image/png'),
+  drawPixelChar({ hair: '#2c1e16', jacket: '#2563eb', hat: '#475569' }, 1).toDataURL('image/png'),
+  drawPixelChar({ hair: '#2c1e16', jacket: '#2563eb', hat: '#475569' }, 2).toDataURL('image/png')
+];
+function registerCrowdSprites() {
+  const cfgs = [
+    { hair: '#1e1b26', jacket: '#dc2626' }, { hair: '#451a03', jacket: '#16a34a' },
+    { hair: '#292524', jacket: '#f59e0b' }, { hair: '#3b0764', jacket: '#ec4899' },
+    { hair: '#1c1917', jacket: '#0ea5e9' }, { hair: '#78350f', jacket: '#8b5cf6' }
+  ];
+  cfgs.forEach((cfg, i) => [1, 2].forEach(f => {
+    const id = `px-npc-${i}-f${f}`;
+    if (!map.hasImage(id)) { const cv = drawPixelChar(cfg, f); map.addImage(id, cv.getContext('2d').getImageData(0, 0, 64, 64), { pixelRatio: 2 }); }
+  }));
+  ['taxi', 'white', 'blue', 'bus'].forEach(k => {
+    const id = `px-veh-${k}`;
+    if (!map.hasImage(id)) { const cv = drawPixelVeh(k); map.addImage(id, cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 }); }
+  });
+}
 
 function fc(features) { return { type: 'FeatureCollection', features }; }
 function pt(lon, lat, props) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: props }; }
@@ -260,6 +346,7 @@ map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), '
 map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }), 'bottom-right');
 
 function addGameLayers() {
+  registerCrowdSprites();
   const add = (id, src) => { if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: src }); };
   add('cases', caseData);
   add('stores', buildStoreData());
@@ -270,6 +357,12 @@ function addGameLayers() {
   add('route-pts', routePtsData);
   add('nav-route', navData);
   add('measure-src', measureData);
+  add('micro-crossings', fc(MICRO_CROSSINGS.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: seg }, properties: {} }))));
+  add('micro-exits', fc(MICRO_EXITS.map(e => pt(e.lon, e.lat, { label: e.label }))));
+  add('stops36-src', fc(STOPS_36.map(s => pt(s.c[0], s.c[1], { label: s.label, name: s.name }))));
+  add('special-src', fc(PHOTO_SPOTS_LIST.filter(p => p.lat && p.lon).map(p => pt(p.lon, p.lat, { name: p.name, desc: p.desc || '' }))));
+  add('crowd-npcs', fc([]));
+  add('crowd-vehs', fc([]));
 
   const L = (o) => { if (!map.getLayer(o.id)) map.addLayer(o); };
   L({ id: 'mrt-line', type: 'line', source: 'mrt-lines', maxzoom: 17.5, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.4, 15, 2.6], 'line-opacity': 0.6 } });
@@ -288,8 +381,17 @@ function addGameLayers() {
   L({ id: 'route-pt-label', type: 'symbol', source: 'route-pts', layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
   L({ id: 'case-pin', type: 'circle', source: 'cases', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 8], 'circle-color': '#d93025', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
   L({ id: 'case-label', type: 'symbol', source: 'cases', minzoom: 13.5, layout: { 'text-field': ['get', 'id'], 'text-size': 10.5, 'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false }, paint: { 'text-color': '#a50e0e', 'text-halo-color': '#fff', 'text-halo-width': 1.7 } });
+  L({ id: 'micro-cross-line', type: 'line', source: 'micro-crossings', minzoom: 16, paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-dasharray': [0.55, 0.45], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 4, 19, 12] } });
+  L({ id: 'micro-exit-dot', type: 'circle', source: 'micro-exits', minzoom: 15.8, paint: { 'circle-radius': 4, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+  L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 16, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 10.5, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 6, 'text-allow-overlap': false }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+  L({ id: 'stops36-dot', type: 'circle', source: 'stops36-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 7, 'circle-color': '#dc2626', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
+  L({ id: 'stops36-lbl', type: 'symbol', source: 'stops36-src', layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 9.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+  L({ id: 'special-dot', type: 'circle', source: 'special-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 6, 'circle-color': '#f59e0b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
+  L({ id: 'crowd-npcs-icon', type: 'symbol', source: 'crowd-npcs', minzoom: 15.8, layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.8, 0.42, 18.5, 0.78], 'icon-allow-overlap': false, 'icon-padding': 4 } });
+  L({ id: 'crowd-vehs-icon', type: 'symbol', source: 'crowd-vehs', minzoom: 15.8, layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.8, 0.48, 18.5, 0.92], 'icon-allow-overlap': false, 'icon-padding': 6 } });
 
   applyToggles();
+  if (extraVis.crowds && !simCrowd.timer) startCrowd();
 }
 
 function setVis(ids, on) {
@@ -313,6 +415,12 @@ function applyToggles() {
   setVis(['bus-stop-dot'], extraVis.busStops);
   setVis(['parking-dot'], extraVis.parking);
   setVis(['toilet-label'], extraVis.toilet);
+  setVis(['micro-cross-line', 'micro-exit-dot', 'micro-exit-lbl'], extraVis.streetMicro);
+  setVis(['stops36-dot', 'stops36-lbl'], extraVis.stops36);
+  setVis(['special-dot'], extraVis.special);
+  setVis(['crowd-npcs-icon', 'crowd-vehs-icon'], extraVis.crowds);
+  if (!extraVis.crowds && simCrowd.timer) { clearInterval(simCrowd.timer); simCrowd.timer = null; }
+  else if (extraVis.crowds && !simCrowd.timer && map.getSource('crowd-npcs')) startCrowd();
 }
 
 // ── 資訊卡、50 案件卷宗、商店與背包 ──
@@ -534,7 +642,9 @@ function setNight(on) {
     map.jumpTo({ center: c, zoom: z, pitch: p, bearing: b });
     addGameLayers();
     updateSun();
+    if (terrainOn) try { map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 }); } catch (_) {}
   });
+  syncMinimapTheme();
 }
 
 function setCoolMode(mode) {
@@ -641,9 +751,105 @@ const INDEX = [
   ...SECTORS.map(s => ({ kind: 'sector', id: s.id, name: s.name, sub: '特區', lon: s.lon, lat: s.lat, body: s.desc || '' }))
 ].filter(x => x.lat && x.lon);
 
-// ── 步行模式（一步一步走、建築擋路、絕不瞬移、支援中文輸入法 e.code） ──
+// ── 像素風 RPG 主角（會擺手走路＋朝向光環，一步一步走、建築擋路、絕不瞬移） ──
 const playerEl = document.createElement('div');
-playerEl.style.cssText = 'width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45)';
+playerEl.className = 'pixel-hero-wrap';
+playerEl.innerHTML = `<div class="pixel-hero-ring"></div><img class="pixel-hero-img" src="${HERO_FRAMES[0]}" alt="都會調查員">`;
+let heroStepTick = 0;
+
+function startCrowd() {
+  if (simCrowd.timer) clearInterval(simCrowd.timer);
+  const c = map.getCenter();
+  const spawn = (type, i) => {
+    const dir = [0, Math.PI / 2, Math.PI, -Math.PI / 2][i % 4];
+    const spd = type === 'veh' ? 0.000048 : 0.000016;
+    const vehs = ['px-veh-taxi', 'px-veh-white', 'px-veh-blue', 'px-veh-bus'];
+    return { lon: c.lng + ((i % 4) - 1.5) * 0.00035, lat: c.lat + (Math.floor(i / 4) - 0.5) * 0.00028, dLon: Math.cos(dir) * spd, dLat: Math.sin(dir) * spd, icon: type === 'veh' ? vehs[i % 4] : `px-npc-${i % 6}-f1` };
+  };
+  simCrowd.npcs = Array.from({ length: 8 }, (_, i) => spawn('npc', i));
+  simCrowd.vehs = Array.from({ length: 6 }, (_, i) => spawn('veh', i));
+  const stepCrowd = () => {
+    if (!extraVis.crowds || document.hidden || map.getZoom() < 15.8) return;
+    simCrowd.phase = simCrowd.phase === 1 ? 2 : 1;
+    const ctr = map.getCenter();
+    const moveArr = (arr, isVeh) => arr.forEach(e => {
+      const nl = e.lon + e.dLon, na = e.lat + e.dLat;
+      const px = map.project([nl, na]);
+      const hitB = map.getLayer('building-hit') && map.queryRenderedFeatures([[px.x - 5, px.y - 5], [px.x + 5, px.y + 5]], { layers: ['building-hit'] }).length > 0;
+      const onRd = !isVeh || (map.getLayer('road') && map.queryRenderedFeatures([[px.x - 6, px.y - 6], [px.x + 6, px.y + 6]], { layers: ['road'] }).length > 0);
+      if (hitB || !onRd) { const tmp = e.dLon; e.dLon = -e.dLat; e.dLat = tmp; }
+      else { e.lon = nl; e.lat = na; }
+      if (haversine([ctr.lng, ctr.lat], [e.lon, e.lat]) > 260) { e.lon = ctr.lng + (Math.random() - 0.5) * 0.0014; e.lat = ctr.lat + (Math.random() - 0.5) * 0.0011; }
+    });
+    moveArr(simCrowd.npcs, false);
+    moveArr(simCrowd.vehs, true);
+    const filterSafe = arr => arr.filter(e => {
+      const px = map.project([e.lon, e.lat]);
+      return !(map.getLayer('building-hit') && map.queryRenderedFeatures([[px.x - 5, px.y - 5], [px.x + 5, px.y + 5]], { layers: ['building-hit'] }).length > 0);
+    });
+    if (map.getSource('crowd-npcs')) map.getSource('crowd-npcs').setData(fc(filterSafe(simCrowd.npcs).map((n, i) => pt(n.lon, n.lat, { icon: `px-npc-${i % 6}-f${((i + simCrowd.phase) % 2) + 1}` }))));
+    if (map.getSource('crowd-vehs')) map.getSource('crowd-vehs').setData(fc(filterSafe(simCrowd.vehs).map(v => pt(v.lon, v.lat, { icon: v.icon }))));
+  };
+  stepCrowd();
+  simCrowd.timer = setInterval(stepCrowd, 420);
+}
+
+// ── 右上小地圖（同步夜間與視角） ──
+function initMinimap() {
+  if (miniMap || !document.getElementById('minimapMap')) return;
+  miniMap = new maplibregl.Map({
+    container: 'minimapMap',
+    style: {
+      version: 8,
+      sources: { merged: { type: 'vector', url: getTileUrl() } },
+      layers: [
+        { id: 'm-bg', type: 'background', paint: { 'background-color': '#f2efe9' } },
+        { id: 'm-park', type: 'fill', source: 'merged', 'source-layer': 'park', paint: { 'fill-color': '#cde6c0' } },
+        { id: 'm-water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#aad3df' } },
+        { id: 'm-road', type: 'line', source: 'merged', 'source-layer': 'road', paint: { 'line-color': ['match', ['get', 'class'], 'major', '#e8b06a', '#ffffff'], 'line-width': ['match', ['get', 'class'], 'major', 2.2, 1.0] } },
+        { id: 'm-bldg', type: 'fill', source: 'merged', 'source-layer': 'building', paint: { 'fill-color': '#d8d2c2', 'fill-opacity': 0.85 } }
+      ]
+    },
+    center: HOME.center, zoom: 14.4, pitch: 0, interactive: false, attributionControl: false, pixelRatio: 1
+  });
+  miniMap.on('load', () => { miniReady = true; syncMinimapTheme(); syncMinimapPos(); });
+}
+function syncMinimapTheme() {
+  if (!miniMap || !miniReady) return;
+  try {
+    miniMap.setPaintProperty('m-bg', 'background-color', night ? '#171a21' : '#f2efe9');
+    miniMap.setPaintProperty('m-park', 'fill-color', night ? '#1e3325' : '#cde6c0');
+    miniMap.setPaintProperty('m-water', 'fill-color', night ? '#16324a' : '#aad3df');
+    miniMap.setPaintProperty('m-bldg', 'fill-color', night ? '#3d3a34' : '#d8d2c2');
+    miniMap.setPaintProperty('m-road', 'line-color', ['match', ['get', 'class'], 'major', night ? '#6b5322' : '#e8b06a', night ? '#3a3f47' : '#ffffff']);
+  } catch (_) {}
+}
+function syncMinimapPos() {
+  if (!miniMap || !miniReady || document.getElementById('minimapWidget').classList.contains('collapsed')) return;
+  const c = map.getCenter(), b = Math.round(map.getBearing());
+  const k = `${c.lng.toFixed(4)},${c.lat.toFixed(4)},${b}`;
+  if (k !== miniLastKey) { miniLastKey = k; miniMap.jumpTo({ center: [c.lng, c.lat], bearing: b }); }
+}
+
+// ── 下雨特效 ──
+function toggleRainFx() {
+  rainOn = !rainOn;
+  document.getElementById('btnRainFx').setAttribute('aria-pressed', String(rainOn));
+  const cv = document.getElementById('rainCanvas');
+  if (!rainOn) { cv.hidden = true; if (rainRaf) cancelAnimationFrame(rainRaf); rainRaf = null; return; }
+  cv.hidden = false; cv.width = innerWidth; cv.height = innerHeight;
+  rainDrops = Array.from({ length: 90 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, l: 10 + Math.random() * 12, v: 9 + Math.random() * 7 }));
+  const ctx = cv.getContext('2d');
+  const loop = () => {
+    if (!rainOn) return;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = 'rgba(148, 197, 235, 0.45)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    rainDrops.forEach(d => { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 2, d.y + d.l); d.y += d.v; d.x -= 1.2; if (d.y > cv.height) { d.y = -d.l; d.x = Math.random() * cv.width; } });
+    ctx.stroke();
+    rainRaf = requestAnimationFrame(loop);
+  };
+  rainRaf = requestAnimationFrame(loop);
+}
 
 function checkNearbyStore() {
   const banner = document.getElementById('nearbyBanner');
@@ -680,10 +886,16 @@ function tick(t) {
     if (keys.d || keys.arrowright) dx += 1;
     if (keys.w || keys.arrowup) dy -= 1;
     if (keys.s || keys.arrowdown) dy += 1;
-    if (keys.q) map.setBearing(map.getBearing() - 65 * dt);
-    if (keys.e) map.setBearing(map.getBearing() + 65 * dt);
+    if (keys.q || camRotDir < 0) map.setBearing(map.getBearing() - 65 * dt);
+    if (keys.e || camRotDir > 0) map.setBearing(map.getBearing() + 65 * dt);
     const m = Math.hypot(dx, dy);
+    const imgEl = playerEl.querySelector('.pixel-hero-img');
     if (m > 0.05) {
+      if (imgEl) {
+        heroStepTick += dt * 7;
+        imgEl.src = HERO_FRAMES[(Math.floor(heroStepTick) % 2) + 1];
+        if (Math.abs(dx) > 0.1) imgEl.style.transform = dx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+      }
       const speed = (ghostMode ? 85 : 28) * dt;
       const brg = map.getBearing() * Math.PI / 180;
       const vx = (dx * Math.cos(brg) - dy * Math.sin(brg)) / m;
@@ -707,7 +919,11 @@ function tick(t) {
         updateNav();
         checkNearbyStore();
       }
+    } else if (imgEl) {
+      imgEl.src = HERO_FRAMES[0];
     }
+  } else if (camRotDir !== 0) {
+    map.setBearing(map.getBearing() + camRotDir * 65 * dt);
   }
   requestAnimationFrame(tick);
 }
@@ -782,14 +998,37 @@ function bindUI() {
     }
   };
 
-  // 幽靈穿牆(G)
+  // 幽靈穿牆(G)、3D 地形、下雨特效、小地圖、右下 360° 旋轉盤
   const toggleGhost = () => {
     ghostMode = !ghostMode;
     document.getElementById('btnGhost').setAttribute('aria-pressed', String(ghostMode));
-    playerEl.style.background = ghostMode ? '#9333ea' : '#1a73e8';
+    playerEl.classList.toggle('ghost', ghostMode);
     showToast(ghostMode ? '幽靈穿牆模式 ON（按 G 關閉）' : '已切回實體步行（建築擋路）');
   };
   document.getElementById('btnGhost').onclick = toggleGhost;
+  document.getElementById('btnTerrain').onclick = e => {
+    terrainOn = !terrainOn;
+    e.currentTarget.setAttribute('aria-pressed', String(terrainOn));
+    try { map.setTerrain(terrainOn ? { source: 'terrain-dem', exaggeration: 1.4 } : null); } catch (_) {}
+    showToast(terrainOn ? '已開啟 3D 地形起伏' : '已關閉 3D 地形起伏');
+  };
+  document.getElementById('btnRainFx').onclick = toggleRainFx;
+  document.getElementById('btnToggleMinimap').onclick = e => {
+    const w = document.getElementById('minimapWidget');
+    w.classList.toggle('collapsed');
+    e.currentTarget.textContent = w.classList.contains('collapsed') ? '+' : '−';
+    if (!w.classList.contains('collapsed')) syncMinimapPos();
+  };
+  document.getElementById('minimapStage').onclick = () => document.getElementById('btnWalk').click();
+  const bindRot = (id, dir) => {
+    const el = document.getElementById(id); let t0 = 0;
+    const s = e => { e.preventDefault(); t0 = Date.now(); camRotDir = dir; };
+    const end = () => { if (camRotDir === dir) camRotDir = 0; if (Date.now() - t0 < 200) map.easeTo({ bearing: map.getBearing() + dir * 25, duration: 220 }); };
+    el.addEventListener('mousedown', s); el.addEventListener('touchstart', s, { passive: false });
+    window.addEventListener('mouseup', end); window.addEventListener('touchend', end);
+  };
+  bindRot('btnRotL', -1); bindRot('btnRotR', 1);
+  document.getElementById('btnRotN').onclick = () => map.easeTo({ bearing: 0, duration: 300 });
 
   // 路線估計
   document.getElementById('btnRoute').onclick = e => {
@@ -952,12 +1191,15 @@ function retryPmtilesWithFreshCache() {
     map.jumpTo({ center: c, zoom: z, pitch: p, bearing: b });
     addGameLayers();
     updateSun();
+    if (terrainOn) try { map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 }); } catch (_) {}
   });
+  syncMinimapTheme();
 }
 
 map.on('load', () => {
   addGameLayers();
   checkTilesReady();
+  initMinimap();
   const mode = QP.get('mode');
   if (QP.get('hour')) document.getElementById('hour').value = QP.get('hour');
   if (QP.get('date')) document.getElementById('datePick').value = QP.get('date');
@@ -988,6 +1230,7 @@ map.on('error', e => {
 });
 
 map.on('zoomend', updateSun);
+map.on('move', syncMinimapPos);
 
 map.on('click', 'case-pin', e => {
   if (routePicking || measureActive) return;

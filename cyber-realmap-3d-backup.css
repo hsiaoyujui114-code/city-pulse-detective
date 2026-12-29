@@ -381,6 +381,134 @@ html, body {
 .maplibregl-ctrl-bottom-right { bottom: 26px !important; right: 8px !important; }
 .maplibregl-ctrl-bottom-left { bottom: 10px !important; left: 10px !important; }
 
+/* 下雨特效畫布 */
+.rain-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+
+/* 右上小地圖（位於工具列左側，零重疊） */
+.minimap-widget {
+  position: absolute;
+  top: 12px;
+  right: 78px;
+  z-index: 5;
+  padding: 5px;
+  width: 158px;
+}
+.minimap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5f6368;
+  margin-bottom: 4px;
+  padding: 0 2px;
+}
+.minimap-btn {
+  border: 1px solid #dadce0;
+  background: transparent;
+  color: inherit;
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.minimap-widget.collapsed .minimap-stage { display: none; }
+.minimap-stage {
+  position: relative;
+  width: 148px;
+  height: 102px;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #dadce0;
+}
+.minimap-map { width: 100%; height: 100%; }
+.minimap-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: #1a73e8;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 右下 360° 旋轉盤（避開右下縮放與版權） */
+.cam-rotate-pad {
+  position: absolute;
+  right: 52px;
+  bottom: 28px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  user-select: none;
+}
+.rot-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #dadce0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rot-btn:hover { background: #e8f0fe; border-color: #1a73e8; color: #174ea6; }
+
+/* 像素風 RPG 主角 Marker */
+.pixel-hero-wrap {
+  position: relative;
+  width: 44px;
+  height: 48px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 10;
+}
+.pixel-hero-ring {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  border: 2px dashed rgba(26, 115, 232, 0.85);
+  background: rgba(26, 115, 232, 0.16);
+}
+.pixel-hero-img {
+  position: relative;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+.pixel-hero-wrap.ghost .pixel-hero-img { opacity: 0.68; filter: drop-shadow(0 0 8px #9333ea); }
+.pixel-hero-wrap.ghost .pixel-hero-ring { border-color: #9333ea; }
+
+body.night .minimap-head { color: #bdc1c6; }
+body.night .minimap-btn, body.night .minimap-stage, body.night .rot-btn { border-color: #5f6368; }
+body.night .rot-btn:hover { background: #3c4043; color: #8ab4f8; }
+@media (max-width: 720px) {
+  .minimap-widget { display: none; }
+  .cam-rotate-pad { right: 50px; bottom: 26px; }
+}
+
 /* 夜間深色主題 */
 body.night { color: #e8eaed; background: #171a21; }
 body.night .card, body.night .tool { background: #202124; color: #e8eaed; }
