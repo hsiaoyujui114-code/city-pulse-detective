@@ -3,396 +3,172 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 副檔（3D 寫實版）</title>
-
-  <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
+  <title>《把臺灣「袋」著走》雙北專業 3D 地圖 — 晴天找蔭・雨天騎樓・夜間亮路（副檔）</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-v22">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-v24-coolmap">
 </head>
 <body>
-  <!-- 主 3D 地圖容器（MapLibre GL JS 5.24.1 WebGL） -->
   <div id="map"></div>
+  <div id="loading" class="card">載入雙北專業地圖…</div>
 
-  <!-- 首次載入進度卡片（清楚顯示專題名稱、載入進度百分比、不模糊畫面） -->
-  <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
-    <div class="map-loading-pill">
-      <div class="map-loading-brand">🏙️ 《把臺灣「袋」著走—雙北城市線上和實境解謎》副檔（3D 寫實版）</div>
-      <div class="map-loading-sub">雙北 3D 建築與街道圖磚載入中（首次載入後自動快取）</div>
-      <div class="map-loading-top">
-        <span id="mapLoadingText">🗺️ 正在連線雙北 3D 圖磚… 15%</span>
-        <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
+  <!-- 左上白色圓角專業搜尋與模式卡（不遮擋地圖、手機 390px 不橫向溢出） -->
+  <section id="searchCard" class="card">
+    <div class="card-head">
+      <div>
+        <h1>雙北地圖</h1>
+        <div class="sub">臺北市・新北市｜真實道路與建築（OpenStreetMap）</div>
       </div>
-      <div class="map-loading-track"><div id="mapLoadingBar" class="map-loading-bar" style="width:15%"></div></div>
+      <div class="head-links">
+        <a href="cases.html" target="_blank" class="mini-link" title="50 宗案件全集">50案</a>
+        <a href="cyber-realmap.html" class="mini-link" title="切換至正檔 2D 地圖">正檔</a>
+      </div>
     </div>
+
+    <input id="q" type="search" placeholder="搜尋案件、地點、門市、車站、特區" autocomplete="off">
+    <div id="results"></div>
+
+    <!-- 核心圖層開關（無 emoji、乾淨膠囊） -->
+    <div class="chips">
+      <button type="button" class="chip" id="chipCases" aria-pressed="true">50 案件</button>
+      <button type="button" class="chip" id="chipStores" aria-pressed="false">377 門市</button>
+      <button type="button" class="chip" id="chipTransit" aria-pressed="true">捷運</button>
+      <button type="button" class="chip" id="chipPoi" aria-pressed="true">地標</button>
+      <button type="button" class="chip" id="chipMore" aria-pressed="false">更多圖層</button>
+    </div>
+
+    <!-- 吸血鬼地圖風格走路模式（一般／晴天找蔭／雨天騎樓／夜間亮路） -->
+    <div class="chips" role="group" aria-label="走路模式">
+      <button type="button" class="chip modeChip" data-mode="normal" aria-pressed="true">一般</button>
+      <button type="button" class="chip modeChip" data-mode="shade" aria-pressed="false">晴天找蔭</button>
+      <button type="button" class="chip modeChip" data-mode="rain" aria-pressed="false">雨天騎樓</button>
+      <button type="button" class="chip modeChip" data-mode="night" aria-pressed="false">夜間亮路</button>
+    </div>
+
+    <!-- 晴天找蔭／雨天騎樓／夜間亮路 展開控制區 -->
+    <div id="coolPanel" hidden>
+      <div id="sunRow">
+        <label for="hour">時間 <span id="timeLabel">10:00</span></label>
+        <input id="hour" type="range" min="6" max="18" step="0.25" value="10">
+        <input id="datePick" type="date" aria-label="日期">
+      </div>
+      <div id="sunInfo"></div>
+      <div class="chips">
+        <button type="button" class="chip" id="btnRoute" aria-pressed="false">路線估計：點起點、終點</button>
+        <button type="button" class="chip" id="btnClearRoute">清除路線</button>
+      </div>
+      <div id="routeResult"></div>
+      <div id="legend"></div>
+    </div>
+
+    <!-- 更多既有功能折疊抽屜（預設收合保持畫面極簡清爽） -->
+    <div id="morePanel" hidden>
+      <div class="more-row">
+        <select id="sectorJumpSelect" class="mini-sel" aria-label="41 特區快選"><option value="">41 特區…</option></select>
+        <select id="caseJumpSelect" class="mini-sel" aria-label="50 案件快選"><option value="">50 案件…</option></select>
+      </div>
+      <div class="more-row" id="storeBrandRow" hidden>
+        <select id="storeBrandSelect" class="mini-sel" aria-label="門市分類篩選"><option value="all">全部 377 地點（門市319・場域58）</option></select>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip extraChip" data-extra="rail" aria-pressed="true">台鐵／高鐵</button>
+        <button type="button" class="chip extraChip" data-extra="bike" aria-pressed="false">自行車道</button>
+        <button type="button" class="chip extraChip" data-extra="youbike" aria-pressed="false">YouBike</button>
+        <button type="button" class="chip extraChip" data-extra="busStops" aria-pressed="false">公車站</button>
+        <button type="button" class="chip extraChip" data-extra="parking" aria-pressed="false">停車場</button>
+        <button type="button" class="chip extraChip" data-extra="toilet" aria-pressed="false">公廁</button>
+        <button type="button" class="chip" id="btnMeasure" aria-pressed="false">量距離</button>
+        <button type="button" class="chip" id="btnGhost" aria-pressed="false">幽靈穿牆(G)</button>
+      </div>
+    </div>
+
+    <!-- 導航狀態列（遊戲模式搜尋或點選導航時浮現，文字省略號不壓按鈕） -->
+    <div id="navBar" class="nav-bar" hidden>
+      <span id="navText" class="nav-text"></span>
+      <button type="button" id="btnClearNav" class="nav-clear" title="取消導航">×</button>
+    </div>
+  </section>
+
+  <!-- 右上精簡工具列（3D 建築／夜間深色／步行遊戲／背包／回到北車） -->
+  <nav id="tools">
+    <button type="button" class="tool" id="btn3d" aria-pressed="true"><b>3D</b>建築</button>
+    <button type="button" class="tool" id="btnNight" aria-pressed="false"><b>夜間</b>深色</button>
+    <button type="button" class="tool" id="btnWalk" aria-pressed="false"><b>步行</b>遊戲</button>
+    <button type="button" class="tool" id="btnBag"><b>背包</b><span id="walletMini">$200</span></button>
+    <button type="button" class="tool" id="btnHome"><b>北車</b>回到</button>
+  </nav>
+
+  <!-- 量距離浮動條 -->
+  <div id="measureBar" class="card measure-bar" hidden>
+    <span id="measureText">量距離：點擊地圖新增量測點（0 m）</span>
+    <button type="button" class="chip" id="btnMeasureUndo">復原</button>
+    <button type="button" class="chip" id="btnMeasureClear">清除</button>
+    <button type="button" class="chip" id="btnMeasureDone">完成</button>
   </div>
 
-  <!-- 下雨特效 Canvas（預設 OFF，上限 100 滴 30fps） -->
-  <canvas id="rainCanvas" class="rain-canvas" hidden></canvas>
+  <!-- 左下資訊卡（點案件／門市／車站開啟） -->
+  <article id="info" class="card">
+    <button type="button" id="infoClose" aria-label="關閉">×</button>
+    <h2 id="infoTitle"></h2>
+    <p id="infoBody"></p>
+    <div id="infoActions" class="info-actions"></div>
+  </article>
 
-  <!-- ODbL 版權出處徽章（獨立定位，永不被提示條或旋轉盤遮擋） -->
-  <div id="map3dAttribution" class="map3d-attribution-badge">© OpenStreetMap contributors</div>
-
-  <!-- 頂部導覽列 -->
-  <header class="top-bar" id="topBar">
-    <div class="brand-block">
-      <div class="brand-title">🏙️ 把臺灣「袋」著走 <span class="badge-3d">副檔（3D 寫實版）</span></div>
-      <div class="brand-sub">雙北城市線上和實境解謎 ✕ 街道步行 ✕ 19.5MB 雙北全圖磚</div>
-    </div>
-
-    <div class="top-controls">
-      <button type="button" class="top-btn btn-game-mode" id="btnToggleGameMode" title="切換瀏覽模式與遊戲模式（街道步行、建築碰撞、鏡頭跟隨）">
-        🗺️ 瀏覽模式
-      </button>
-
-      <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區 / 地標；遊戲模式只設導航、絕不瞬移） -->
-      <div class="search-wrap" id="searchWrap">
-        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/地標/車站…" autocomplete="off">
-        <div id="searchResultsBox" class="search-results" hidden></div>
-      </div>
-
-      <button type="button" class="top-btn mobile-only" id="btnMobileLayers" title="開啟／收合圖層面板">
-        ⚙️ 圖層
-      </button>
-
-      <button type="button" class="top-btn" id="btnMeasureTool" title="量距離工具：點擊地圖量測多段真實公尺距離">
-        📏 量距離
-      </button>
-
-      <select id="sectorJumpSelect" class="top-select" title="選擇雙北 41 特區（瀏覽模式飛往；遊戲模式設為導航）">
-        <option value="">🧭 41 特區…</option>
-      </select>
-
-      <select id="caseJumpSelect" class="top-select" title="檢視 50 宗都會調查案件">
-        <option value="">🚨 50 案件…</option>
-      </select>
-
-      <button type="button" class="top-btn" id="btnMyLocation" title="標記真實 GPS 位置與距離（絕不瞬移主角）">
-        📡 GPS
-      </button>
-
-      <button type="button" class="top-btn btn-lantern" id="btnBackpack" title="都會調查員背包與錢包">
-        🎒 <span id="walletHudText">$200・🪙 0</span>
-      </button>
-
-      <button type="button" class="top-btn" id="btnToggleGhost" title="幽靈穿牆巡航模式 (快捷鍵 G，預設 OFF)">
-        👻 幽靈
-      </button>
-
-      <button type="button" class="top-btn" id="btnDesktopToggleLayers" title="收合／展開右側圖層面板，讓地圖視野更大">
-        🪟 面板
-      </button>
-
-      <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件全集（預設防劇透）">📁 50案全集</a>
-      <a href="cyber-realmap.html" class="top-btn top-link" title="切換至正檔地圖">🗺️ 正檔</a>
-    </div>
-  </header>
-
-  <!-- 左上角遙測 HUD -->
-  <aside class="telemetry-hud" id="telemetryHud">
-    <div class="hud-row">
-      <span class="hud-label">運行模式</span>
-      <span class="hud-val accent" id="hudMode">🗺️ 瀏覽模式</span>
-    </div>
-    <div class="hud-row">
-      <span class="hud-label">中心座標</span>
-      <span class="hud-val" id="hudCoords">25.0468, 121.5170</span>
-    </div>
-    <div class="hud-row">
-      <span class="hud-label">視角狀態</span>
-      <span class="hud-val" id="hudCamera">Z 15.5 · 傾角 45° · 方位 0°</span>
-    </div>
-    <div class="hud-row">
-      <span class="hud-label">可視建築</span>
-      <span class="hud-val cyan" id="hud3DBuildingCount">載入中…</span>
-    </div>
-    <div class="hud-row">
-      <span class="hud-label">調查員</span>
-      <span class="hud-val" id="hudPlayerStatus">🚶 實體步行</span>
-    </div>
-    <div class="hud-row" id="hudNavRow" hidden>
-      <span class="hud-label">導航目標</span>
-      <span class="hud-val cyan" id="hudNavStatus" title="">—</span>
-      <button type="button" class="hud-mini-btn" id="btnClearNav" title="取消導航">✕</button>
-    </div>
-  </aside>
-
-  <!-- 量距離工具浮動條（開啟量距離時顯示） -->
-  <div id="measureBar" class="measure-bar" hidden>
-    <span id="measureSummary">📏 請點擊地圖新增量測點（0 點・0 m）</span>
-    <div class="measure-actions">
-      <button type="button" id="btnMeasureUndo" class="measure-btn">↩️ 復原</button>
-      <button type="button" id="btnMeasureClear" class="measure-btn">🗑️ 清除</button>
-      <button type="button" id="btnMeasureClose" class="measure-btn primary">完成</button>
-    </div>
+  <!-- 走近門市提示條（步行模式距離 < 45m 顯示） -->
+  <div id="nearbyBanner" class="card nearby-banner" hidden>
+    <span id="nearbyText">附近門市</span>
+    <button type="button" class="chip active-chip" id="btnEnterNearby">現場購買</button>
   </div>
 
-  <!-- 右上角小地圖（點擊切回完整大地圖／遊戲視角，自動同步夜間模式） -->
-  <div class="minimap-widget" id="minimapWidget">
-    <div class="minimap-header">
-      <span>🧭 小地圖</span>
-      <button type="button" class="minimap-toggle-btn" id="btnToggleMinimap" title="展開／收合小地圖">−</button>
-    </div>
-    <div class="minimap-stage" id="minimapStage" role="button" tabindex="0" title="點擊切換完整大地圖／遊戲視角">
-      <div id="minimapMap" class="minimap-map"></div>
-      <div id="minimapLoadingHint" class="minimap-loading-hint">載入小地圖…</div>
-      <div class="minimap-player-marker" id="minimapPlayerMarker" aria-hidden="true">
-        <div class="minimap-player-arrow" id="minimapPlayerArrow"></div>
-        <div class="minimap-player-dot"></div>
-      </div>
-      <div class="minimap-hint-pill" id="minimapHintPill">🎮 點擊切遊戲</div>
-    </div>
-  </div>
+  <!-- 步行模式提示與虛擬搖桿 -->
+  <div id="walkHud" class="card">WASD / 方向鍵步行・建築會擋路・Q/E 轉方向</div>
+  <div id="joy"><div id="joyKnob"></div></div>
 
-  <!-- 從遊戲模式點小地圖看大地圖時的返回鈕 -->
-  <button type="button" id="returnToGameBtn" class="return-to-game-btn" hidden>🎮 回到遊戲視角</button>
+  <!-- ODbL 版權出處（固定可見、永不重疊） -->
+  <div id="attrib">© OpenStreetMap contributors</div>
+  <div id="toast" class="card toast" role="status" aria-live="polite"></div>
 
-  <!-- 走近門市互動條（距離 < 45m 顯示） -->
-  <div id="nearbyStoreBanner" class="nearby-store-banner" hidden>
-    <span id="nearbyStoreText">🏪 附近門市</span>
-    <button type="button" class="nearby-store-btn" id="btnEnterNearbyStore">🏪 進入購買</button>
-  </div>
-
-  <!-- 左下角虛擬搖桿（遊戲模式顯示，避開左下比例尺與版權） -->
-  <div id="joystickContainer" class="joystick-container" hidden>
-    <div class="joystick-base" id="joystickBase">
-      <div class="joystick-knob" id="joystickKnob"></div>
-    </div>
-    <div class="joystick-hint">拖曳步行（遇建築自動擋路）</div>
-  </div>
-
-  <!-- 右下角 360° 視角旋轉盤（避開版權與提示條） -->
-  <div id="camRotatePad" class="cam-rotate-pad" aria-label="旋轉觀看方向">
-    <button type="button" class="cam-rot-btn" id="btnCamRotLeft" title="向左轉視角（長按連續轉／鍵盤 Q）">↺</button>
-    <button type="button" class="cam-rot-btn north" id="btnCamRotNorth" title="回正北 (0°)">🧭</button>
-    <button type="button" class="cam-rot-btn" id="btnCamRotRight" title="向右轉視角（長按連續轉／鍵盤 E）">↻</button>
-  </div>
-
-  <!-- 右側圖層與環境控制面板 -->
-  <aside class="layers-panel" id="layersPanel">
-    <div class="panel-header">
-      <span>⚙️ 圖層與環境控制</span>
-      <button type="button" class="panel-close-btn" id="btnCloseLayers" title="收合面板">✕</button>
-    </div>
-
-    <!-- 鏡頭、日夜、日照、地形、下雨 -->
-    <div class="panel-section">
-      <div class="section-title">🎥 鏡頭與環境</div>
-      <div class="btn-row-2">
-        <button type="button" class="layer-btn active" id="btnTogglePitch" title="切換 3D 傾斜 45° 與平面 0°">
-          <span>📐 3D 傾角</span><span class="state-tag" id="pitchStateTag">45°</span>
-        </button>
-        <button type="button" class="layer-btn" id="btnResetNorth" title="方位角歸零回正北">
-          <span>🧭 回正北</span><span class="state-tag" id="bearingStateTag">0°</span>
-        </button>
-      </div>
-      <div class="env-row">
-        <label for="dayNightSelect">☀️ 日夜：</label>
-        <select id="dayNightSelect" class="mini-select">
-          <option value="day" selected>☀️ 白天（立體日照）</option>
-          <option value="dusk">🌇 黃昏（斜陽暖影）</option>
-          <option value="night">🌙 夜晚（路燈點亮）</option>
-          <option value="auto">🕒 自動（依真實時間）</option>
-        </select>
-      </div>
-      <div class="env-row">
-        <label for="sunHourSlider">🧭 日照：</label>
-        <input type="range" id="sunHourSlider" min="6" max="22" step="1" value="14" title="調整太陽角度與側光立體陰影">
-        <span id="sunHourLabel" class="env-val">14:00</span>
-      </div>
-      <div class="btn-row-2">
-        <button type="button" class="layer-btn" id="btnToggleTerrain" title="AWS Terrarium 真實 3D 地形起伏（預設 OFF）">
-          <span>⛰️ 地形起伏</span><span class="state-tag" id="terrainStateTag">OFF</span>
-        </button>
-        <button type="button" class="layer-btn" id="btnToggleRain" title="輕量下雨特效（預設 OFF）">
-          <span>🌧️ 下雨特效</span><span class="state-tag" id="rainStateTag">OFF</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 核心遊戲圖層（預設 ON） -->
-    <div class="panel-section">
-      <div class="section-title">🧩 核心圖層（預設 ON）</div>
-      <div class="layer-list">
-        <button type="button" class="layer-btn active" data-layer-toggle="cases">
-          <span>🚨 50 宗案件標記</span><span class="state-tag">ON</span>
-        </button>
-        <button type="button" class="layer-btn active" data-layer-toggle="stores">
-          <span>🏪 377 連鎖門市</span><span class="state-tag">ON</span>
-        </button>
-        <div class="sub-filter-row" id="storeBrandFilterRow">
-          <label for="storeBrandSelect">品牌：</label>
-          <select id="storeBrandSelect" class="mini-select">
-            <option value="all">全部品牌 (377)</option>
-          </select>
-        </div>
-        <button type="button" class="layer-btn active" data-layer-toggle="transit">
-          <span>🚊 捷運／台鐵／高鐵</span><span class="state-tag">ON</span>
-        </button>
-        <button type="button" class="layer-btn active" data-layer-toggle="trees3d">
-          <span>🌳 3D 行道樹（綠帶人行道）</span><span class="state-tag">ON</span>
-        </button>
-        <button type="button" class="layer-btn active" data-layer-toggle="streetMicro">
-          <span>🏙️ 街景（斑馬線・出口・郵筒）</span><span class="state-tag">ON</span>
-        </button>
-        <button type="button" class="layer-btn active" data-layer-toggle="simCrowd">
-          <span>🚶 像素路人與車輛</span><span class="state-tag">ON</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 進階與 PMTiles 細節圖層（預設 OFF，要看再開） -->
-    <div class="panel-section">
-      <details id="extraLayersDetails" class="legend-details" open>
-        <summary>🗺️ 交通・餐廳店面・地景細節</summary>
-        <div class="layer-list" style="margin-top:6px;">
-          <button type="button" class="layer-btn active" data-layer-toggle="boundary">
-            <span>〰️ 行政區界線</span><span class="state-tag">ON</span>
-          </button>
-          <button type="button" class="layer-btn active" data-layer-toggle="placeLabels">
-            <span>🏷️ 地名／區名標籤</span><span class="state-tag">ON</span>
-          </button>
-          <button type="button" class="layer-btn active" data-layer-toggle="waterwayLabels">
-            <span>🌊 河川／橋名標籤</span><span class="state-tag">ON</span>
-          </button>
-          <button type="button" class="layer-btn active" data-layer-toggle="peakLabels">
-            <span>⛰️ 山峰標籤</span><span class="state-tag">ON</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="shops">
-            <span>🍜 雙北所有餐廳店面</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="busStops">
-            <span>🚏 公車站牌</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="youbike">
-            <span>🚲 YouBike 站點</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="bikeLane">
-            <span>🚴 自行車道</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="parking">
-            <span>🅿️ 停車場</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="toilet">
-            <span>🚻 公廁</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="streetLamps" title="切到夜晚自動 ON，白天可手動預覽路燈光暈">
-            <span>💡 路燈光暈（夜自動 ON）</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="landmarkHeights">
-            <span>🗼 大地標高度（總覽）</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="special">
-            <span>📷 照片・場館・建築入口</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="stops36">
-            <span>📍 36 走訪路線紅點</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="sectors">
-            <span>🗺️ 41 行政特區標記</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="poiLabels">
-            <span>🏷️ 一般地標 POI</span><span class="state-tag">OFF</span>
-          </button>
-          <button type="button" class="layer-btn" data-layer-toggle="buildingLine">
-            <span>📐 建築外框邊線</span><span class="state-tag">OFF</span>
-          </button>
-        </div>
-      </details>
-    </div>
-
-    <!-- 寫實建築色調圖例 -->
-    <div class="panel-section">
-      <details id="map3dLegendDetails" class="legend-details">
-        <summary>🎨 寫實建築與地景圖例</summary>
-        <div id="map3dLegend" class="legend-body">
-          <div><span class="sw" style="background:#ddd3c0"></span>住宅／老公寓</div>
-          <div><span class="sw" style="background:#87a3b4"></span>玻璃高樓</div>
-          <div><span class="sw" style="background:#e0d0a4"></span>學校</div>
-          <div><span class="sw" style="background:#9c4a3c"></span>廟宇／宗教</div>
-          <div><span class="sw" style="background:#a8b0b8"></span>商業／商辦</div>
-          <div><span class="sw" style="background:#9aa0a3"></span>工業</div>
-          <div><span class="sw" style="background:#c4beb0"></span>公共／政府</div>
-          <div><span class="sw" style="background:#d8d5cc"></span>醫療</div>
-          <div><span class="sw" style="background:#944846"></span>公車專用道</div>
-          <div><span class="sw" style="background:#8fae7e"></span>公園綠地</div>
-          <div><span class="sw" style="background:#7fa8c0"></span>水體</div>
-          <div><span class="sw" style="background:#416e42"></span>3D 行道樹</div>
-        </div>
-      </details>
-    </div>
-  </aside>
-
-  <!-- 底部操作提示條（固定單行不重疊不裁切） -->
-  <div class="bottom-hint-bar">
-    <span class="hint-desktop"><kbd>WASD</kbd>/<kbd>↑↓←→</kbd>/搖桿移動 · <kbd>Q</kbd>/<kbd>E</kbd>/右下盤轉方向 · <kbd>G</kbd> 幽靈 · <kbd>Esc</kbd> 關閉</span>
-    <span class="hint-mobile">搖桿步行 · 右下盤轉向 · 點小地圖切大地圖</span>
-  </div>
-
-  <!-- 縮放即時提示膠囊 -->
-  <div id="zoomFeedbackPill" class="zoom-feedback-pill" aria-live="polite"></div>
-
-  <!-- Toast 通知 -->
-  <div id="navToast" class="nav-toast" role="status" aria-live="polite"></div>
-
-  <!-- 案件簡報彈窗 -->
-  <div id="caseBriefModal" class="modal-backdrop" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="caseModalTitle">
-      <div class="modal-header">
-        <div>
-          <span class="modal-case-id" id="caseModalId">CASE-01</span>
-          <h2 id="caseModalTitle">案件標題</h2>
-          <div class="modal-subtitle" id="caseModalSubtitle"></div>
-        </div>
-        <button type="button" class="modal-close-btn" id="btnCloseCaseModal" title="關閉 (Esc)">✕</button>
-      </div>
-      <div class="modal-body" id="caseModalBody"></div>
-      <div class="modal-footer">
-        <button type="button" class="modal-action-btn" id="btnCaseNavigate">🧭 設為導航目標</button>
-        <button type="button" class="modal-action-btn" id="btnCaseFlyTo">🎯 鏡頭對焦現場</button>
-        <button type="button" class="modal-action-btn secondary" id="btnCloseCaseModalFooter">關閉卷宗</button>
+  <!-- 案件完整卷宗彈窗 -->
+  <div id="caseModal" class="modal-bg" hidden>
+    <div class="card modal-box" role="dialog" aria-modal="true">
+      <button type="button" class="modal-x" id="btnCloseCaseModal" aria-label="關閉">×</button>
+      <div id="caseModalBadge" class="case-badge">CASE-01</div>
+      <h2 id="caseModalTitle"></h2>
+      <div id="caseModalSub" class="modal-sub"></div>
+      <div id="caseModalBody" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="chip active-chip" id="btnCaseNav">設為導航目標</button>
+        <button type="button" class="chip" id="btnCaseFocus">鏡頭對焦現場</button>
+        <button type="button" class="chip" id="btnCaseCloseFoot">關閉</button>
       </div>
     </div>
   </div>
 
   <!-- 背包彈窗 -->
-  <div id="backpackModal" class="modal-backdrop" hidden>
-    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="backpackModalTitle">
-      <div class="modal-header">
-        <div>
-          <h2 id="backpackModalTitle">🎒 都會調查員背包與錢包</h2>
-          <div class="modal-subtitle" id="backpackWalletSummary">餘額：$200 ・ 代幣：🪙 0</div>
-        </div>
-        <button type="button" class="modal-close-btn" id="btnCloseBackpackModal" title="關閉 (Esc)">✕</button>
-      </div>
-      <div class="modal-body" id="backpackModalBody"></div>
+  <div id="bagModal" class="modal-bg" hidden>
+    <div class="card modal-box modal-sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-x" id="btnCloseBagModal" aria-label="關閉">×</button>
+      <h2>都會調查員背包</h2>
+      <div id="bagSub" class="modal-sub">餘額：$200（與正檔共用錢包）</div>
+      <div id="bagBody" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- 商店購買彈窗 -->
-  <div id="storeShopModal" class="modal-backdrop" hidden>
-    <div class="modal-card modal-card-sm" role="dialog" aria-modal="true" aria-labelledby="storeShopTitle">
-      <div class="modal-header">
-        <div>
-          <h2 id="storeShopTitle">🏪 現場商店補給</h2>
-          <div class="modal-subtitle" id="storeShopSubtitle">餘額：$200 ・ 代幣：🪙 0</div>
-        </div>
-        <button type="button" class="modal-close-btn" id="btnCloseStoreShopModal" title="關閉 (Esc)">✕</button>
-      </div>
-      <div class="modal-body" id="storeShopBody"></div>
+  <!-- 商店現場購買彈窗 -->
+  <div id="shopModal" class="modal-bg" hidden>
+    <div class="card modal-box modal-sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-x" id="btnCloseShopModal" aria-label="關閉">×</button>
+      <h2 id="shopTitle">現場商店補給</h2>
+      <div id="shopSub" class="modal-sub">餘額：$200（與正檔共用錢包）</div>
+      <div id="shopBody" class="modal-body"></div>
     </div>
   </div>
 
-  <!-- 既有共用資料源（只讀，絕不修改） -->
+  <!-- 共用資料源（只讀，絕不修改） -->
   <script src="shared-data.js"></script>
   <script src="transit-data.js"></script>
-  <script src="ebus-directory.js"></script>
-
-  <!-- PMTiles v3 & MapLibre GL JS 5.24.1（本機 vendor 優先，CDN 備援） -->
-  <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
-
-  <!-- 乾淨重做版純 MapLibre 3D 核心引擎（寫實色調＋v20 體驗整合） -->
-  <script src="cyber-realmap-3d-backup.js?v=20261229-v22"></script>
+  <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261229-v24-coolmap"></script>
 </body>
 </html>
