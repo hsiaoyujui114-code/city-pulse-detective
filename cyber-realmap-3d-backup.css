@@ -1355,3 +1355,19 @@ html, body {
     max-height: 66vh !important;
   }
 }
+
+
+/* v20 #9：手機窄視窗防文字截斷與 HUD 避讓 */
+@media (max-width: 768px) {
+  .nav-toast {
+    white-space: normal !important;
+    text-align: center !important;
+    line-height: 1.4 !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 8px 14px !important;
+  }
+  #zoomFeedbackPill {
+    top: calc(var(--topbar-h, 86px) + 126px) !important;
+    font-size: 11px !important;
+  }
+}
