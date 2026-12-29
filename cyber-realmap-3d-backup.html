@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>雙北漫遊：都會行蹤 — 3D 街道地圖重做版（純 MapLibre 單引擎）</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 副檔（3D 寫實版）</title>
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261226-v17">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-realistic-v20">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
   <!-- 主 3D 地圖容器（MapLibre GL JS 5.24.1 WebGL） -->
   <div id="map"></div>
 
-  <!-- 首次載入進度條（清楚顯示載入進度百分比、不模糊畫面） -->
+  <!-- 首次載入進度卡片（清楚顯示專題名稱、載入進度百分比、不模糊畫面） -->
   <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
     <div class="map-loading-pill">
+      <div class="map-loading-brand">🏙️ 《把臺灣「袋」著走—雙北城市線上和實境解謎》副檔（3D 寫實版）</div>
+      <div class="map-loading-sub">雙北 3D 建築與街道圖磚載入中（首次載入後自動快取）</div>
       <div class="map-loading-top">
         <span id="mapLoadingText">🗺️ 正在連線雙北 3D 圖磚… 15%</span>
         <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
@@ -34,8 +36,8 @@
   <!-- 頂部導覽列 -->
   <header class="top-bar" id="topBar">
     <div class="brand-block">
-      <div class="brand-title">🏙️ 雙北 3D 大地圖 <span class="badge-3d">純 WebGL 重做版</span></div>
-      <div class="brand-sub">雙北漫遊：都會行蹤 ✕ 街道步行 ✕ 19.5MB 雙北全圖磚</div>
+      <div class="brand-title">🏙️ 把臺灣「袋」著走 <span class="badge-3d">副檔（3D 寫實版）</span></div>
+      <div class="brand-sub">雙北城市線上和實境解謎 ✕ 街道步行 ✕ 19.5MB 雙北全圖磚</div>
     </div>
 
     <div class="top-controls">
@@ -77,8 +79,12 @@
         👻 幽靈
       </button>
 
-      <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件展廳">📁 案件庫</a>
-      <a href="cyber-realmap.html" class="top-btn top-link" title="返回正式版地圖">🗺️ 正式版</a>
+      <button type="button" class="top-btn" id="btnDesktopToggleLayers" title="收合／展開右側圖層面板，讓地圖視野更大">
+        🪟 面板
+      </button>
+
+      <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件全集（預設防劇透）">📁 50案全集</a>
+      <a href="cyber-realmap.html" class="top-btn top-link" title="切換至正檔地圖">🗺️ 正檔</a>
     </div>
   </header>
 
@@ -166,7 +172,7 @@
   <aside class="layers-panel" id="layersPanel">
     <div class="panel-header">
       <span>⚙️ 圖層與環境控制</span>
-      <button type="button" class="panel-close-btn mobile-only" id="btnCloseLayers" title="收合面板">✕</button>
+      <button type="button" class="panel-close-btn" id="btnCloseLayers" title="收合面板">✕</button>
     </div>
 
     <!-- 鏡頭、日夜、日照、地形、下雨 -->
@@ -295,23 +301,23 @@
       </details>
     </div>
 
-    <!-- 8 類建築圖例 -->
+    <!-- 寫實建築色調圖例 -->
     <div class="panel-section">
       <details id="map3dLegendDetails" class="legend-details">
-        <summary>🎨 8 類建築顏色圖例</summary>
+        <summary>🎨 寫實建築與地景圖例</summary>
         <div id="map3dLegend" class="legend-body">
-          <div><span class="sw" style="background:#d99b66"></span>住宅</div>
-          <div><span class="sw" style="background:#4a78c2"></span>學校</div>
-          <div><span class="sw" style="background:#b83c3c"></span>廟宇／宗教</div>
-          <div><span class="sw" style="background:#7a68b8"></span>商業／商辦</div>
-          <div><span class="sw" style="background:#607082"></span>工業</div>
-          <div><span class="sw" style="background:#2c8686"></span>公共／政府</div>
-          <div><span class="sw" style="background:#c46c94"></span>醫療</div>
-          <div><span class="sw" style="background:#c8bca6"></span>其他</div>
-          <div><span class="sw" style="background:#9f3a38"></span>公車專用道</div>
-          <div><span class="sw" style="background:#9ec296"></span>公園綠地</div>
-          <div><span class="sw" style="background:#8eb7dc"></span>水體</div>
-          <div><span class="sw" style="background:#2f7a3d"></span>3D 行道樹</div>
+          <div><span class="sw" style="background:#ddd3c0"></span>住宅／老公寓</div>
+          <div><span class="sw" style="background:#87a3b4"></span>玻璃高樓</div>
+          <div><span class="sw" style="background:#e0d0a4"></span>學校</div>
+          <div><span class="sw" style="background:#9c4a3c"></span>廟宇／宗教</div>
+          <div><span class="sw" style="background:#a8b0b8"></span>商業／商辦</div>
+          <div><span class="sw" style="background:#9aa0a3"></span>工業</div>
+          <div><span class="sw" style="background:#c4beb0"></span>公共／政府</div>
+          <div><span class="sw" style="background:#d8d5cc"></span>醫療</div>
+          <div><span class="sw" style="background:#944846"></span>公車專用道</div>
+          <div><span class="sw" style="background:#8fae7e"></span>公園綠地</div>
+          <div><span class="sw" style="background:#7fa8c0"></span>水體</div>
+          <div><span class="sw" style="background:#416e42"></span>3D 行道樹</div>
         </div>
       </details>
     </div>
@@ -386,7 +392,7 @@
   <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
-  <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261226-v17"></script>
+  <!-- 乾淨重做版純 MapLibre 3D 核心引擎（寫實色調＋v20 體驗整合） -->
+  <script src="cyber-realmap-3d-backup.js?v=20261229-realistic-v20"></script>
 </body>
 </html>

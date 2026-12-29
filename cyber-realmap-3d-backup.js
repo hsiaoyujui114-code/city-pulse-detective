@@ -842,7 +842,7 @@ function drawPixelVehicleCanvas(kind) {
     // 台北低地板公車白綠塗裝＋立體側緣陰影
     px(3, 3, 12, 32, '#f1f5f9');
     px(3, 3, 2, 32, '#1e8449');
-    px(13, 3, 2, 32, '#166534');
+    px(13, 3, 2, 32, '#1e3a2a');
     px(3, 3, 12, 2, '#15803d');
     // 前擋風玻璃與高光
     px(4, 4, 10, 4, '#38bdf8');
@@ -858,7 +858,7 @@ function drawPixelVehicleCanvas(kind) {
     const palette = {
       taxi:   { body: '#eab308', roof: '#ca8a04', hood: '#facc15', side: '#a16207' },
       white:  { body: '#e2e8f0', roof: '#cbd5e1', hood: '#f8fafc', side: '#94a3b8' },
-      blue:   { body: '#3b82f6', roof: '#2563eb', hood: '#60a5fa', side: '#1d4ed8' },
+      blue:   { body: '#3b82f6', roof: '#2563eb', hood: '#7fa8c0', side: '#1c3d5c' },
       silver: { body: '#94a3b8', roof: '#cbd5e1', hood: '#cbd5e1', side: '#64748b' }
     }[kind] || { body: '#e2e8f0', roof: '#cbd5e1', hood: '#f8fafc', side: '#94a3b8' };
 
@@ -908,9 +908,9 @@ function drawPixelTreeCanvas() {
   ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
   ctx.beginPath(); ctx.ellipse(34, 58, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
   px(6, 10, 4, 5, '#4a2e1b'); px(7, 10, 2, 5, '#7c4d2b'); px(7, 11, 1, 3, '#9a653e');
-  px(4, 2, 8, 9, '#1f4d28'); px(3, 3, 10, 7, '#1f4d28'); px(2, 5, 12, 4, '#1f4d28');
-  px(4, 3, 8, 7, '#2f7a3d'); px(3, 4, 10, 5, '#2f7a3d');
-  px(4, 3, 6, 4, '#4aa356'); px(5, 2, 5, 3, '#68bf6e'); px(5, 3, 3, 2, '#8cd689');
+  px(4, 2, 8, 9, '#2e5233'); px(3, 3, 10, 7, '#2e5233'); px(2, 5, 12, 4, '#2e5233');
+  px(4, 3, 8, 7, '#416e42'); px(3, 4, 10, 5, '#416e42');
+  px(4, 3, 6, 4, '#527f4e'); px(5, 2, 5, 3, '#648c5a'); px(5, 3, 3, 2, '#7fa06e');
   return c;
 }
 
@@ -958,7 +958,7 @@ function drawBuildingFacadeTexture(baseHex, accentHex, isNight, seed) {
         // 白天建築玻璃窗格＋天空反光條＋陽台邊
         ctx.fillStyle = accentHex;
         ctx.fillRect(wx, wy, ww, wh);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
         ctx.fillRect(wx + 1, wy + 1, ww - 2, 4);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
         ctx.fillRect(wx, wy + Math.floor(wh * 0.55), ww, 1.5);
@@ -975,7 +975,7 @@ function drawRooftopEquipmentTexture(isNight) {
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = isNight ? '#1e293b' : '#cfc9be';
+  ctx.fillStyle = isNight ? '#1e293b' : '#9a968e';
   ctx.fillRect(0, 0, size, size);
 
   // 屋頂伸縮縫格線
@@ -1009,12 +1009,12 @@ function drawRooftopEquipmentTexture(isNight) {
   ctx.strokeStyle = isNight ? '#64748b' : '#94a3b8';
   ctx.lineWidth = 2; ctx.stroke();
 
-  // 樓梯間機房與採光天窗
+  // 樓梯間機房（柔和淺灰混凝土，不放易誤認成藍窗的亮藍方塊）
   ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
   ctx.fillRect(21, 82, 30, 26);
   ctx.fillStyle = isNight ? '#273549' : '#b7afa1';
   ctx.fillRect(18, 79, 30, 26);
-  ctx.fillStyle = isNight ? '#fde68a' : '#7dd3fc';
+  ctx.fillStyle = isNight ? '#475569' : '#9c968b';
   ctx.fillRect(23, 84, 20, 14);
   return c;
 }
@@ -1023,7 +1023,7 @@ function drawParkGrassTexture(isNight) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 128;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = isNight ? '#1b3a29' : '#96c28a';
+  ctx.fillStyle = isNight ? '#1b3a29' : '#87a878';
   ctx.fillRect(0, 0, 128, 128);
 
   // 柔和草皮層次斑塊與陽光綠意（消除死板平面純綠）
@@ -1057,15 +1057,22 @@ function drawParkGrassTexture(isNight) {
 }
 
 function registerBuildingPatterns() {
+  // 寫實版（2026-12-29，Alan：地圖畫質與真實度不像虛擬雙北）：
+  // 台北真實街景色調——低樓老公寓米白/磚色/灰褐三種變化、中樓水泥灰、
+  // 高樓玻璃藍灰；廟宇暗紅、學校淡黃、商辦灰藍，不再照種類上高飽和色。
   const defs = [
-    { key: 'res',    dayBase: '#d99b66', dayWin: '#476b8a', nightBase: '#272436', seed: 1 },
-    { key: 'school', dayBase: '#4a78c2', dayWin: '#28456e', nightBase: '#1d2942', seed: 2 },
-    { key: 'temple', dayBase: '#b83c3c', dayWin: '#5c1d1d', nightBase: '#361a24', seed: 3 },
-    { key: 'comm',   dayBase: '#7a68b8', dayWin: '#3b4f78', nightBase: '#1e223a', seed: 4 },
-    { key: 'ind',    dayBase: '#607082', dayWin: '#334155', nightBase: '#1b2430', seed: 5 },
-    { key: 'pub',    dayBase: '#2c8686', dayWin: '#1b4f59', nightBase: '#162d36', seed: 6 },
-    { key: 'med',    dayBase: '#c46c94', dayWin: '#475f78', nightBase: '#2a1e2e', seed: 7 },
-    { key: 'other',  dayBase: '#c8bca6', dayWin: '#4d657d', nightBase: '#232838', seed: 8 }
+    { key: 'res',    dayBase: '#ddd3c0', dayWin: '#5a6d7a', nightBase: '#2b2f36', seed: 1 },
+    { key: 'resB',   dayBase: '#d3c0aa', dayWin: '#54626e', nightBase: '#2e2c2c', seed: 11 },
+    { key: 'resC',   dayBase: '#c4b49c', dayWin: '#4e5e6a', nightBase: '#2a2b30', seed: 12 },
+    { key: 'concrete', dayBase: '#b9bcc0', dayWin: '#4a5d6e', nightBase: '#262c34', seed: 13 },
+    { key: 'glass',  dayBase: '#87a3b4', dayWin: '#3d5a70', nightBase: '#1f2c3a', seed: 14 },
+    { key: 'school', dayBase: '#e0d0a4', dayWin: '#5a6a72', nightBase: '#2e2f2c', seed: 2 },
+    { key: 'temple', dayBase: '#9c4a3c', dayWin: '#4a2e28', nightBase: '#332422', seed: 3 },
+    { key: 'comm',   dayBase: '#a8b0b8', dayWin: '#42586c', nightBase: '#252d38', seed: 4 },
+    { key: 'ind',    dayBase: '#9aa0a3', dayWin: '#46525c', nightBase: '#24282e', seed: 5 },
+    { key: 'pub',    dayBase: '#c4beb0', dayWin: '#52626e', nightBase: '#2b2e30', seed: 6 },
+    { key: 'med',    dayBase: '#d8d5cc', dayWin: '#546a7a', nightBase: '#2c2f34', seed: 7 },
+    { key: 'other',  dayBase: '#d8cdb8', dayWin: '#556672', nightBase: '#2a2d32', seed: 8 }
   ];
   defs.forEach(d => {
     const dayId = `bldg-day-${d.key}`;
@@ -1100,15 +1107,18 @@ function registerBuildingPatterns() {
 function getBuildingPatternExpr(isNight) {
   const p = isNight ? 'bldg-night-' : 'bldg-day-';
   return [
-    'match', ['get', 'kind'],
-    ['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory'], `${p}res`,
-    ['school', 'university', 'kindergarten', 'college'], `${p}school`,
-    ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'pagoda'], `${p}temple`,
-    ['commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store'], `${p}comm`,
-    ['industrial', 'warehouse', 'factory', 'manufacture', 'hangar', 'storage_tank', 'silo', 'data_center'], `${p}ind`,
-    ['civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'public_transport', 'bus_station', 'railway'], `${p}pub`,
-    ['hospital', 'clinic', '醫院建築'], `${p}med`,
-    `${p}other`
+    'case',
+    ['>=', ['get', 'height'], 45], `${p}glass`,
+    ['in', ['get', 'kind'], ['literal', ['temple','church','chapel','cathedral','mosque','religious','shrine','monastery','place_of_worship','pagoda']]], `${p}temple`,
+    ['in', ['get', 'kind'], ['literal', ['school','university','kindergarten','college']]], `${p}school`,
+    ['>=', ['get', 'height'], 25], `${p}concrete`,
+    ['in', ['get', 'kind'], ['literal', ['commercial','office','retail','hotel','kiosk','supermarket','mall','restaurant','marketplace','department_store']]], `${p}comm`,
+    ['in', ['get', 'kind'], ['literal', ['industrial','warehouse','factory','manufacture','hangar','storage_tank','silo','data_center']]], `${p}ind`,
+    ['in', ['get', 'kind'], ['literal', ['civic','public','government','train_station','transportation','fire_station','police','library','museum','theatre','stadium','public_transport','bus_station','railway']]], `${p}pub`,
+    ['in', ['get', 'kind'], ['literal', ['hospital','clinic','醫院建築']]], `${p}med`,
+    ['==', ['%', ['round', ['get', 'height']], 3], 0], `${p}res`,
+    ['==', ['%', ['round', ['get', 'height']], 3], 1], `${p}resB`,
+    `${p}resC`
   ];
 }
 
@@ -1472,7 +1482,7 @@ function registerAllPixelSprites() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(emoji, 56, 56);
     map.addImage(id, ctx.getImageData(0, 0, 112, 116), { pixelRatio: 2 });
   };
-  registerBadge('icon-micro-exit', '#1d4ed8', '#ffffff', '🚇');
+  registerBadge('icon-micro-exit', '#1c3d5c', '#ffffff', '🚇');
   registerBadge('icon-micro-shelter', '#0f766e', '#fef08a', '🚏');
   registerBadge('icon-micro-postbox', '#15803d', '#ef4444', '📮');
   registerBadge('icon-micro-hydrant', '#dc2626', '#ffffff', '🧯');
@@ -1494,10 +1504,10 @@ function buildPure3DStyle() {
       }
     },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': '#f2efe9' } },
-      { id: 'park-overview', type: 'fill', source: 'merged', 'source-layer': 'park', maxzoom: 12, filter: ['<', ['get', 'area'], 300000], paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 } },
-      { id: 'park', type: 'fill', source: 'merged', 'source-layer': 'park', minzoom: 12, paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 } },
-      { id: 'water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#a3c6e8', 'fill-opacity': 0.9 } },
+      { id: 'background', type: 'background', paint: { 'background-color': '#d6d2c6' } },
+      { id: 'park-overview', type: 'fill', source: 'merged', 'source-layer': 'park', maxzoom: 12, filter: ['<', ['get', 'area'], 300000], paint: { 'fill-color': '#8fae7e', 'fill-opacity': 0.85 } },
+      { id: 'park', type: 'fill', source: 'merged', 'source-layer': 'park', minzoom: 12, paint: { 'fill-color': '#8fae7e', 'fill-opacity': 0.85 } },
+      { id: 'water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#7fa8c0', 'fill-opacity': 0.9 } },
       {
         id: 'boundary', type: 'line', source: 'merged', 'source-layer': 'boundary',
         layout: { visibility: 'visible' },
@@ -1508,7 +1518,7 @@ function buildPure3DStyle() {
         id: 'road-sidewalk', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 15.5,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#d8d0c1',
+          'line-color': '#cfc9ba',
           'line-opacity': ['interpolate', ['linear'], ['zoom'], 15.5, 0, 16.5, 0.96],
           'line-width': [
             'interpolate', ['exponential', 2], ['zoom'],
@@ -1524,8 +1534,8 @@ function buildPure3DStyle() {
         paint: {
           'line-color': [
             'interpolate', ['linear'], ['zoom'],
-            15.5, ['match', ['get', 'class'], 'major', '#b3aa97', 'secondary', '#c6bfae', '#d8d2c4'],
-            17.2, ['match', ['get', 'class'], 'major', '#475569', 'secondary', '#525f73', '#64748b']
+            15.5, ['match', ['get', 'class'], 'major', '#7a7e83', 'secondary', '#8b8f94', '#a3a6a9'],
+            17.2, ['match', ['get', 'class'], 'major', '#5f646a', 'secondary', '#6d7278', '#82868b']
           ],
           'line-width': [
             'interpolate', ['exponential', 2], ['zoom'],
@@ -1541,7 +1551,7 @@ function buildPure3DStyle() {
         id: 'road-lane-markings', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 17,
         filter: ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
         paint: {
-          'line-color': ['match', ['get', 'class'], 'major', '#facc15', '#e2e8f0'],
+          'line-color': ['match', ['get', 'class'], 'major', '#d9b84a', '#e2e8f0'],
           'line-opacity': 0.85, 'line-dasharray': [4, 4],
           'line-width': ['interpolate', ['exponential', 2], ['zoom'], 17, 0.8, 20.6, 3.5]
         }
@@ -1551,8 +1561,8 @@ function buildPure3DStyle() {
         id: 'street-lamp-glow', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 13.8,
         layout: { visibility: 'none' },
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 10, 17, 22, 20.6, 38],
-          'circle-color': '#fcd34d', 'circle-opacity': 0.62, 'circle-blur': 0.80
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 6, 17, 13, 20.6, 22],
+          'circle-color': '#e8c47a', 'circle-opacity': 0.28, 'circle-blur': 0.9
         }
       },
       {
@@ -1591,14 +1601,14 @@ function buildPure3DStyle() {
         paint: {
           'fill-extrusion-color': [
             'match', ['get', 'kind'],
-            ['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory'], '#d99b66',
-            ['school', 'university', 'kindergarten', 'college'], '#4a78c2',
-            ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'pagoda'], '#b83c3c',
-            ['commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store'], '#7a68b8',
-            ['industrial', 'warehouse', 'factory', 'manufacture', 'hangar', 'storage_tank', 'silo', 'data_center'], '#607082',
-            ['civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'public_transport', 'bus_station', 'railway'], '#2c8686',
-            ['hospital', 'clinic', '醫院建築'], '#c46c94',
-            '#c8bca6'
+            ['apartments', 'residential', 'house', 'detached', 'terrace', 'semidetached_house', 'bungalow', 'dormitory'], '#ddd3c0',
+            ['school', 'university', 'kindergarten', 'college'], '#e0d0a4',
+            ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'pagoda'], '#9c4a3c',
+            ['commercial', 'office', 'retail', 'hotel', 'kiosk', 'supermarket', 'mall', 'restaurant', 'marketplace', 'department_store'], '#a8b0b8',
+            ['industrial', 'warehouse', 'factory', 'manufacture', 'hangar', 'storage_tank', 'silo', 'data_center'], '#9aa0a3',
+            ['civic', 'public', 'government', 'train_station', 'transportation', 'fire_station', 'police', 'library', 'museum', 'theatre', 'stadium', 'public_transport', 'bus_station', 'railway'], '#c4beb0',
+            ['hospital', 'clinic', '醫院建築'], '#d8d5cc',
+            '#d8cdb8'
           ],
           'fill-extrusion-height': ['get', 'height'],
           'fill-extrusion-base': 0,
@@ -1796,7 +1806,7 @@ function buildTransitGeoJSON() {
     });
   };
   addNet(MRT_LIST, 3.2, '#0284c7');
-  if (TRA_NET && Array.isArray(TRA_NET.stations)) addNet([{ name: '臺鐵', color: '#1d4ed8', stations: TRA_NET.stations }], 2.8, '#1d4ed8');
+  if (TRA_NET && Array.isArray(TRA_NET.stations)) addNet([{ name: '臺鐵', color: '#1c3d5c', stations: TRA_NET.stations }], 2.8, '#1c3d5c');
   if (THSR_NET && Array.isArray(THSR_NET.stations)) addNet([{ name: '高鐵', color: '#ea580c', stations: THSR_NET.stations }], 3.0, '#ea580c');
   return { lines: { type: 'FeatureCollection', features: lineFeatures }, stations: { type: 'FeatureCollection', features: stationFeatures } };
 }
@@ -1855,8 +1865,8 @@ function addAllGameLayers() {
     id: 'night-street-lamp-glow', type: 'circle', source: 'night-street-lamps-src', minzoom: 13.8,
     layout: { visibility: layerVisibility.streetLamps ? 'visible' : 'none' },
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 16, 16.5, 30, 19.5, 52],
-      'circle-color': '#fcd34d', 'circle-opacity': 0.72, 'circle-blur': 0.78
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 8, 16.5, 16, 19.5, 28],
+      'circle-color': '#e8c47a', 'circle-opacity': 0.30, 'circle-blur': 0.9
     }
   }, beforeBldg);
   map.addLayer({
@@ -3188,7 +3198,7 @@ function applyDayNightTheme(mode) {
     phase = (h >= 6 && h < 17) ? 'day' : (h < 19 ? 'dusk' : 'night');
   }
   const presets = {
-    day: { bg: '#ede9e2', park: '#9ec296', water: '#8eb7dc', roadMaj: '#afa695', roadSec: '#c2bba9', roadMin: '#d4cec0', sw: '#d4ccc0', aspMaj: '#4b5563', aspSec: '#566171', aspMin: '#647080', light: '#fffdf7', txt: '#33302b', halo: '#f7f4ec', busCol: '#944846', busOp: 0.25, sky: '#cde0f2', horizon: '#e6ebf0', fog: '#e9e6de' },
+    day: { bg: '#d6d2c6', park: '#8fae7e', water: '#7fa8c0', roadMaj: '#7a7e83', roadSec: '#8b8f94', roadMin: '#a3a6a9', sw: '#cfc9ba', aspMaj: '#5f646a', aspSec: '#6d7278', aspMin: '#82868b', light: '#fff4e0', txt: '#33302b', halo: '#f7f4ec', busCol: '#944846', busOp: 0.22, sky: '#bcd9ea', horizon: '#eef2ec', fog: '#e6e9e2' },
     dusk: { bg: '#ddd0be', park: '#85a47d', water: '#7b9ec2', roadMaj: '#988b79', roadSec: '#aea18e', roadMin: '#c2b6a4', sw: '#c5bcb0', aspMaj: '#3f4756', aspSec: '#4b5563', aspMin: '#5a6575', light: '#ffbe76', txt: '#33302b', halo: '#f7f4ec', busCol: '#853c3b', busOp: 0.20, sky: '#c98e70', horizon: '#e8c4a6', fog: '#d9c6b4' },
     night: { bg: '#0e1726', park: '#1c3a2a', water: '#133052', roadMaj: '#3b4c63', roadSec: '#2d3c52', roadMin: '#233044', sw: '#35455e', aspMaj: '#253348', aspSec: '#2d3c52', aspMin: '#233044', light: '#bae6fd', txt: '#f1f5f9', halo: '#0f172a', busCol: '#6b2d30', busOp: 0.15, sky: '#081224', horizon: '#182b4a', fog: '#111e33' }
   };
@@ -3248,8 +3258,8 @@ function applyDayNightTheme(mode) {
     const miniRoadMin = phase === 'night' ? '#334155' : '#94a3b8';
     const miniBldg = phase === 'night' ? '#334155' : '#7b8fa6';
     setP(miniMap, 'mini-background', 'background-color', miniBg);
-    setP(miniMap, 'mini-park', 'fill-color', phase === 'night' ? '#166534' : '#86efac');
-    setP(miniMap, 'mini-water', 'fill-color', phase === 'night' ? '#1d4ed8' : '#60a5fa');
+    setP(miniMap, 'mini-park', 'fill-color', phase === 'night' ? '#1e3a2a' : '#8fae7e');
+    setP(miniMap, 'mini-water', 'fill-color', phase === 'night' ? '#1c3d5c' : '#7fa8c0');
     setP(miniMap, 'mini-road', 'line-color', ['match', ['get', 'class'], 'major', miniRoadMaj, 'secondary', miniRoadSec, miniRoadMin]);
     setP(miniMap, 'mini-bldg', 'fill-color', miniBldg);
   }
@@ -3322,8 +3332,8 @@ function ensureMiniMap() {
       sources: { merged: { type: 'vector', url: getTileUrl() } },
       layers: [
         { id: 'mini-background', type: 'background', paint: { 'background-color': '#e8eef5' } },
-        { id: 'mini-park', type: 'fill', source: 'merged', 'source-layer': 'park', paint: { 'fill-color': '#86efac' } },
-        { id: 'mini-water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#60a5fa' } },
+        { id: 'mini-park', type: 'fill', source: 'merged', 'source-layer': 'park', paint: { 'fill-color': '#8fae7e' } },
+        { id: 'mini-water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#7fa8c0' } },
         { id: 'mini-bldg', type: 'fill', source: 'merged', 'source-layer': 'building', paint: { 'fill-color': '#7b8fa6', 'fill-opacity': 0.72 } },
         { id: 'mini-road', type: 'line', source: 'merged', 'source-layer': 'road', paint: { 'line-color': ['match', ['get', 'class'], 'major', '#475569', 'secondary', '#64748b', '#94a3b8'], 'line-width': ['match', ['get', 'class'], 'major', 3.0, 'secondary', 1.8, 1.0] } }
       ]
@@ -3647,10 +3657,11 @@ function bindUIControls() {
     });
   });
 
-  // 環境工具
+  // 環境工具（瀏覽 45° / 遊戲 34° / 平面 0°）
   document.getElementById('btnTogglePitch').addEventListener('click', () => {
     if (!map) return;
-    const next = map.getPitch() > 10 ? 0 : 45;
+    const target3d = isGameMode ? GAME_MODE_PITCH : DEFAULT_PITCH;
+    const next = map.getPitch() > 10 ? 0 : target3d;
     map.easeTo({ pitch: next, duration: 400 });
   });
   document.getElementById('btnResetNorth').addEventListener('click', () => { if (map) map.easeTo({ bearing: 0, duration: 400 }); });
@@ -3676,9 +3687,32 @@ function bindUIControls() {
     else { openedFullMapFromGame = false; toggleGameMode(true); }
   });
 
-  // 手機面板
+  // 面板收合（桌機＋手機皆可收合，並動態調整 map.setPadding 避開右側面板）
+  const syncMapRightPadding = () => {
+    if (!map) return;
+    const panel = document.getElementById('layersPanel');
+    const isDesk = window.innerWidth > 900;
+    const rightPad = (isDesk && panel && !panel.classList.contains('collapsed-desktop')) ? 284 : 12;
+    try { map.setPadding({ top: 56, bottom: 38, left: 12, right: rightPad }); } catch (_) {}
+  };
   document.getElementById('btnMobileLayers').addEventListener('click', () => document.getElementById('layersPanel').classList.toggle('open'));
-  document.getElementById('btnCloseLayers').addEventListener('click', () => document.getElementById('layersPanel').classList.remove('open'));
+  const deskPanelBtn = document.getElementById('btnDesktopToggleLayers');
+  if (deskPanelBtn) {
+    deskPanelBtn.addEventListener('click', () => {
+      const panel = document.getElementById('layersPanel');
+      if (!panel) return;
+      if (window.innerWidth <= 900) panel.classList.toggle('open');
+      else { panel.classList.toggle('collapsed-desktop'); syncMapRightPadding(); }
+    });
+  }
+  document.getElementById('btnCloseLayers').addEventListener('click', () => {
+    const panel = document.getElementById('layersPanel');
+    if (!panel) return;
+    if (window.innerWidth <= 900) panel.classList.remove('open');
+    else { panel.classList.add('collapsed-desktop'); syncMapRightPadding(); }
+  });
+  window.addEventListener('resize', syncMapRightPadding);
+  setTimeout(syncMapRightPadding, 600);
 
   // 彈窗按鈕
   const closeModals = () => {
