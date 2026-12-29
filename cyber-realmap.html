@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NEO-TAIPEI 1:1 REAL HOLO-MAP 雙北全息科技地圖 (附檔) ✕ 1:1 真實網路地圖純實體</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 正檔地圖</title>
   
-  <!-- Leaflet CSS (本機 vendor 優先，CDN 備援，支援 1:1 真實網路地圖 OSM/CARTO/衛星) -->
+  <!-- Leaflet CSS (本機 vendor 優先，CDN 備援，使用 OpenStreetMap / Esri 真實地圖) -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';">
   
   <!-- 專屬全息賽博樣式表 -->
@@ -38,10 +38,10 @@
       <div class="holo-badge-icon">🌐</div>
       <div class="brand-title-wrap">
         <div class="brand-main-title">
-          <span>NEO-TAIPEI 1:1 REAL MAP</span>
-          <span class="companion-badge">附檔・真實圖資</span>
+          <span>把臺灣「袋」著走</span>
+          <span class="companion-badge">正檔・雙北地圖</span>
         </div>
-        <div class="brand-sub-title">雙北全境 41 行政特區 ✕ 377 實體門市 ✕ 100% 真實網路地圖</div>
+        <div class="brand-sub-title">雙北城市線上和實境解謎｜41 特區・377 筆地點（門市 319・市場夜市 41・運輸 13・地標 4）</div>
       </div>
     </div>
 
@@ -53,25 +53,34 @@
     <button type="button" class="strip-scroll-btn" onclick="document.getElementById('jumpScrollWrap').scrollBy({left:280,behavior:'smooth'})" title="向右檢視石碇/坪林/三芝等特區">▶</button>
 
     <!-- 雙軌與偵探切換按鈕 -->
-    <div class="top-nav-actions" style="display:flex; gap:8px;">
-      <a href="https://hsiaoyujui114-code.github.io/city-pulse-detective/cases.html" target="_blank" class="dual-track-btn" id="btnCasesAll" style="border-color:rgba(251,191,36,0.5); color:#fbbf24; background:rgba(217,119,6,0.18);" title="開啟 50 宗歷史風情與生活科學案件全集展示手冊">
-        <span>📂 50 宗科學案件全集</span>
+    <div class="top-nav-actions" style="display:flex; gap:6px;">
+      <button type="button" class="dual-track-btn" id="btnToggleTopStrips" onclick="toggleTopFilterStrips()" title="展開／收合上方案件與地點篩選列，讓地圖視野最大化">
+        <span>🗂️ 篩選列</span>
+      </button>
+      <button type="button" class="dual-track-btn" id="btnDesktopTogglePanels" onclick="toggleSidePanelsCollapse()" title="展開／收合左右資訊面板，讓地圖視野最大化">
+        <span>🪟 收合面板</span>
+      </button>
+      <a href="cases.html" target="_blank" class="dual-track-btn" id="btnCasesAll" style="border-color:rgba(251,191,36,0.5); color:#fbbf24; background:rgba(217,119,6,0.18);" title="開啟 50 宗案件全集（預設防劇透）">
+        <span>📂 50 案全集</span>
       </a>
-      <a href="/detective" target="_blank" class="dual-track-btn" id="btnDetectiveHud" onclick="return openDetectiveWorkbench(event)" style="border-color:rgba(56,189,248,0.5); color:#38bdf8; background:rgba(2,132,199,0.18);" title="開啟都會調查員偵探工作台">
-        <span>🕵️ 都會調查員・偵探核心</span>
+      <a href="detective.html" target="_blank" class="dual-track-btn" id="btnDetectiveHud" onclick="return openDetectiveWorkbench(event)" style="border-color:rgba(56,189,248,0.5); color:#38bdf8; background:rgba(2,132,199,0.18);" title="開啟都會調查員偵探工作台">
+        <span>🕵️ 偵探核心</span>
       </a>
       <!-- 審查後改法（2026-11-26）：背包＋錢包按鍵（燈籠造型，沿用市場夜市標記的牌樓大紅燈籠 motif） -->
       <button type="button" class="dual-track-btn btn-lantern" id="btnBackpack" onclick="openBackpackPanel()" title="打開都會調查員背包：道具、證物、錢和代幣">
         <span>🎒 背包 <span id="walletHudText">$200・🪙 0</span></span>
       </button>
-      <a href="index.html" class="dual-track-btn" id="btnSwitchToMain">
-        <span>🎮 返回全息戰術沙盤 (主檔)</span>
+      <a href="cyber-realmap-3d-backup.html" class="dual-track-btn" id="btnSwitchTo3D" style="border-color:rgba(16,185,129,0.55); color:#6ee7b7; background:rgba(5,150,105,0.2);" title="切換至副檔（3D）街道地圖">
+        <span>🏙️ 副檔（3D）</span>
+      </a>
+      <a href="index.html" class="dual-track-btn" id="btnSwitchToMain" title="返回專題入口頁">
+        <span>🏠 專題入口</span>
       </a>
     </div>
       <!-- 📱 手機端專屬面板切換浮動條 (移入頂部導航列，自動折行於最後一列防壓字重疊) -->
     <div class="mobile-panel-toggles" id="mobilePanelToggles">
       <button class="mobile-toggle-btn" id="btnToggleLeftPanel" onclick="toggleMobilePanel('left')">🛰️ 遙測 HUD</button>
-      <button class="mobile-toggle-btn" id="btnToggleRightPanel" onclick="toggleMobilePanel('right')">⚙️ 戰術圖層</button>
+      <button class="mobile-toggle-btn" id="btnToggleRightPanel" onclick="toggleMobilePanel('right')">⚙️ 地圖圖層</button>
     </div>
   </header>
 
@@ -83,29 +92,31 @@
       <!-- 由 JS 動態依 ALL_50_CASES 產生 -->
     </div>
     <button type="button" class="strip-scroll-btn strip-scroll-sm" onclick="document.getElementById('casesChipsWrap').scrollBy({left:220,behavior:'smooth'})" title="向右捲動至案50">▶</button>
-    <a href="https://hsiaoyujui114-code.github.io/city-pulse-detective/cases.html" target="_blank" class="case-chip-btn" style="border-color:#fbbf24; color:#fbbf24; background:rgba(245,158,11,0.18); margin-left:auto; text-decoration:none; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; font-weight:800;" title="點擊檢視 50 宗完整歷史生活科學案件全集檔案庫">📂 完整 50 案全集 ➔</a>
+    <a href="cases.html" target="_blank" class="case-chip-btn" style="border-color:#fbbf24; color:#fbbf24; background:rgba(245,158,11,0.18); margin-left:auto; text-decoration:none; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; font-weight:800;" title="點擊檢視 50 宗完整歷史生活科學案件全集檔案庫（預設防劇透）">📂 完整 50 案全集 ➔</a>
   </div>
 
-  <!-- 🏪 門市品牌篩選條 (落實委託人指示：全品牌真實官方樣式，放大檢視、縮小隱藏避擠) -->
+  <!-- 🏪 地點分類篩選條（明確區分：實體門市 319・市場夜市 41・運輸節點 13・地標入口 4，合計 377 筆） -->
   <div class="store-filter-strip" id="storeFilterStrip">
-    <span class="store-filter-label">🏪 門市篩選:</span>
-    <button type="button" class="strip-scroll-btn strip-scroll-sm" onclick="document.getElementById('storeChipsWrap').scrollBy({left:-240,behavior:'smooth'})" title="向左捲動門市篩選">◀</button>
+    <span class="store-filter-label">📍 地點分類 (377):</span>
+    <button type="button" class="strip-scroll-btn strip-scroll-sm" onclick="document.getElementById('storeChipsWrap').scrollBy({left:-240,behavior:'smooth'})" title="向左捲動地點篩選">◀</button>
     <div class="store-chips-wrap" id="storeChipsWrap">
-      <button class="filter-chip-btn active" data-filter="all" onclick="filterStoreMarkers('all', this)">🌐 全部 (377 門市+設施)</button>
-      <button class="filter-chip-btn" data-filter="wanjiafu" onclick="filterStoreMarkers('wanjiafu', this)">🛒 萬家福/樂家康 (量販/便利購)</button>
-      <button class="filter-chip-btn" data-filter="pxmart" onclick="filterStoreMarkers('pxmart', this)">🔵 全聯福利中心</button>
-      <button class="filter-chip-btn" data-filter="seven" onclick="filterStoreMarkers('seven', this)">🟢 7-Eleven</button>
-      <button class="filter-chip-btn" data-filter="familymart" onclick="filterStoreMarkers('familymart', this)">🔵 全家 FamilyMart</button>
-      <button class="filter-chip-btn" data-filter="mcdonalds" onclick="filterStoreMarkers('mcdonalds', this)">🍟 麥當勞</button>
-      <button class="filter-chip-btn" data-filter="starbucks" onclick="filterStoreMarkers('starbucks', this)">☕ 星巴克</button>
-      <button class="filter-chip-btn" data-filter="mosburger" onclick="filterStoreMarkers('mosburger', this)">🍔 摩斯漢堡</button>
-      <button class="filter-chip-btn" data-filter="watsons" onclick="filterStoreMarkers('watsons', this)">💊 屈臣氏</button>
-      <button class="filter-chip-btn" data-filter="cosmed" onclick="filterStoreMarkers('cosmed', this)">🌸 康是美</button>
-      <button class="filter-chip-btn" data-filter="coco" onclick="filterStoreMarkers('coco', this)">🧋 CoCo 都可</button>
-      <button class="filter-chip-btn" data-filter="market" onclick="filterStoreMarkers('market', this)">🏮 傳統市場/夜市</button>
-      <button class="filter-chip-btn" data-filter="parks" onclick="filterStoreMarkers('parks', this)">🌲 41區真實公園</button>
-      <button class="filter-chip-btn" data-filter="transport" onclick="filterStoreMarkers('transport', this)">🚇 大眾運輸/站點</button>
-      <button class="filter-chip-btn" data-filter="cases" onclick="filterStoreMarkers('cases', this)">🚨 10大示範案件</button>
+      <button class="filter-chip-btn active" data-filter="all" onclick="filterStoreMarkers('all', this)">🌐 全部 377 筆（門市 319・市場 41・運輸 13・地標 4）</button>
+      <button class="filter-chip-btn" data-filter="retail" onclick="filterStoreMarkers('retail', this)">🏪 實體門市合計 (319)</button>
+      <button class="filter-chip-btn" data-filter="wanjiafu" onclick="filterStoreMarkers('wanjiafu', this)">🛒 萬家福(12)/樂家康(30)</button>
+      <button class="filter-chip-btn" data-filter="pxmart" onclick="filterStoreMarkers('pxmart', this)">🔵 全聯 (41)</button>
+      <button class="filter-chip-btn" data-filter="seven" onclick="filterStoreMarkers('seven', this)">🟢 7-Eleven (86)</button>
+      <button class="filter-chip-btn" data-filter="familymart" onclick="filterStoreMarkers('familymart', this)">🔵 全家 (52)</button>
+      <button class="filter-chip-btn" data-filter="mcdonalds" onclick="filterStoreMarkers('mcdonalds', this)">🍟 麥當勞 (25)</button>
+      <button class="filter-chip-btn" data-filter="starbucks" onclick="filterStoreMarkers('starbucks', this)">☕ 星巴克 (24)</button>
+      <button class="filter-chip-btn" data-filter="mosburger" onclick="filterStoreMarkers('mosburger', this)">🍔 摩斯漢堡 (12)</button>
+      <button class="filter-chip-btn" data-filter="watsons" onclick="filterStoreMarkers('watsons', this)">💊 屈臣氏 (19)</button>
+      <button class="filter-chip-btn" data-filter="cosmed" onclick="filterStoreMarkers('cosmed', this)">🌸 康是美 (7)</button>
+      <button class="filter-chip-btn" data-filter="coco" onclick="filterStoreMarkers('coco', this)">🧋 CoCo 都可 (11)</button>
+      <button class="filter-chip-btn" data-filter="market" onclick="filterStoreMarkers('market', this)">🏮 市場／夜市 (41)</button>
+      <button class="filter-chip-btn" data-filter="transport" onclick="filterStoreMarkers('transport', this)">🚇 運輸節點 (13)</button>
+      <button class="filter-chip-btn" data-filter="landmark" onclick="filterStoreMarkers('landmark', this)">🏛️ 地標入口 (4)</button>
+      <button class="filter-chip-btn" data-filter="parks" onclick="filterStoreMarkers('parks', this)">🌲 41區公園</button>
+      <button class="filter-chip-btn" data-filter="cases" onclick="filterStoreMarkers('cases', this)">🚨 50 宗案件</button>
     </div>
     <button type="button" class="strip-scroll-btn strip-scroll-sm" onclick="document.getElementById('storeChipsWrap').scrollBy({left:240,behavior:'smooth'})" title="向右捲動門市篩選">▶</button>
   </div>
@@ -128,7 +139,7 @@
   <!-- 🧭 特區跳轉圖資載入提示膠囊 (ISSUE-16: 解決跨特區跳轉圖磚連線中空白焦慮) -->
   <div id="sectorLoadingIndicator" class="sector-loading-pill" style="display:none;">
     <span class="loading-spin">🧭</span>
-    <span id="sectorLoadingText">正在連線內政部國土測繪 (NLSC) 載入特區圖磚...</span>
+    <span id="sectorLoadingText">正在載入 OpenStreetMap 特區街道圖磚...</span>
   </div>
 
   
@@ -136,10 +147,10 @@
   <!-- 左側即時遙測 HUD 面板 (Left Telemetry Panel) -->
   <aside class="left-telemetry-panel" id="leftTelemetryPanel" style="top:194px;">
     <div class="panel-header">
-      <span>🛰️ SATELLITE TELEMETRY</span>
+      <span>🛰️ 遙測 HUD（正檔）</span>
       <div style="display:flex; align-items:center; gap:8px;">
-        <span style="color:#4ade80;">ONLINE</span>
-        <button class="mobile-panel-close-btn" onclick="toggleMobilePanel('left')" title="收合面板">✕</button>
+        <span style="color:#4ade80;">READY</span>
+        <button class="panel-collapse-btn" onclick="toggleSinglePanel('left')" title="收合左側面板">✕</button>
       </div>
     </div>
     
@@ -152,40 +163,40 @@
       <span class="telemetry-val" id="hudLat">25.04500°</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">全息縮放 ZOOM:</span>
+      <span class="telemetry-label">地圖縮放 ZOOM:</span>
       <span class="telemetry-val highlight" id="hudZoom">13.0x</span>
     </div>
     <div class="telemetry-row">
       <span class="telemetry-label">圖資來源 SOURCE:</span>
-      <span class="telemetry-val highlight" id="hudSource">臺灣通用電子地圖 (NLSC 繁中街道全圖)</span>
+      <span class="telemetry-val highlight" id="hudSource">OpenStreetMap 標準街道圖</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">可視門市數 STORES:</span>
-      <span class="telemetry-val highlight" id="hudStoreCount">380+ 處</span>
+      <span class="telemetry-label">可視地點數 PLACES:</span>
+      <span class="telemetry-val highlight" id="hudStoreCount">計算中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">即時公車 GPS LIVE:</span>
-      <span class="telemetry-val highlight" id="hudLiveBusCount" style="color:#22c55e;">連線同步中</span>
+      <span class="telemetry-label">公車狀態 BUS:</span>
+      <span class="telemetry-val highlight" id="hudLiveBusCount" style="color:#22c55e;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">捷運推算列車 MRT:</span>
-      <span class="telemetry-val highlight" id="hudLiveMrtCount" style="color:#38bdf8;">連線同步中</span>
+      <span class="telemetry-label">捷運列車 MRT:</span>
+      <span class="telemetry-val highlight" id="hudLiveMrtCount" style="color:#38bdf8;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">臺鐵推算列車 TRA:</span>
-      <span class="telemetry-val highlight" id="hudLiveTraCount" style="color:#60a5fa;">連線同步中</span>
+      <span class="telemetry-label">臺鐵列車 TRA:</span>
+      <span class="telemetry-val highlight" id="hudLiveTraCount" style="color:#60a5fa;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">高鐵推算列車 THSR:</span>
-      <span class="telemetry-val highlight" id="hudLiveThsrCount" style="color:#f97316;">連線同步中</span>
+      <span class="telemetry-label">高鐵列車 THSR:</span>
+      <span class="telemetry-val highlight" id="hudLiveThsrCount" style="color:#f97316;">載入中…</span>
     </div>
     <div class="telemetry-row">
       <span class="telemetry-label">3D 建物可視負載:</span>
-      <span class="telemetry-val highlight" id="hud3DBuildingCount" style="color:#38bdf8;">0 棟 (60 FPS)</span>
+      <span class="telemetry-val highlight" id="hud3DBuildingCount" style="color:#38bdf8;">計算中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">官方同步時間 SYNC:</span>
-      <span class="telemetry-val" id="hudLiveSyncTime" style="color:#a7f3d0; font-size:10px;">網路抓取中...</span>
+      <span class="telemetry-label">同步模式 SYNC:</span>
+      <span class="telemetry-val" id="hudLiveSyncTime" style="color:#a7f3d0; font-size:10px;">偵測執行環境…</span>
     </div>
 
     <!-- 特區探測器 -->
@@ -198,20 +209,19 @@
   <!-- 右側戰術圖層控制與工具箱 (Right Tactical Control Panel) -->
   <aside class="right-tactical-panel" id="rightTacticalPanel" style="top:194px;">
     <div class="panel-header">
-      <span>⚙️ TACTICAL GIS</span>
+      <span>⚙️ 圖層與底圖（正檔）</span>
       <div style="display:flex; align-items:center; gap:8px;">
-        <span>1:1 REAL</span>
-        <button class="mobile-panel-close-btn" onclick="toggleMobilePanel('right')" title="收合面板">✕</button>
+        <span id="rightPanelBaseBadge">OSM</span>
+        <button class="panel-collapse-btn" onclick="toggleSinglePanel('right')" title="收合右側面板">✕</button>
       </div>
     </div>
 
-    <div style="font-size:10px; color:#38bdf8; font-weight:800; margin-bottom:4px;">🗺️ 1:1 真實網路底圖切換 (NLSC 原生 18x・微觀向量標線疊圖):</div>
-    <select id="tileSelect" onchange="switchBaseLayer(this.value)" style="width:100%; background:rgba(30,41,59,0.9); border:1px solid #00f0ff; color:#fff; padding:6px; border-radius:4px; font-size:11px; margin-bottom:10px; outline:none; cursor:pointer;">
-      <option value="nlsc" selected>🇹🇼 臺灣通用電子地圖 (內政部國土測繪 繁中街道全圖・最清晰（至 18x）)</option>
-      <option value="esri_street">🗺️ Esri 真實街道全景圖 (高對比街廓・中文路名清楚標註)</option>
-      <option value="osm">🌐 OpenStreetMap 繁體中文標準街道 (高覆蓋率巷弄路網)</option>
-      <option value="dark">🛰️ 賽博暗黑夜間圖 (黑曜石底圖 ✕ 高對比霓虹街道複合)</option>
-      <option value="satellite">🌍 1:1 實體高空衛星 ✕ 真實街道路網全息複合圖層</option>
+    <div style="font-size:11px; color:#38bdf8; font-weight:800; margin-bottom:4px;">🗺️ 底圖切換（OpenStreetMap／Esri 衛星）：</div>
+    <select id="tileSelect" onchange="switchBaseLayer(this.value)" style="width:100%; background:rgba(30,41,59,0.95); border:1px solid #00f0ff; color:#fff; padding:6px 8px; border-radius:5px; font-size:11.5px; margin-bottom:10px; outline:none; cursor:pointer;">
+      <option value="osm" selected>🌐 OpenStreetMap 標準街道（預設）</option>
+      <option value="esri_street">🗺️ Esri 街道全景圖（高對比路名）</option>
+      <option value="satellite">🛰️ Esri 真實高空衛星影像</option>
+      <option value="dark">🌙 夜間暗黑街道圖</option>
     </select>
 
     <div style="font-size:10px; color:#34d399; font-weight:800; margin:8px 0 4px 0;">🚊 雙北大眾運輸四軌與實時交通圖層:</div>
@@ -347,9 +357,9 @@
         <span id="tag2DStreetLockIcon">🔓</span>
         <span id="tag2DStreetLockText">自由縮放</span>
       </button>
-      <button class="tactical-tool-btn" id="btnTopDownStreetView" onclick="setStreetTopDownView(21.5)" title="街道放大檢視 (NLSC 繁中官方街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口)" style="background:rgba(245,158,11,0.2); border-color:#fbbf24;">
+      <button class="tactical-tool-btn" id="btnTopDownStreetView" onclick="setStreetTopDownView(19)" title="街道放大檢視（OpenStreetMap 最高 19x 街廓與捷運出入口）" style="background:rgba(245,158,11,0.2); border-color:#fbbf24;">
         <span>🔍 街道放大檢視</span>
-        <span style="color:#fbbf24; font-size:10px;">18x 原生圖磚</span>
+        <span style="color:#fbbf24; font-size:10px;">19x 街廓</span>
       </button>
       <button class="tactical-tool-btn" id="btnShuangbeiFullView" onclick="setStreetTopDownView(14.0)" title="雙北宏觀全景 (Zoom 14)">
         <span>🌐 雙北全景</span>
@@ -367,10 +377,10 @@
 
     <!-- 品牌標記圖例 (Legend) -->
     <div style="margin-top:12px; border-top:1px solid rgba(0,240,255,0.2); padding-top:8px; font-size:10px; color:#94a3b8;">
-      <div style="margin-bottom:4px; font-weight:800; color:#38bdf8;">📍 大眾運輸與實體圖例 (100% 真實座標):</div>
+      <div style="margin-bottom:4px; font-weight:800; color:#38bdf8;">📍 大眾運輸與地點圖例（資料共 377 筆）：</div>
       <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
         <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#059669; border:1px solid #6ee7b7;"></span>
-        <span>🌲 雙北 1:1 真實公園綠地 (41 行政特區全覆蓋)</span>
+        <span>🌲 雙北公園綠地 (41 行政特區)</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
         <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#ea580c; border:1px solid #fdba74;"></span>

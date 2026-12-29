@@ -1305,3 +1305,53 @@ html, body {
     padding: 4px 10px;
   }
 }
+
+
+/* ── v19 清單修正（#10 清晰非灰屏載入卡、#12 桌機可收合面板與不截斷底部提示、手機面板不蓋滿） ── */
+.map-loading-overlay {
+  background: rgba(11, 18, 32, 0.72) !important;
+}
+.map-loading-pill {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: min(390px, 90vw);
+  padding: 16px 20px !important;
+  border-radius: 14px !important;
+  gap: 8px !important;
+}
+.map-loading-brand {
+  font-size: 14px;
+  font-weight: 900;
+  color: #7dd3fc;
+}
+.map-loading-sub {
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+.layers-panel {
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+.layers-panel.collapsed-desktop {
+  transform: translateX(115%);
+  opacity: 0;
+  pointer-events: none;
+}
+.bottom-hint-bar {
+  height: auto !important;
+  min-height: 32px;
+  padding: 5px 12px !important;
+  white-space: normal !important;
+  text-align: center;
+}
+.bottom-hint-bar span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+@media (max-width: 900px) {
+  #btnDesktopToggleLayers { display: none !important; }
+  .layers-panel {
+    width: min(264px, 78vw) !important;
+    max-height: 66vh !important;
+  }
+}

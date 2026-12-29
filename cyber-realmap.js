@@ -82,10 +82,9 @@ function sanitizeBusPlate(busId, routeName, dirIndex) {
 
 /**
  * ============================================================================
- * NEO-TAIPEI 1:1 REAL HOLO-MAP (雙北 1:1 真實全息科技地圖 - 附檔引擎)
- * 核心引擎：Leaflet 1.9.4 ✕ 1:1 真實網路地圖 (CARTO / OSM / 衛星) ✕ SSOT 雙軌
- * 整合：雙北 41 行政特區 ✕ 65+ 實體門市純真座標 ✕ 10 大示範案件 ✕ 捷運公車
- * 堅持：100% 拒絕手繪品與假畫布，純粹真實雙北網路拓撲，完全零黑屏
+ * 《把臺灣「袋」著走—雙北城市線上和實境解謎》— 正檔地圖引擎
+ * 核心引擎：Leaflet 1.9.4 ✕ OpenStreetMap／Esri 衛星影像 ✕ SSOT 共用資料
+ * 整合：雙北 41 行政特區 ✕ 377 筆地點資料（門市 319・市場夜市 41・運輸 13・地標 4）✕ 50 宗案件
  * ============================================================================
  */
 
@@ -113,7 +112,7 @@ function isSourceStale(key, limitMs = 60000) {
 
 // 3. 全域地圖與圖層管理
 let map = null;
-let currentBaseLayerKey = 'nlsc';
+let currentBaseLayerKey = 'osm';
 let activeBaseLayer = null;
 let baseLayers = {};
 let streetsLayerGroup = null;
@@ -344,87 +343,82 @@ function initCyberRealMap() {
     return layer;
   }
 
-  // (1) 臺灣通用電子地圖 (內政部國土測繪中心 NLSC 繁中官方街道全圖・keepBuffer:1 僅載入可視範圍圖磚，載入速度提升 6 倍)
-  const nlscBaseLayer = enableResilientTileFallback(L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
-    maxNativeZoom: 18,
+  // (1) OpenStreetMap 標準街道圖（預設底圖，絕不使用 NLSC；keepBuffer:4 防大跳轉白屏）
+  const osmBaseLayer = enableResilientTileFallback(L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 19,
     maxZoom: 19,
-    keepBuffer: 2,
-    updateWhenZooming: true,
-    updateWhenIdle: true,
+    keepBuffer: 4,
+    updateWhenZooming: false,
+    updateWhenIdle: false,
     detectRetina: false,
-    attribution: '&copy; 內政部國土測繪中心 (NLSC) 臺灣通用電子地圖'
-  }), 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }), 'https://a.tile.openstreetmap.de/{z}/{x}/{y}.png');
 
-  // (2) Esri 真實街道全景圖 (高對比暖色街廓・黑字中文路名清楚標註・Google Maps 同級清晰度)
+  // (2) Esri 街道全景圖（高對比暖色街廓・中文路名清楚標註）
   const esriStreetBaseLayer = enableResilientTileFallback(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
     maxNativeZoom: 19,
     maxZoom: 19,
+    keepBuffer: 4,
+    updateWhenZooming: false,
+    updateWhenIdle: false,
     detectRetina: false,
     attribution: 'Tiles &copy; Esri &mdash; World Street Map'
-  }));
+  }), 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
 
-  // (3) OpenStreetMap 繁體中文標準街道 (由高速開源鏡像提供，覆蓋雙北全部巷弄、街區、地標)
-  const osmBaseLayer = enableResilientTileFallback(L.tileLayer('https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png', {
-    subdomains: 'abc',
-    maxNativeZoom: 19,
-    maxZoom: 19,
-    detectRetina: false,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 繁體中文街道巷弄全網'
-  }), 'https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png');
-
-  // (4) 賽博暗黑夜間圖 (黑曜石深邃底圖 ✕ 高對比道路向量網 ✕ 地名路牌全息複合圖層)
+  // (3) 夜間暗黑街道圖（黑曜石底圖 ✕ 高對比道路與地名）
   const cyberDarkHybridLayer = L.layerGroup([
     enableResilientTileFallback(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
       maxZoom: 19,
+      keepBuffer: 4,
+      updateWhenZooming: false,
+      updateWhenIdle: false,
       detectRetina: false,
       attribution: 'Tiles &copy; Esri &mdash; Dark Canvas'
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
       maxZoom: 19,
-      opacity: 1.0
+      keepBuffer: 3,
+      opacity: 0.9
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
       maxZoom: 19,
-      opacity: 1.0
+      keepBuffer: 3,
+      opacity: 0.95
     }))
   ]);
 
-  // (5) 1:1 實體高空衛星 ✕ 真實街道路網全息複合圖層 (NLSC 正射空拍 ✕ 橙白道路向量雙線 ✕ 繁中路標)
+  // (4) Esri 真實高空衛星影像（純真實空拍影像，疊加淡量地名標註，不使用 NLSC）
   const satelliteHybridLayer = L.layerGroup([
-    enableResilientTileFallback(L.tileLayer('https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}', {
-      maxNativeZoom: 18,
-      maxZoom: 19,
-      keepBuffer: 2,
-      updateWhenIdle: true,
-      detectRetina: false,
-      attribution: '&copy; 內政部國土測繪中心 (NLSC) 正射影像'
-    }), 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
-    enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+    enableResilientTileFallback(L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
       maxZoom: 19,
-      opacity: 1.0
+      keepBuffer: 4,
+      updateWhenZooming: false,
+      updateWhenIdle: false,
+      detectRetina: false,
+      attribution: 'Tiles &copy; Esri &mdash; World Imagery (衛星影像)'
     })),
     enableResilientTileFallback(L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
       maxNativeZoom: 19,
       maxZoom: 19,
-      opacity: 1.0
+      keepBuffer: 3,
+      opacity: 0.72
     }))
   ]);
 
   baseLayers = {
-    nlsc: nlscBaseLayer,
-    esri_street: esriStreetBaseLayer,
     osm: osmBaseLayer,
+    esri_street: esriStreetBaseLayer,
     dark: cyberDarkHybridLayer,
     satellite: satelliteHybridLayer
   };
 
-  // 預設載入最權威、最詳實清晰之臺灣通用電子地圖 (NLSC 繁中街道全圖)
-  currentBaseLayerKey = 'nlsc';
-  activeBaseLayer = baseLayers.nlsc;
+  // 預設載入 OpenStreetMap 標準街道圖（絕不使用 NLSC）
+  currentBaseLayerKey = 'osm';
+  activeBaseLayer = baseLayers.osm;
   activeBaseLayer.addTo(map);
 
   // 3. 建立各圖層群組 (依委託人指示：街道文字與高光預設簡潔化隱藏，依按鈕按需啟用)
@@ -953,7 +947,7 @@ function updateStreetFocusPill(visible, zoom) {
     pill.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:14px; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;">🎯</span>
-        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 19}x 顯示）</b>：NLSC 繁中官方街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口</span>
+        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 19}x 顯示）</b>：OSM 標準街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口</span>
       </div>
       <button id="btnPillLockToggle" onclick="toggle2DStreetLockMode()" style="background:${isLocked ? '#ef4444' : '#0284c7'}; border:1px solid #38bdf8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:8px;">${isLocked ? '🔓 解鎖縮放' : '🔒 鎖定視角'}</button>
       <button onclick="setStreetTopDownView(14.0)" style="background:#475569; border:1px solid #94a3b8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:4px;">🌐 全景 (14x)</button>
@@ -1045,7 +1039,7 @@ function harmonizeMapTheme(themeKey) {
 
   // 自適應雷達視野圈色調 (850m 生活圈保持無填色全透明，絕不覆蓋暗色)
   if (localFoVRadarCircle) {
-    if (themeKey === 'esri_street' || themeKey === 'nlsc') {
+    if (themeKey === 'osm' || themeKey === 'esri_street') {
       localFoVRadarCircle.setStyle({ color: '#2563eb', fillColor: 'transparent', fillOpacity: 0 });
     } else if (themeKey === 'satellite') {
       localFoVRadarCircle.setStyle({ color: '#facc15', fillColor: 'transparent', fillOpacity: 0 });
@@ -1115,7 +1109,7 @@ function saveMapState() {
       playerLat: playerPos ? playerPos.lat : c.lat,
       playerLon: playerPos ? playerPos.lng : c.lng,
       playerHeading: typeof playerHeading !== 'undefined' ? playerHeading : 0,
-      baseLayerKey: typeof currentBaseLayerKey !== 'undefined' ? currentBaseLayerKey : 'nlsc'
+      baseLayerKey: typeof currentBaseLayerKey !== 'undefined' ? currentBaseLayerKey : 'osm'
     };
     localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
@@ -1305,6 +1299,7 @@ function openBackpackPanel() {
       ${shopHtml}
       <div style="color:#94a3b8; font-size:10px; margin-top:8px;">💡 價錢照店裡現成的台灣價；到店購買按上面門市按鍵導航，結帳時才會扣錢。</div>`,
     actionLabel: '關閉背包',
+    singleClose: true,
     onAction: () => {}
   });
 }
@@ -2031,7 +2026,7 @@ function getThemedStreetColors(st, themeKey) {
       return { casing: '#b45309', core: '#f59e0b', width: 6.5, coreWidth: 4.2, opacity: 0.92, casingOpacity: 0.55 };
     }
   } else {
-    // 🇹🇼 預設 NLSC 臺灣通用電子地圖 (官方清晰典雅海軍藍 ✕ 翠綠高架)
+    // 🗺️ 預設 OSM 標準街道底圖 (清晰海軍藍 ✕ 翠綠高架)
     if (isHwy) {
       return { casing: '#065f46', core: '#10b981', width: 8.5, coreWidth: 5.2, opacity: 0.92, casingOpacity: 0.55 };
     } else {
@@ -6611,20 +6606,21 @@ function showProximityModal(options) {
   }
 
   const color = options.color || '#38bdf8';
-  const badge = options.badge || '企劃書空間交互規範';
+  const badge = options.badge || '空間交互提示';
   const actionLabel = options.actionLabel || '確定';
+  const singleClose = Boolean(options.singleClose);
 
   modal.innerHTML = `
-    <div style="background:#0f172a; border:2px solid ${color}; box-shadow:0 0 25px ${color}; border-radius:12px; width:90%; max-width:440px; padding:20px; color:#f8fafc; font-family:sans-serif; animation:modalPopIn 0.25s ease-out;">
+    <div style="background:#0f172a; border:2px solid ${color}; box-shadow:0 0 25px ${color}; border-radius:12px; width:92%; max-width:460px; max-height:85vh; overflow-y:auto; padding:20px; color:#f8fafc; font-family:sans-serif; animation:modalPopIn 0.25s ease-out;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">
         <span style="font-size:11px; background:${color}; color:#fff; font-weight:800; padding:2px 8px; border-radius:4px;">${badge}</span>
-        <button onclick="document.getElementById('proximityInteractionModal').style.display='none'" style="background:none; border:none; color:#cbd5e1; font-size:18px; cursor:pointer; font-weight:700;">×</button>
+        ${singleClose ? '' : `<button onclick="document.getElementById('proximityInteractionModal').style.display='none'" style="background:none; border:none; color:#cbd5e1; font-size:18px; cursor:pointer; font-weight:700;">×</button>`}
       </div>
       <div style="font-size:16px; font-weight:900; color:${color}; margin-bottom:10px;">${options.title}</div>
-      <div style="font-size:12px; line-height:1.65; color:#cbd5e1; margin-bottom:16px;">${options.message}</div>
+      <div style="font-size:12.5px; line-height:1.65; color:#cbd5e1; margin-bottom:16px;">${options.message}</div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button onclick="document.getElementById('proximityInteractionModal').style.display='none'" style="background:rgba(30,41,59,0.9); border:1px solid rgba(255,255,255,0.2); color:#cbd5e1; font-size:11px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer;">關閉</button>
-        <button id="proximityModalActionBtn" style="background:linear-gradient(135deg, ${color}, #0284c7); border:none; color:#fff; font-size:11px; font-weight:900; padding:6px 16px; border-radius:6px; cursor:pointer;">${actionLabel}</button>
+        ${singleClose ? '' : `<button onclick="document.getElementById('proximityInteractionModal').style.display='none'" style="background:rgba(30,41,59,0.9); border:1px solid rgba(255,255,255,0.2); color:#cbd5e1; font-size:12px; font-weight:700; padding:8px 16px; border-radius:6px; cursor:pointer;">關閉</button>`}
+        <button id="proximityModalActionBtn" style="background:linear-gradient(135deg, ${color}, #0284c7); border:none; color:#fff; font-size:13px; font-weight:900; padding:10px 22px; min-height:40px; border-radius:8px; cursor:pointer;">${actionLabel}</button>
       </div>
     </div>
   `;
@@ -7036,15 +7032,19 @@ function filterStoreMarkers(brandKey, btnElement) {
 // 9.1 全門市層級細節 (LOD) 控制器：落實委託人指示
 // 「那些只要出現的商店，我要的是它的樣式，而不是在下面寫個它的名字。我要的是它的樣式，並且要放大到一定程度我才會看得到。不然畫面會很擠」
 // ──────────────────────────────────────────
+const RETAIL_STORE_BRANDS = [
+  'wanjiafu', 'lejiakang', 'carrefour', 'seven', 'familymart',
+  'pxmart', 'mcdonalds', 'starbucks', 'mosburger', 'watsons', 'cosmed', 'coco'
+];
+
 function updateStoreLODVisibility() {
+  if (!map) return;
   const currentZoom = map.getZoom();
   // 核心：放大至 >= 15.0 (街道/街廓等級) 才浮現商店官方樣式標示；縮小至雙北廣域概覽時完全隱藏，保持視界純淨清爽！
   const showStores = currentZoom >= 15.0;
 
   const commercialBrands = [
-    'wanjiafu', 'lejiakang', 'carrefour', 'seven', 'familymart',
-    'pxmart', 'mcdonalds', 'starbucks', 'mosburger', 'watsons',
-    'cosmed', 'coco', 'market', 'transport', 'landmark'
+    ...RETAIL_STORE_BRANDS, 'market', 'transport', 'landmark'
   ];
 
   if (currentStoreFilter === 'all') {
@@ -7058,6 +7058,17 @@ function updateStoreLODVisibility() {
       }
     });
     if (!map.hasLayer(casesLayerGroup)) map.addLayer(casesLayerGroup);
+  } else if (currentStoreFilter === 'retail') {
+    commercialBrands.forEach(b => {
+      const group = storeMarkerGroups[b];
+      if (!group) return;
+      if (showStores && RETAIL_STORE_BRANDS.includes(b)) {
+        if (!map.hasLayer(group)) map.addLayer(group);
+      } else {
+        if (map.hasLayer(group)) map.removeLayer(group);
+      }
+    });
+    if (map.hasLayer(casesLayerGroup)) map.removeLayer(casesLayerGroup);
   } else if (currentStoreFilter === 'cases') {
     commercialBrands.forEach(b => {
       const group = storeMarkerGroups[b];
@@ -7065,20 +7076,15 @@ function updateStoreLODVisibility() {
     });
     if (!map.hasLayer(casesLayerGroup)) map.addLayer(casesLayerGroup);
   } else {
-    // 特定品牌篩選模式
+    // 特定品牌或分類篩選模式（含 market / transport / landmark）
     commercialBrands.forEach(b => {
       const group = storeMarkerGroups[b];
       if (!group) return;
       const isTarget = (b === currentStoreFilter) ||
         ((currentStoreFilter === 'wanjiafu' || currentStoreFilter === 'carrefour') && (b === 'wanjiafu' || b === 'lejiakang' || b === 'carrefour'));
 
-      if (isTarget) {
-        // #5：與「全部」模式統一為 zoom >= 15.0（showStores），避免 14–15x 之間門檻不一致及 HUD 狀態錯位
-        if (showStores) {
-          if (!map.hasLayer(group)) map.addLayer(group);
-        } else {
-          if (map.hasLayer(group)) map.removeLayer(group);
-        }
+      if (isTarget && showStores) {
+        if (!map.hasLayer(group)) map.addLayer(group);
       } else {
         if (map.hasLayer(group)) map.removeLayer(group);
       }
@@ -7087,36 +7093,157 @@ function updateStoreLODVisibility() {
   }
 
   updateVisibleStoreCountHUD(showStores);
+  declutterVisibleMapMarkers();
+}
+
+// #4：真正螢幕空間標籤／標記避讓引擎（避免市中心案件、站名與門市糊成一團遮蔽道路）
+function declutterVisibleMapMarkers() {
+  if (!map || !map.getBounds) return;
+  const zoom = map.getZoom();
+  const occupied = [];
+  const fits = (pt, w, h) => {
+    for (let i = 0; i < occupied.length; i++) {
+      const o = occupied[i];
+      if (Math.abs(pt.x - o.x) < (w + o.w) * 0.5 && Math.abs(pt.y - o.y) < (h + o.h) * 0.5) return false;
+    }
+    occupied.push({ x: pt.x, y: pt.y, w, h });
+    return true;
+  };
+
+  // 1. 最高優先：案件標記（總覽縮小 < 14.5x 時同區域緊鄰標記自動避讓隱藏文字標籤，僅留精簡圓點防糊成一團）
+  if (casesLayerGroup && map.hasLayer(casesLayerGroup)) {
+    const minW = zoom < 13.5 ? 58 : (zoom < 15.0 ? 44 : 28);
+    const minH = zoom < 13.5 ? 36 : (zoom < 15.0 ? 28 : 20);
+    casesLayerGroup.eachLayer(m => {
+      const el = m.getElement ? m.getElement() : null;
+      if (!el) return;
+      const pt = map.latLngToContainerPoint(m.getLatLng());
+      const lbl = el.querySelector('.crime-beacon-label');
+      const ok = fits(pt, minW, minH);
+      el.style.opacity = ok ? '1' : (zoom >= 15.5 ? '0.92' : '0.35');
+      if (lbl) lbl.style.display = (ok || zoom >= 16.0) ? '' : 'none';
+    });
+  }
+
+  // 2. 門市與地點標記（畫面空間 52×36px 避讓，避免密集商圈標記疊在一起遮蓋道路）
+  if (zoom >= 15.0) {
+    const sW = zoom >= 17.5 ? 36 : 54;
+    const sH = zoom >= 17.5 ? 28 : 38;
+    Object.values(storeMarkerGroups).forEach(group => {
+      if (!group || !map.hasLayer(group)) return;
+      group.eachLayer(m => {
+        const el = m.getElement ? m.getElement() : null;
+        if (!el || !m.getLatLng) return;
+        const pt = map.latLngToContainerPoint(m.getLatLng());
+        const ok = fits(pt, sW, sH);
+        el.style.display = ok ? '' : 'none';
+      });
+    });
+  }
+
+  // 3. 捷運／台鐵站名標籤於中距離 (< 15.2x) 同步螢幕空間避讓
+  if (mrtLayerGroup && map.hasLayer(mrtLayerGroup) && zoom < 15.5) {
+    document.querySelectorAll('.mrt-station-label, .tra-station-pill').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const ok = fits({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, Math.max(52, r.width + 6), Math.max(22, r.height + 4));
+      el.style.visibility = ok ? 'visible' : 'hidden';
+    });
+  } else {
+    document.querySelectorAll('.mrt-station-label, .tra-station-pill').forEach(el => {
+      el.style.visibility = 'visible';
+    });
+  }
 }
 
 function updateVisibleStoreCountHUD(showStores) {
   const countEl = document.getElementById('hudStoreCount');
   if (!countEl) return;
+  if (!map || !map.getBounds) {
+    countEl.innerText = '計算中…';
+    return;
+  }
 
-  if (currentStoreFilter === 'all') {
-    countEl.innerText = showStores ? `${STORES_DATA.length} 處 (已放大呈現樣式)` : '0 處 (縮小隱藏避擠)';
-  } else if (currentStoreFilter === 'cases') {
-    countEl.innerText = `${CASES_DATA.length} 案`;
+  if (currentStoreFilter === 'cases') {
+    const bounds = map.getBounds();
+    const inViewCases = CASES_DATA.filter(c => bounds.contains([c.lat, c.lon])).length;
+    countEl.innerText = `畫面內 ${inViewCases} 案（共 ${CASES_DATA.length} 案）`;
+    return;
+  }
+
+  const bounds = map.getBounds();
+  const isTargetBrand = (b) => {
+    if (currentStoreFilter === 'all') return true;
+    if (currentStoreFilter === 'retail') return RETAIL_STORE_BRANDS.includes(b);
+    if (currentStoreFilter === 'wanjiafu' || currentStoreFilter === 'carrefour') {
+      return b === 'wanjiafu' || b === 'lejiakang' || b === 'carrefour';
+    }
+    return b === currentStoreFilter;
+  };
+
+  const matched = STORES_DATA.filter(s => isTargetBrand(s.brand));
+  const inView = matched.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number' && bounds.contains([s.lat, s.lon])).length;
+  if (!showStores) {
+    countEl.innerText = `畫面內 ${inView} 筆（放大至 15x 顯示／共 ${matched.length} 筆）`;
   } else {
-    const isTargetBrand = (b) => (b === currentStoreFilter) ||
-      ((currentStoreFilter === 'wanjiafu' || currentStoreFilter === 'carrefour') && (b === 'wanjiafu' || b === 'lejiakang' || b === 'carrefour'));
-    const cnt = STORES_DATA.filter(s => isTargetBrand(s.brand)).length;
-    countEl.innerText = `${cnt} 處`;
+    countEl.innerText = `畫面內 ${inView} 筆（共 ${matched.length} 筆）`;
   }
 }
 
 // ──────────────────────────────────────────
-// 10. 切換 1:1 真實網路底圖 (NLSC / Esri / OSM / 賽博暗黑 / 衛星)
+// 10. 切換真實網路底圖（OpenStreetMap / Esri 街道 / Esri 衛星 / 暗黑；保留舊圖層至新圖層就緒，零白屏黑屏）
 // ──────────────────────────────────────────
-function switchBaseLayer(layerKey) {
-  if (!baseLayers[layerKey] || layerKey === currentBaseLayerKey) return;
+let pendingBaseLayerSwapCleanup = null;
 
-  map.removeLayer(activeBaseLayer);
-  activeBaseLayer = baseLayers[layerKey];
-  activeBaseLayer.addTo(map);
+function switchBaseLayer(layerKey) {
+  const resolvedKey = baseLayers[layerKey] ? layerKey : 'osm';
+  if (!baseLayers[resolvedKey] || resolvedKey === currentBaseLayerKey) return;
+
+  if (typeof pendingBaseLayerSwapCleanup === 'function') {
+    pendingBaseLayerSwapCleanup();
+    pendingBaseLayerSwapCleanup = null;
+  }
+
+  const oldLayer = activeBaseLayer;
+  const newLayer = baseLayers[resolvedKey];
+  currentBaseLayerKey = resolvedKey;
+  activeBaseLayer = newLayer;
+
+  // 同步背景底色避免切換深淺圖層瞬間閃白／閃黑
+  const mapEl = document.getElementById('map');
+  if (mapEl) {
+    mapEl.style.backgroundColor = (resolvedKey === 'dark' || resolvedKey === 'satellite') ? '#0f172a' : '#dfe5ec';
+  }
+  const badgeEl = document.getElementById('rightPanelBaseBadge');
+  if (badgeEl) {
+    const badgeLabels = { osm: 'OSM', esri_street: 'ESRI', satellite: '衛星', dark: '夜間' };
+    badgeEl.textContent = badgeLabels[resolvedKey] || resolvedKey.toUpperCase();
+  }
+
+  // 先疊加新底圖、保留舊底圖在下方作為無縫過渡，等新圖磚載完或逾時再移除舊底圖（#2 防白屏／黑屏）
+  newLayer.addTo(map);
+  if (typeof newLayer.bringToBack === 'function') newLayer.bringToBack();
+  if (oldLayer && oldLayer !== newLayer && typeof oldLayer.bringToBack === 'function') oldLayer.bringToBack();
+
+  let cleaned = false;
+  const finishSwap = () => {
+    if (cleaned) return;
+    cleaned = true;
+    if (oldLayer && oldLayer !== activeBaseLayer && map.hasLayer(oldLayer)) {
+      map.removeLayer(oldLayer);
+    }
+  };
+  const primaryNewTile = (typeof newLayer.eachLayer === 'function')
+    ? (() => { let first = null; newLayer.eachLayer(l => { if (!first && l.on) first = l; }); return first; })()
+    : newLayer;
+  if (primaryNewTile && typeof primaryNewTile.once === 'function') {
+    primaryNewTile.once('load', finishSwap);
+  }
+  const fallbackSwapTimer = setTimeout(finishSwap, 2600);
+  pendingBaseLayerSwapCleanup = () => { clearTimeout(fallbackSwapTimer); finishSwap(); };
 
   // 動態主題換裝 (自適應切換道路色系、包邊厚度與聚光暗角)
-  harmonizeMapTheme(layerKey);
+  harmonizeMapTheme(resolvedKey);
 
   // 確保街道高光圖層、高速公路與路牌標籤始終置頂於底圖之上，街道 100% 清楚可辨
   if (streetsLayerGroup && map.hasLayer(streetsLayerGroup)) {
@@ -7127,24 +7254,27 @@ function switchBaseLayer(layerKey) {
   }
 
   const names = {
-    nlsc: '臺灣通用電子地圖 (NLSC 繁中街道全圖)',
-    esri_street: 'Esri 真實街道全景圖 (高對比導航版)',
-    osm: 'OpenStreetMap (繁體中文街道全網)',
-    dark: '賽博暗黑夜間圖 (黑曜石霓虹街道複合)',
-    satellite: '實體高空衛星 ✕ 1:1 真實街道複合圖層'
+    osm: 'OpenStreetMap 標準街道圖',
+    esri_street: 'Esri 街道全景圖',
+    dark: '夜間暗黑街道圖',
+    satellite: 'Esri 真實高空衛星影像'
   };
-  const layerDisplayName = names[layerKey] || layerKey;
+  const layerDisplayName = names[resolvedKey] || resolvedKey;
   const hudSource = document.getElementById('hudSource');
   if (hudSource) hudSource.innerText = layerDisplayName;
 
-  // #2：切換底圖時呼叫 showSectorLoading 顯示載入提示並監控新底圖圖層
+  // 切換底圖時呼叫 showSectorLoading 顯示載入提示並監控新底圖圖層
   showSectorLoading(layerDisplayName);
 }
 
-// 雙北全景居中
+// 雙北全景居中（#2 帶載入過渡、同步更新特區與可視地點數）
 function resetShuangbeiBounds() {
   if (isLocalFoVLocked) toggleLocalFoV();
-  map.flyTo([25.045, 121.517], 12.2, { duration: 1.5 });
+  map.stop();
+  showSectorLoading('雙北全景居中');
+  map.setView([25.045, 121.517], 12.2, { animate: false });
+  detectNearestSector(121.517, 25.045);
+  updateStoreLODVisibility();
 }
 
 // ──────────────────────────────────────────
@@ -7372,8 +7502,17 @@ function renderSectorJumpButtons() {
     btn.onclick = () => {
       document.querySelectorAll('.jump-chip').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      // 直接定位至目標特區 (animate:false 避免排隊下載沿途過渡圖磚，大幅加快載入速度 ISSUE-16)
+      if (isLocalFoVLocked) toggleLocalFoV();
+      if (isStreetFocusMode) isStreetFocusMode = false;
+      map.stop();
+      // 直接定位至目標特區並立即同步左側特區 HUD 與可視地點數（修正點板橋後狀態不一致）
       map.setView([s.lat, s.lon], 15.0, { animate: false });
+      lastSectorCode = s.code;
+      const titleEl = document.getElementById('currentSectorTitle');
+      const subEl = document.getElementById('currentSectorSub');
+      if (titleEl) titleEl.innerText = `${s.code}｜${s.name}`;
+      if (subEl) subEl.innerText = s.desc || '';
+      updateStoreLODVisibility();
       showSectorLoading(sectorName);
     };
     container.appendChild(btn);
@@ -7381,7 +7520,7 @@ function renderSectorJumpButtons() {
 }
 
 // ──────────────────────────────────────────
-// 12. 頂部 10 大示範案件快速跳轉欄產生器
+// 12. 頂部 50 宗探究案件快速跳轉欄產生器
 // ──────────────────────────────────────────
 function renderCasesTopStrip() {
   const wrap = document.getElementById('casesChipsWrap');
@@ -7400,7 +7539,8 @@ function renderCasesTopStrip() {
       document.querySelectorAll('.case-chip-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       showSectorLoading('案 ' + c.num + ' 現場');
-      map.flyTo([c.lat, c.lon], 16.5, { duration: 1.4 });
+      map.stop();
+      map.setView([c.lat, c.lon], 16.5, { animate: false });
       openCaseBriefModal(c.id);
     });
     wrap.appendChild(btn);
@@ -7463,11 +7603,19 @@ function openCaseBriefModal(caseId) {
   ` : '';
 
   const climaxHtml = c.storyClimax ? `
-    <div class="case-section-box" style="border-left:3px solid #10b981;">
-      <div class="case-section-title" style="color:#34d399;">⚡ 破案對質與高潮（三幕式・轉結）</div>
-      <div style="font-size:12px; color:#cbd5e1; line-height:1.6;">${c.storyClimax}</div>
-    </div>
+    <details class="case-section-box" style="border-left:3px solid #10b981; cursor:pointer;">
+      <summary class="case-section-title" style="color:#34d399; list-style:none;">🔒 破案對質與真兇解答（預設防劇透，點擊展開）</summary>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.6; margin-top:8px;">${c.storyClimax}</div>
+    </details>
   ` : '';
+
+  const pPos = (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) ? playerAvatarMarker.getLatLng() : { lat: 25.0465, lng: 121.5170 };
+  const distToCaseM = (typeof calcDistanceKm === 'function') ? Math.round(calcDistanceKm(pPos.lat, pPos.lng, c.lat, c.lon) * 1000) : null;
+  const arrivalNoticeHtml = distToCaseM !== null
+    ? `<div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:6px; padding:8px 12px; margin-bottom:10px; font-size:12px; color:#bae6fd;">
+        🚶 <strong>現場距離：</strong>距離都會調查員目前位置約 <b>${distToCaseM >= 1000 ? (distToCaseM / 1000).toFixed(2) + ' km' : distToCaseM + ' m'}</b>（嚴禁瞬移；鏡頭對焦僅檢視位置，須以 WASD／大眾運輸親自前往現場蒐證）
+       </div>`
+    : '';
 
   card.innerHTML = `
     <div class="case-card-header">
@@ -7498,6 +7646,9 @@ function openCaseBriefModal(caseId) {
           <span class="case-meta-val">E ${Number(c.lon).toFixed(4)}°, N ${Number(c.lat).toFixed(4)}°</span>
         </div>
       </div>
+
+      <!-- 距離與不可瞬移提示 -->
+      ${arrivalNoticeHtml}
 
       <!-- 校園無毒安全教具提示 -->
       <div class="case-safety-box" style="background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:6px; padding:10px 12px; margin-bottom:12px;">
@@ -7535,12 +7686,14 @@ function openCaseBriefModal(caseId) {
 
     <div class="case-card-footer">
       <div style="font-size:11px; color:#64748b;">
-        雙軌地理開放世界 ✕ 50 宗大案全息標記 ✕ 國小獨立研究專案
+        《把臺灣「袋」著走》正檔 ✕ 50 宗生活科學探究案（嚴禁瞬移）
       </div>
-      <button class="btn-focus-site" onclick="focusOnCase('${c.id}', ${c.lat}, ${c.lon})">🎯 鏡頭精準特寫案發現場</button>
+      <button class="btn-focus-site" onclick="focusOnCase('${c.id}', ${c.lat}, ${c.lon})">🎯 檢視案發現場位置（不瞬移）</button>
     </div>
   `;
 
+  // #3 修復：明確清除行內 display:none，確保點擊 CASE-01 / CASE-31 / 案01 必開案件檔案彈窗！
+  modal.style.display = 'flex';
   modal.classList.add('active');
 }
 
@@ -7604,6 +7757,79 @@ function setupTelemetryListeners() {
       isTelemetryPending = false;
     });
   });
+
+  // 移動或縮放結束後即刻重算畫面內可視地點數與標籤避讓（#4, #8）
+  map.on('moveend zoomend', () => {
+    const center = map.getCenter();
+    detectNearestSector(center.lng, center.lat);
+    updateVisibleStoreCountHUD(map.getZoom() >= 15.0);
+    declutterVisibleMapMarkers();
+  });
+
+  // 誠實顯示同步狀態（公開靜態 Pages 為單人＋時刻模擬，絕不長時間停在「連線同步中」 #8）
+  setTimeout(() => {
+    const syncEl = document.getElementById('hudLiveSyncTime');
+    const busEl = document.getElementById('hudLiveBusCount');
+    const mrtEl = document.getElementById('hudLiveMrtCount');
+    const traEl = document.getElementById('hudLiveTraCount');
+    const thsrEl = document.getElementById('hudLiveThsrCount');
+    const needsHonestFallback = syncEl && /偵測|抓取|同步中/.test(syncEl.innerText || '');
+    if (needsHonestFallback) {
+      if (IS_STATIC_HOST || !isLastTransitFromLiveServer) {
+        syncEl.innerHTML = '<span style="color:#38bdf8;">公開靜態版（單人＋模擬市民；真同步需本機 server）</span>';
+      }
+      if (busEl && /載入中|同步中/.test(busEl.innerText)) busEl.innerText = '模擬車隊運行（需本機 server 接即時）';
+      if (mrtEl && /載入中|同步中/.test(mrtEl.innerText)) mrtEl.innerText = '時刻表推算模式';
+      if (traEl && /載入中|同步中/.test(traEl.innerText)) traEl.innerText = '時刻表推算模式';
+      if (thsrEl && /載入中|同步中/.test(thsrEl.innerText)) thsrEl.innerText = '時刻表推算模式';
+    }
+    updateVisibleStoreCountHUD(map.getZoom() >= 15.0);
+    declutterVisibleMapMarkers();
+  }, 1600);
+}
+
+// #4：桌機＋手機皆可單鍵收合左右面板與上方篩選列，讓地圖成為畫面主角
+function toggleSinglePanel(side) {
+  const isMobile = window.innerWidth <= 900;
+  if (isMobile && typeof toggleMobilePanel === 'function') {
+    toggleMobilePanel(side);
+    return;
+  }
+  const el = document.getElementById(side === 'left' ? 'leftTelemetryPanel' : 'rightTacticalPanel');
+  if (el) el.classList.toggle('desktop-collapsed');
+}
+
+function toggleSidePanelsCollapse() {
+  const left = document.getElementById('leftTelemetryPanel');
+  const right = document.getElementById('rightTacticalPanel');
+  const btn = document.getElementById('btnDesktopTogglePanels');
+  if (!left || !right) return;
+  const willCollapse = !(left.classList.contains('desktop-collapsed') && right.classList.contains('desktop-collapsed'));
+  left.classList.toggle('desktop-collapsed', willCollapse);
+  right.classList.toggle('desktop-collapsed', willCollapse);
+  if (btn) btn.innerHTML = willCollapse ? '<span>🪟 展開面板</span>' : '<span>🪟 收合面板</span>';
+}
+
+function toggleTopFilterStrips() {
+  const cStrip = document.getElementById('casesTopStrip');
+  const sStrip = document.getElementById('storeFilterStrip');
+  const ticker = document.getElementById('transitTickerBar');
+  const left = document.getElementById('leftTelemetryPanel');
+  const right = document.getElementById('rightTacticalPanel');
+  const btn = document.getElementById('btnToggleTopStrips');
+  const collapsed = document.body.classList.toggle('top-strips-collapsed');
+  if (cStrip) cStrip.style.display = collapsed ? 'none' : '';
+  if (sStrip) sStrip.style.display = collapsed ? 'none' : '';
+  if (ticker) ticker.style.top = collapsed ? '68px' : '';
+  if (left) left.style.top = collapsed ? '106px' : '194px';
+  if (right) right.style.top = collapsed ? '106px' : '194px';
+  if (btn) btn.innerHTML = collapsed ? '<span>🗂️ 展開篩選列</span>' : '<span>🗂️ 篩選列</span>';
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleSinglePanel = toggleSinglePanel;
+  window.toggleSidePanelsCollapse = toggleSidePanelsCollapse;
+  window.toggleTopFilterStrips = toggleTopFilterStrips;
 }
 
 function detectNearestSector(lon, lat) {
