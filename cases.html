@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>《雙北漫遊：都會行蹤》50 大歷史風情與生活科學案件全集 ✕ 六年級獨立研究專題（支援線上直接編輯）</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 50 大生活科學案件全集</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -1096,7 +1096,7 @@
     <main class="content-area">
       <!-- Header Banner -->
       <header class="header-nav">
-        <h1 class="header-title">📚 雙北 50 大深度推理案件全書規格庫（六年級獨立研究專題）</h1>
+        <h1 class="header-title">📚 《把臺灣「袋」著走》50 大生活科學案件全集（六年級獨立研究專題）</h1>
         <p class="header-subtitle">
           融合雙北 1:1 真實地理、百年文史事件與 108 課綱生活科學鑑識之 2.5D 都會慢活偵探 RPG。<br>
           本頁面收錄全套 50 宗案件之完整起因、經過、最後推導細節、嚴謹柯南/福爾摩斯人物誌、108 課綱 DIY 微實驗小手冊、在地老字號美食體力補給站與跨案暗線伏筆。
@@ -16014,9 +16014,138 @@ ${story_climax}
       if (countEl) countEl.textContent = visibleCount + ' 案';
     }
 
+    // ─── v19 #9 防劇透模式（預設遮蔽全 50 案真兇身分、破綻關鍵、最後破案高潮與官方警訊筆錄，點擊才展開） ───
+    function initSpoilerShield() {
+      const style = document.createElement('style');
+      style.textContent = `
+        .spoiler-banner {
+          display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+          margin: 12px auto 16px; padding: 12px 16px; border-radius: 10px;
+          background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
+          border: 1px solid #f59e0b; color: #fef3c7; font-size: 13px; line-height: 1.5;
+          box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+        }
+        .spoiler-banner-btn {
+          padding: 7px 14px; border-radius: 8px; border: 1px solid #fbbf24;
+          background: rgba(245,158,11,0.2); color: #fde68a; font-weight: 800; font-size: 12px; cursor: pointer;
+        }
+        .spoiler-banner-btn:hover { background: rgba(245,158,11,0.35); }
+        .case-spoiler-toggle-bar {
+          margin: 12px 0; padding: 10px 14px; border-radius: 8px;
+          background: rgba(245,158,11,0.12); border: 1px dashed rgba(245,158,11,0.65);
+          display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+        }
+        .case-spoiler-toggle-btn {
+          padding: 7px 14px; border-radius: 7px; border: 1px solid #fbbf24;
+          background: #d97706; color: #ffffff; font-weight: 800; font-size: 12.5px; cursor: pointer;
+        }
+        .case-spoiler-toggle-btn.revealed {
+          background: #334155; border-color: #94a3b8; color: #e2e8f0;
+        }
+        .case-card.spoiler-locked .character-card.killer {
+          border-color: rgba(148,163,184,0.35) !important;
+          background: rgba(30,41,59,0.55) !important;
+          box-shadow: none !important;
+        }
+        .case-card.spoiler-locked .char-flaw,
+        .case-card.spoiler-locked .act-climax,
+        .case-card.spoiler-locked .depo-box,
+        .case-card.spoiler-locked .spoiler-hidden-field,
+        .case-card.spoiler-locked [data-spoiler-section="true"] {
+          display: none !important;
+        }
+      `;
+      document.head.appendChild(style);
+
+      const stream = document.getElementById('casesStream');
+      if (stream && !document.getElementById('globalSpoilerBanner')) {
+        const banner = document.createElement('div');
+        banner.id = 'globalSpoilerBanner';
+        banner.className = 'spoiler-banner';
+        banner.innerHTML = `
+          <div><strong>🔒 防劇透保護已開啟：</strong>為避免一打開 50 案全集就直接看到真兇與破案解答，所有案件的「真兇身分、破綻關鍵、破案對質、警訊筆錄」預設皆已摺疊遮蔽；可照常閱讀案情題目與生活科學原理，點單案「🔓 展開本案真兇與解答」即可檢視。</div>
+          <button type="button" class="spoiler-banner-btn" id="btnToggleAllSpoilers">👁️ 全部展開／全部遮蔽</button>
+        `;
+        stream.parentNode.insertBefore(banner, stream);
+      }
+
+      const setCardLocked = (card, locked) => {
+        card.classList.toggle('spoiler-locked', locked);
+        // 遮蔽／還原真兇稱謂（含全部關係人卡，避免漏網）與真兇卡片上的直接犯罪動機
+        card.querySelectorAll('.character-card [data-field="char_name"], .character-card [data-field="char_identity"], .character-card .char-role, .character-card .char-name').forEach(el => {
+          if (!el.dataset.origText) el.dataset.origText = el.textContent;
+          if (locked) {
+            el.textContent = el.dataset.origText
+              .replace(/（真兇）/g, '（關係人）')
+              .replace(/\(真兇\)/g, '(關係人)')
+              .replace(/真兇\s*[\/／｜|]\s*/g, '關係人 / ')
+              .replace(/真兇/g, '關鍵關係人');
+          } else {
+            el.textContent = el.dataset.origText;
+          }
+        });
+        card.querySelectorAll('.character-card.killer [data-field="char_motive"]').forEach(el => {
+          const row = el.closest('.char-field');
+          if (row) row.classList.add('spoiler-hidden-field');
+        });
+        // 標記包含「官方警訊偵查筆錄」或「真兇／結案」的 section-block
+        card.querySelectorAll('.section-block').forEach(sec => {
+          const t = sec.querySelector('.section-title')?.textContent || '';
+          if (t.includes('警訊') || t.includes('筆錄') || t.includes('真兇') || t.includes('破案')) sec.setAttribute('data-spoiler-section', 'true');
+        });
+        // 遮蔽或還原 DIY 科學解密或跨案暗線裡若直接提及「兇手／真兇」
+        card.querySelectorAll('[data-field="diy_science"], [data-field="cross_case_clue"], .cross-clue-box').forEach(el => {
+          const box = el.closest('p, div');
+          if (box && /兇手|真兇/.test(el.textContent)) box.setAttribute('data-spoiler-section', 'true');
+        });
+        const btn = card.querySelector('.case-spoiler-toggle-btn');
+        const note = card.querySelector('.case-spoiler-note');
+        if (btn) {
+          btn.classList.toggle('revealed', !locked);
+          btn.textContent = locked ? '🔓 展開本案真兇與破案解答' : '🔒 重新遮蔽本案解答';
+        }
+        if (note) {
+          note.textContent = locked
+            ? '🔒 本案真兇身分、破綻關鍵、最後破案對質與警訊筆錄已遮蔽'
+            : '⚠️ 已展開本案完整真兇與解答（點右側按鈕可重新遮蔽）';
+        }
+      };
+
+      const cards = document.querySelectorAll('.case-card');
+      cards.forEach(card => {
+        const body = card.querySelector('.case-body');
+        if (body && !card.querySelector('.case-spoiler-toggle-bar')) {
+          const bar = document.createElement('div');
+          bar.className = 'case-spoiler-toggle-bar';
+          bar.innerHTML = `
+            <span class="case-spoiler-note" style="font-size:12px; color:#fde68a; font-weight:700;"></span>
+            <button type="button" class="case-spoiler-toggle-btn"></button>
+          `;
+          const actsSection = card.querySelector('.acts-grid')?.closest('.section-block');
+          if (actsSection) actsSection.parentNode.insertBefore(bar, actsSection.nextSibling);
+          else body.appendChild(bar);
+          bar.querySelector('.case-spoiler-toggle-btn').addEventListener('click', () => {
+            setCardLocked(card, !card.classList.contains('spoiler-locked'));
+          });
+        }
+        setCardLocked(card, true);
+      });
+
+      let allRevealed = false;
+      const globalBtn = document.getElementById('btnToggleAllSpoilers');
+      if (globalBtn) {
+        globalBtn.addEventListener('click', () => {
+          allRevealed = !allRevealed;
+          cards.forEach(c => setCardLocked(c, !allRevealed));
+          globalBtn.textContent = allRevealed ? '🔒 全部重新遮蔽（恢復防劇透）' : '👁️ 全部展開／全部遮蔽';
+        });
+      }
+    }
+
     // Auto run on load
     window.addEventListener('DOMContentLoaded', () => {
       restoreSavedEdits();
+      initSpoilerShield();
     });
   </script>
 </body>

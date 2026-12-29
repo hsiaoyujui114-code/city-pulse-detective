@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>雙北漫遊：都會行蹤 — 3D 街道地圖重做版（純 MapLibre 單引擎）</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》— 副檔（3D）</title>
 
   <!-- MapLibre GL JS 5.24.1 CSS（本機 vendor 優先，CDN 備援；純單引擎） -->
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261226-v17">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261229-v19">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
 </head>
 <body>
   <!-- 主 3D 地圖容器（MapLibre GL JS 5.24.1 WebGL） -->
   <div id="map"></div>
 
-  <!-- 首次載入進度條（清楚顯示載入進度百分比、不模糊畫面） -->
+  <!-- 首次載入進度卡片（清楚顯示專題名稱、載入內容、進度百分比，不呈空白灰屏） -->
   <div id="mapLoadingOverlay" class="map-loading-overlay" aria-live="polite">
     <div class="map-loading-pill">
+      <div class="map-loading-brand">🏙️ 《把臺灣「袋」著走—雙北城市線上和實境解謎》副檔（3D）</div>
+      <div class="map-loading-sub">雙北 3D 建築與街道圖磚載入中（約 2–5 秒，首次載入後將自動快取）</div>
       <div class="map-loading-top">
         <span id="mapLoadingText">🗺️ 正在連線雙北 3D 圖磚… 15%</span>
         <button type="button" id="btnRetryMapLoad" class="map-retry-btn" hidden>🔄 重試載入</button>
@@ -34,8 +36,8 @@
   <!-- 頂部導覽列 -->
   <header class="top-bar" id="topBar">
     <div class="brand-block">
-      <div class="brand-title">🏙️ 雙北 3D 大地圖 <span class="badge-3d">純 WebGL 重做版</span></div>
-      <div class="brand-sub">雙北漫遊：都會行蹤 ✕ 街道步行 ✕ 19.5MB 雙北全圖磚</div>
+      <div class="brand-title">🏙️ 把臺灣「袋」著走 <span class="badge-3d">副檔（3D）</span></div>
+      <div class="brand-sub">雙北城市線上和實境解謎 ✕ 街道步行 ✕ 19.5MB 雙北全圖磚</div>
     </div>
 
     <div class="top-controls">
@@ -45,7 +47,7 @@
 
       <!-- 整合搜尋（50 案件 / 377 門市 / 捷運出口 / 171 車站 / 41 特區 / 地標；遊戲模式只設導航、絕不瞬移） -->
       <div class="search-wrap" id="searchWrap">
-        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/地標/車站…" autocomplete="off">
+        <input type="search" id="mapSearchInput" class="search-input" placeholder="🔍 搜案件/店面/車站" autocomplete="off">
         <div id="searchResultsBox" class="search-results" hidden></div>
       </div>
 
@@ -77,8 +79,12 @@
         👻 幽靈
       </button>
 
-      <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件展廳">📁 案件庫</a>
-      <a href="cyber-realmap.html" class="top-btn top-link" title="返回正式版地圖">🗺️ 正式版</a>
+      <button type="button" class="top-btn" id="btnDesktopToggleLayers" title="收合／展開右側圖層面板，讓地圖視野更大">
+        🪟 面板
+      </button>
+
+      <a href="cases.html" target="_blank" class="top-btn top-link" title="前往 50 宗案件全集（預設防劇透）">📁 50案全集</a>
+      <a href="cyber-realmap.html" class="top-btn top-link" title="切換至正檔地圖">🗺️ 正檔</a>
     </div>
   </header>
 
@@ -166,19 +172,22 @@
   <aside class="layers-panel" id="layersPanel">
     <div class="panel-header">
       <span>⚙️ 圖層與環境控制</span>
-      <button type="button" class="panel-close-btn mobile-only" id="btnCloseLayers" title="收合面板">✕</button>
+      <button type="button" class="panel-close-btn" id="btnCloseLayers" title="收合面板">✕</button>
     </div>
 
     <!-- 鏡頭、日夜、日照、地形、下雨 -->
     <div class="panel-section">
       <div class="section-title">🎥 鏡頭與環境</div>
       <div class="btn-row-2">
-        <button type="button" class="layer-btn active" id="btnTogglePitch" title="切換 3D 傾斜 45° 與平面 0°">
+        <button type="button" class="layer-btn active" id="btnTogglePitch" title="切換 3D 傾角（瀏覽 45°／遊戲 34°）與平面 0°">
           <span>📐 3D 傾角</span><span class="state-tag" id="pitchStateTag">45°</span>
         </button>
         <button type="button" class="layer-btn" id="btnResetNorth" title="方位角歸零回正北">
           <span>🧭 回正北</span><span class="state-tag" id="bearingStateTag">0°</span>
         </button>
+      </div>
+      <div class="env-row" style="font-size:10.5px; color:#94a3b8; margin-top:2px;">
+        <span>傾角基準：瀏覽 45° ・ 遊戲 34° ・ 平面 0°</span>
       </div>
       <div class="env-row">
         <label for="dayNightSelect">☀️ 日夜：</label>
@@ -212,12 +221,12 @@
           <span>🚨 50 宗案件標記</span><span class="state-tag">ON</span>
         </button>
         <button type="button" class="layer-btn active" data-layer-toggle="stores">
-          <span>🏪 377 連鎖門市</span><span class="state-tag">ON</span>
+          <span>📍 377 地點（門市319・場域58）</span><span class="state-tag">ON</span>
         </button>
         <div class="sub-filter-row" id="storeBrandFilterRow">
-          <label for="storeBrandSelect">品牌：</label>
+          <label for="storeBrandSelect">分類：</label>
           <select id="storeBrandSelect" class="mini-select">
-            <option value="all">全部品牌 (377)</option>
+            <option value="all">全部 377 筆（門市 319・市場 41・運輸 13・地標 4）</option>
           </select>
         </div>
         <button type="button" class="layer-btn active" data-layer-toggle="transit">
@@ -288,8 +297,8 @@
           <button type="button" class="layer-btn" data-layer-toggle="poiLabels">
             <span>🏷️ 一般地標 POI</span><span class="state-tag">OFF</span>
           </button>
-          <button type="button" class="layer-btn" data-layer-toggle="buildingLine">
-            <span>📐 建築外框邊線</span><span class="state-tag">OFF</span>
+          <button type="button" class="layer-btn active" data-layer-toggle="buildingLine">
+            <span>📐 建築外框邊線</span><span class="state-tag">ON</span>
           </button>
         </div>
       </details>
@@ -387,6 +396,6 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
 
   <!-- 乾淨重做版純 MapLibre 3D 核心引擎 -->
-  <script src="cyber-realmap-3d-backup.js?v=20261226-v17"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261229-v19"></script>
 </body>
 </html>

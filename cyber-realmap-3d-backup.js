@@ -1,5 +1,5 @@
 /* ==========================================================================
-   雙北漫遊：都會行蹤 — 3D 街道地圖重做版（純 MapLibre GL JS 5.24.1 單引擎）
+   《把臺灣「袋」著走—雙北城市線上和實境解謎》— 副檔（3D 街道地圖，純 MapLibre 單引擎）
    架構原則：乾淨模組化、不疊補丁、沿用 tiles/shuangbei-full.pmtiles
    ========================================================================== */
 'use strict';
@@ -217,7 +217,7 @@ const layerVisibility = {
   stops36: false,
   sectors: false,
   poiLabels: false,
-  buildingLine: false
+  buildingLine: true
 };
 
 const LAYER_GROUPS = {
@@ -938,8 +938,8 @@ function drawBuildingFacadeTexture(baseHex, accentHex, isNight, seed) {
       const hash = ((r * 31 + col * 17 + seed * 13) % 29);
       const wx = x + 5, wy = y + 7, ww = cellW - 10, wh = cellH - 12;
 
-      // 窗框凹槽
-      ctx.fillStyle = isNight ? '#0f172a' : 'rgba(30, 41, 59, 0.42)';
+      // 窗框細線（柔和灰藍避免低矮或背光建築看起來發黑 #11）
+      ctx.fillStyle = isNight ? '#0f172a' : 'rgba(51, 65, 85, 0.24)';
       ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
 
       if (isNight) {
@@ -951,16 +951,16 @@ function drawBuildingFacadeTexture(baseHex, accentHex, isNight, seed) {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
           ctx.fillRect(wx + 1, wy + 1, ww - 2, 3);
         } else {
-          ctx.fillStyle = '#172033';
+          ctx.fillStyle = '#1e293b';
           ctx.fillRect(wx, wy, ww, wh);
         }
       } else {
-        // 白天建築玻璃窗格＋天空反光條＋陽台邊
+        // 白天建築玻璃窗格＋柔和反光條（避免過黑壓色）
         ctx.fillStyle = accentHex;
         ctx.fillRect(wx, wy, ww, wh);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
         ctx.fillRect(wx + 1, wy + 1, ww - 2, 4);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.16)';
         ctx.fillRect(wx, wy + Math.floor(wh * 0.55), ww, 1.5);
         ctx.fillRect(wx + Math.floor(ww * 0.5), wy, 1.5, wh);
       }
@@ -969,17 +969,22 @@ function drawBuildingFacadeTexture(baseHex, accentHex, isNight, seed) {
   return c;
 }
 
-// 程式化建築屋頂設備材質（女兒牆邊框、銀灰冷氣機組、水塔、採光罩）
+// 乾淨自然建築屋頂水泥材質（移除原本易誤認為藍色窗戶貼屋頂之藍方塊與黑圓點，改為溫潤屋頂混凝土與女兒牆分縫 #11）
 function drawRooftopEquipmentTexture(isNight) {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = isNight ? '#1e293b' : '#cfc9be';
+  ctx.fillStyle = isNight ? '#243044' : '#dad4c8';
   ctx.fillRect(0, 0, size, size);
 
-  // 屋頂伸縮縫格線
-  ctx.strokeStyle = isNight ? 'rgba(148,163,184,0.14)' : 'rgba(71,85,105,0.18)';
+  // 柔和水泥屋頂分塊與細緻色差
+  ctx.fillStyle = isNight ? 'rgba(148,163,184,0.06)' : 'rgba(255,255,255,0.16)';
+  ctx.fillRect(4, 4, 58, 58);
+  ctx.fillRect(66, 66, 58, 58);
+
+  // 細緻屋頂伸縮縫與女兒牆線條（絕無藍色圓點／假窗戶）
+  ctx.strokeStyle = isNight ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.22)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(2, 2, size - 4, size - 4);
   ctx.beginPath();
@@ -987,35 +992,14 @@ function drawRooftopEquipmentTexture(isNight) {
   ctx.moveTo(0, 64); ctx.lineTo(128, 64);
   ctx.stroke();
 
-  // 空調冷卻機組（帶投影）
-  const drawUnit = (x, y, w, h) => {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-    ctx.fillRect(x + 3, y + 3, w, h);
-    ctx.fillStyle = isNight ? '#334155' : '#94a3b8';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = isNight ? '#475569' : '#cbd5e1';
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    ctx.fillStyle = isNight ? '#0f172a' : '#475569';
-    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.24, 0, Math.PI * 2); ctx.fill();
-  };
-  drawUnit(14, 16, 28, 20);
-  drawUnit(78, 82, 32, 22);
-
-  // 圓形不鏽鋼水塔
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-  ctx.beginPath(); ctx.arc(98, 32, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = isNight ? '#475569' : '#e2e8f0';
-  ctx.beginPath(); ctx.arc(96, 30, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = isNight ? '#64748b' : '#94a3b8';
-  ctx.lineWidth = 2; ctx.stroke();
-
-  // 樓梯間機房與採光天窗
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-  ctx.fillRect(21, 82, 30, 26);
-  ctx.fillStyle = isNight ? '#273549' : '#b7afa1';
-  ctx.fillRect(18, 79, 30, 26);
-  ctx.fillStyle = isNight ? '#fde68a' : '#7dd3fc';
-  ctx.fillRect(23, 84, 20, 14);
+  // 低對比淺灰水泥樓梯間小突出（非藍窗非黑圓點）
+  ctx.fillStyle = isNight ? 'rgba(15, 23, 42, 0.25)' : 'rgba(100, 116, 139, 0.14)';
+  ctx.fillRect(19, 19, 26, 18);
+  ctx.fillStyle = isNight ? '#334155' : '#cbc4b6';
+  ctx.fillRect(17, 17, 26, 18);
+  ctx.strokeStyle = isNight ? '#475569' : '#b2aa9c';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(17, 17, 26, 18);
   return c;
 }
 
@@ -1058,14 +1042,14 @@ function drawParkGrassTexture(isNight) {
 
 function registerBuildingPatterns() {
   const defs = [
-    { key: 'res',    dayBase: '#d99b66', dayWin: '#476b8a', nightBase: '#272436', seed: 1 },
-    { key: 'school', dayBase: '#4a78c2', dayWin: '#28456e', nightBase: '#1d2942', seed: 2 },
-    { key: 'temple', dayBase: '#b83c3c', dayWin: '#5c1d1d', nightBase: '#361a24', seed: 3 },
-    { key: 'comm',   dayBase: '#7a68b8', dayWin: '#3b4f78', nightBase: '#1e223a', seed: 4 },
-    { key: 'ind',    dayBase: '#607082', dayWin: '#334155', nightBase: '#1b2430', seed: 5 },
-    { key: 'pub',    dayBase: '#2c8686', dayWin: '#1b4f59', nightBase: '#162d36', seed: 6 },
-    { key: 'med',    dayBase: '#c46c94', dayWin: '#475f78', nightBase: '#2a1e2e', seed: 7 },
-    { key: 'other',  dayBase: '#c8bca6', dayWin: '#4d657d', nightBase: '#232838', seed: 8 }
+    { key: 'res',    dayBase: '#dfa774', dayWin: '#6489aa', nightBase: '#2d2a3e', seed: 1 },
+    { key: 'school', dayBase: '#5d88cf', dayWin: '#3d5e8a', nightBase: '#22314f', seed: 2 },
+    { key: 'temple', dayBase: '#c65050', dayWin: '#7a3030', nightBase: '#3d202b', seed: 3 },
+    { key: 'comm',   dayBase: '#8c7bc4', dayWin: '#556c96', nightBase: '#262b47', seed: 4 },
+    { key: 'ind',    dayBase: '#7c8da0', dayWin: '#4b5c70', nightBase: '#243040', seed: 5 },
+    { key: 'pub',    dayBase: '#3d9999', dayWin: '#2b6770', nightBase: '#1d3944', seed: 6 },
+    { key: 'med',    dayBase: '#cf7ca2', dayWin: '#5d758f', nightBase: '#332539', seed: 7 },
+    { key: 'other',  dayBase: '#d4c9b5', dayWin: '#667f96', nightBase: '#2c3245', seed: 8 }
   ];
   defs.forEach(d => {
     const dayId = `bldg-day-${d.key}`;
@@ -1494,7 +1478,7 @@ function buildPure3DStyle() {
       }
     },
     layers: [
-      { id: 'background', type: 'background', paint: { 'background-color': '#f2efe9' } },
+      { id: 'background', type: 'background', paint: { 'background-color': '#e3ddd2' } },
       { id: 'park-overview', type: 'fill', source: 'merged', 'source-layer': 'park', maxzoom: 12, filter: ['<', ['get', 'area'], 300000], paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 } },
       { id: 'park', type: 'fill', source: 'merged', 'source-layer': 'park', minzoom: 12, paint: { 'fill-color': '#a9cba0', 'fill-opacity': 0.85 } },
       { id: 'water', type: 'fill', source: 'merged', 'source-layer': 'water', paint: { 'fill-color': '#a3c6e8', 'fill-opacity': 0.9 } },
@@ -1607,9 +1591,9 @@ function buildPure3DStyle() {
         }
       },
       {
-        id: 'building-line', type: 'line', source: 'merged', 'source-layer': 'building', minzoom: 15,
-        layout: { visibility: 'none' },
-        paint: { 'line-color': '#5c4f42', 'line-width': 0.6, 'line-opacity': 0.45 }
+        id: 'building-line', type: 'line', source: 'merged', 'source-layer': 'building', minzoom: 15.2,
+        layout: { visibility: 'visible' },
+        paint: { 'line-color': '#645c52', 'line-width': 0.85, 'line-opacity': 0.48 }
       },
       {
         id: 'rail-label', type: 'symbol', source: 'merged', 'source-layer': 'rail_line', minzoom: 12, maxzoom: 16.0,
@@ -3188,7 +3172,7 @@ function applyDayNightTheme(mode) {
     phase = (h >= 6 && h < 17) ? 'day' : (h < 19 ? 'dusk' : 'night');
   }
   const presets = {
-    day: { bg: '#ede9e2', park: '#9ec296', water: '#8eb7dc', roadMaj: '#afa695', roadSec: '#c2bba9', roadMin: '#d4cec0', sw: '#d4ccc0', aspMaj: '#4b5563', aspSec: '#566171', aspMin: '#647080', light: '#fffdf7', txt: '#33302b', halo: '#f7f4ec', busCol: '#944846', busOp: 0.25, sky: '#cde0f2', horizon: '#e6ebf0', fog: '#e9e6de' },
+    day: { bg: '#e3ddd2', park: '#9ec296', water: '#8eb7dc', roadMaj: '#afa695', roadSec: '#c2bba9', roadMin: '#d4cec0', sw: '#d4ccc0', aspMaj: '#4b5563', aspSec: '#566171', aspMin: '#647080', light: '#fffdf7', txt: '#33302b', halo: '#f7f4ec', busCol: '#944846', busOp: 0.25, sky: '#cde0f2', horizon: '#e6ebf0', fog: '#e9e6de' },
     dusk: { bg: '#ddd0be', park: '#85a47d', water: '#7b9ec2', roadMaj: '#988b79', roadSec: '#aea18e', roadMin: '#c2b6a4', sw: '#c5bcb0', aspMaj: '#3f4756', aspSec: '#4b5563', aspMin: '#5a6575', light: '#ffbe76', txt: '#33302b', halo: '#f7f4ec', busCol: '#853c3b', busOp: 0.20, sky: '#c98e70', horizon: '#e8c4a6', fog: '#d9c6b4' },
     night: { bg: '#0e1726', park: '#1c3a2a', water: '#133052', roadMaj: '#3b4c63', roadSec: '#2d3c52', roadMin: '#233044', sw: '#35455e', aspMaj: '#253348', aspSec: '#2d3c52', aspMin: '#233044', light: '#bae6fd', txt: '#f1f5f9', halo: '#0f172a', busCol: '#6b2d30', busOp: 0.15, sky: '#081224', horizon: '#182b4a', fog: '#111e33' }
   };
@@ -3239,7 +3223,7 @@ function applyDayNightTheme(mode) {
   const hour = sunSlider ? Number(sunSlider.value) : (isNight ? 20 : 14);
   const azimuth = Math.round(95 + ((Math.max(6, Math.min(22, hour)) - 6) / 16) * 190);
   const polar = isNight ? 32 : Math.round(25 + Math.abs(hour - 12.5) * 7.5);
-  try { map.setLight({ anchor: 'map', position: [1.5, azimuth, Math.min(78, polar)], color: c.light, intensity: isNight ? 0.68 : 0.62 }); } catch (_) {}
+  try { map.setLight({ anchor: 'map', position: [1.5, azimuth, Math.min(78, polar)], color: c.light, intensity: isNight ? 0.55 : 0.36 }); } catch (_) {}
 
   if (miniMap && miniMapReady) {
     const miniBg = phase === 'night' ? '#0e1726' : (phase === 'dusk' ? '#dfd4c4' : '#e8eef5');
@@ -3617,7 +3601,7 @@ function bindUIControls() {
     secSel.value = '';
     if (!s) return;
     if (isGameMode) setNavTarget(s.name, s.lat, s.lon, 'sector', s.id);
-    else map.flyTo({ center: toLngLat(s.lat, s.lon), zoom: 14.2, pitch: 35, duration: 750 });
+    else map.flyTo({ center: toLngLat(s.lat, s.lon), zoom: 14.5, pitch: DEFAULT_PITCH, duration: 750 });
   });
   const caseSel = document.getElementById('caseJumpSelect');
   CASES_LIST.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.id} ${c.title}`; caseSel.appendChild(o); });
@@ -3647,10 +3631,11 @@ function bindUIControls() {
     });
   });
 
-  // 環境工具
+  // 環境工具（#13 傾角一致：瀏覽 45° / 遊戲 34° / 平面 0°）
   document.getElementById('btnTogglePitch').addEventListener('click', () => {
     if (!map) return;
-    const next = map.getPitch() > 10 ? 0 : 45;
+    const target3d = isGameMode ? GAME_MODE_PITCH : DEFAULT_PITCH;
+    const next = map.getPitch() > 10 ? 0 : target3d;
     map.easeTo({ pitch: next, duration: 400 });
   });
   document.getElementById('btnResetNorth').addEventListener('click', () => { if (map) map.easeTo({ bearing: 0, duration: 400 }); });
@@ -3676,9 +3661,38 @@ function bindUIControls() {
     else { openedFullMapFromGame = false; toggleGameMode(true); }
   });
 
-  // 手機面板
+  // 面板收合（桌機＋手機皆可收合，並動態調整 map.setPadding 避免右側面板切斷地圖標籤 #12）
+  const syncMapRightPadding = () => {
+    if (!map) return;
+    const panel = document.getElementById('layersPanel');
+    const isDesk = window.innerWidth > 900;
+    const rightPad = (isDesk && panel && !panel.classList.contains('collapsed-desktop')) ? 284 : 12;
+    try { map.setPadding({ top: 56, bottom: 38, left: 12, right: rightPad }); } catch (_) {}
+  };
   document.getElementById('btnMobileLayers').addEventListener('click', () => document.getElementById('layersPanel').classList.toggle('open'));
-  document.getElementById('btnCloseLayers').addEventListener('click', () => document.getElementById('layersPanel').classList.remove('open'));
+  const deskPanelBtn = document.getElementById('btnDesktopToggleLayers');
+  if (deskPanelBtn) {
+    deskPanelBtn.addEventListener('click', () => {
+      const panel = document.getElementById('layersPanel');
+      if (!panel) return;
+      if (window.innerWidth <= 900) panel.classList.toggle('open');
+      else {
+        panel.classList.toggle('collapsed-desktop');
+        syncMapRightPadding();
+      }
+    });
+  }
+  document.getElementById('btnCloseLayers').addEventListener('click', () => {
+    const panel = document.getElementById('layersPanel');
+    if (!panel) return;
+    if (window.innerWidth <= 900) panel.classList.remove('open');
+    else {
+      panel.classList.add('collapsed-desktop');
+      syncMapRightPadding();
+    }
+  });
+  window.addEventListener('resize', syncMapRightPadding);
+  setTimeout(syncMapRightPadding, 600);
 
   // 彈窗按鈕
   const closeModals = () => {
@@ -3697,7 +3711,7 @@ function bindUIControls() {
   document.getElementById('btnCaseFlyTo').addEventListener('click', () => {
     if (!currentModalCase) return;
     if (isGameMode) setNavTarget(`${currentModalCase.id} ${currentModalCase.title}`, currentModalCase.lat, currentModalCase.lon, 'case', currentModalCase.id);
-    else map.flyTo({ center: toLngLat(currentModalCase.lat, currentModalCase.lon), zoom: 15.8, pitch: 35, duration: 750 });
+    else map.flyTo({ center: toLngLat(currentModalCase.lat, currentModalCase.lon), zoom: 16.0, pitch: DEFAULT_PITCH, duration: 750 });
     closeModals();
   });
 
