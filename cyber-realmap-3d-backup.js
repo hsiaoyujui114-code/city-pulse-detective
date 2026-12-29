@@ -935,88 +935,88 @@ function drawBuildingFacadeTexture(baseHex, accentHex, isNight, seed) {
 
     for (let col = 0; col < cols; col++) {
       const x = col * cellW;
-      const hash = ((r * 31 + col * 17 + seed * 13) % 29);
+      // 非週期雜湊，杜絕黃白藍棋盤格規律亮窗
+      const hash = (((r * 73 + col * 137 + seed * 53) ^ (r * col * 19 + seed * 7)) >>> 0) % 37;
       const wx = x + 5, wy = y + 7, ww = cellW - 10, wh = cellH - 12;
 
-      // 窗框凹槽
-      ctx.fillStyle = isNight ? '#0f172a' : 'rgba(30, 41, 59, 0.42)';
+      // 窗框細線（低飽和不發黑）
+      ctx.fillStyle = isNight ? '#0f172a' : 'rgba(51, 65, 85, 0.24)';
       ctx.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
 
       if (isNight) {
-        // 夜間約 45% 隨機亮窗（溫暖金黃／柔和淡藍辦公室燈）
-        const isLit = hash < 13;
+        // 夜間約 28% 隨機自然亮滅、色溫不一（暖黃／淡橘／柔白／微冷白）
+        const isLit = hash < 10;
         if (isLit) {
-          ctx.fillStyle = (hash % 4 === 0) ? '#bae6fd' : ((hash % 3 === 0) ? '#fbbf24' : '#fde68a');
+          const temps = ['#f5d08a', '#e8b86d', '#fff1d6', '#cbd5e1', '#f0c987'];
+          ctx.fillStyle = temps[hash % temps.length];
           ctx.fillRect(wx, wy, ww, wh);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-          ctx.fillRect(wx + 1, wy + 1, ww - 2, 3);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(wx + 1, wy + 1, ww - 2, 2);
         } else {
-          ctx.fillStyle = '#172033';
+          ctx.fillStyle = '#1b2330';
           ctx.fillRect(wx, wy, ww, wh);
         }
       } else {
-        // 白天建築玻璃窗格＋天空反光條＋陽台邊
+        // 白天建築玻璃窗格（柔和低對比，台北車站等公共建築呈低飽和米灰石材感）
         ctx.fillStyle = accentHex;
         ctx.fillRect(wx, wy, ww, wh);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.20)';
-        ctx.fillRect(wx + 1, wy + 1, ww - 2, 4);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-        ctx.fillRect(wx, wy + Math.floor(wh * 0.55), ww, 1.5);
-        ctx.fillRect(wx + Math.floor(ww * 0.5), wy, 1.5, wh);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.fillRect(wx + 1, wy + 1, ww - 2, 3);
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.14)';
+        ctx.fillRect(wx, wy + Math.floor(wh * 0.55), ww, 1);
+        ctx.fillRect(wx + Math.floor(ww * 0.5), wy, 1, wh);
       }
     }
   }
   return c;
 }
 
-// 程式化建築屋頂設備材質（女兒牆邊框、銀灰冷氣機組、水塔、採光罩）
-function drawRooftopEquipmentTexture(isNight) {
+// 3 種寫實台北屋頂材質（0=素水泥女兒牆、1=偶發水塔與冷氣、2=台北常見低飽和鐵皮加蓋；徹底移除整齊白圓點＋深色方塊棋盤格！）
+function drawVariedRooftopTexture(variant, isNight) {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = isNight ? '#1e293b' : '#9a968e';
+  const baseCol = isNight ? '#242c38' : (variant === 2 ? '#b4aea2' : '#c6bfb2');
+  ctx.fillStyle = baseCol;
   ctx.fillRect(0, 0, size, size);
 
-  // 屋頂伸縮縫格線
-  ctx.strokeStyle = isNight ? 'rgba(148,163,184,0.14)' : 'rgba(71,85,105,0.18)';
+  // 細微混凝土風化斑塊與女兒牆邊框
+  ctx.fillStyle = isNight ? 'rgba(148,163,184,0.05)' : 'rgba(255,255,255,0.12)';
+  ctx.fillRect(4, 4, 54, 48);
+  ctx.fillStyle = isNight ? 'rgba(15,23,42,0.14)' : 'rgba(71,85,105,0.08)';
+  ctx.fillRect(62, 58, 56, 56);
+  ctx.strokeStyle = isNight ? 'rgba(148,163,184,0.14)' : 'rgba(100,116,139,0.20)';
   ctx.lineWidth = 1.5;
   ctx.strokeRect(2, 2, size - 4, size - 4);
-  ctx.beginPath();
-  ctx.moveTo(64, 0); ctx.lineTo(64, 128);
-  ctx.moveTo(0, 64); ctx.lineTo(128, 64);
-  ctx.stroke();
 
-  // 空調冷卻機組（帶投影）
-  const drawUnit = (x, y, w, h) => {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-    ctx.fillRect(x + 3, y + 3, w, h);
-    ctx.fillStyle = isNight ? '#334155' : '#94a3b8';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = isNight ? '#475569' : '#cbd5e1';
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-    ctx.fillStyle = isNight ? '#0f172a' : '#475569';
-    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.24, 0, Math.PI * 2); ctx.fill();
-  };
-  drawUnit(14, 16, 28, 20);
-  drawUnit(78, 82, 32, 22);
-
-  // 圓形不鏽鋼水塔
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-  ctx.beginPath(); ctx.arc(98, 32, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = isNight ? '#475569' : '#e2e8f0';
-  ctx.beginPath(); ctx.arc(96, 30, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = isNight ? '#64748b' : '#94a3b8';
-  ctx.lineWidth = 2; ctx.stroke();
-
-  // 樓梯間機房（柔和淺灰混凝土，不放易誤認成藍窗的亮藍方塊）
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-  ctx.fillRect(21, 82, 30, 26);
-  ctx.fillStyle = isNight ? '#273549' : '#b7afa1';
-  ctx.fillRect(18, 79, 30, 26);
-  ctx.fillStyle = isNight ? '#475569' : '#9c968b';
-  ctx.fillRect(23, 84, 20, 14);
+  if (variant === 1) {
+    // 單一角落低調不鏽鋼水塔與冷氣室外機（非重複圓點）
+    ctx.fillStyle = isNight ? '#3b4758' : '#a9aeb3';
+    ctx.beginPath(); ctx.arc(96, 30, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isNight ? '#2b3442' : '#8c8982';
+    ctx.fillRect(20, 86, 22, 14);
+  } else if (variant === 2) {
+    // 台北老屋常見低飽和綠灰鐵皮加蓋（不刺眼、有條紋壓痕）
+    ctx.fillStyle = isNight ? '#22332e' : '#6c7c72';
+    ctx.fillRect(16, 18, 68, 52);
+    ctx.strokeStyle = isNight ? 'rgba(15,23,42,0.35)' : 'rgba(45,58,52,0.22)';
+    ctx.lineWidth = 1;
+    for (let x = 22; x < 82; x += 6) {
+      ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, 70); ctx.stroke();
+    }
+  }
   return c;
+}
+
+function getRooftopPatternExpr(isNight) {
+  const p = isNight ? 'bldg-roof-night-' : 'bldg-roof-day-';
+  return [
+    'match', ['%', ['round', ['get', 'height']], 3],
+    0, `${p}0`,
+    1, `${p}1`,
+    `${p}2`
+  ];
 }
 
 function drawParkGrassTexture(isNight) {
@@ -1061,18 +1061,18 @@ function registerBuildingPatterns() {
   // 台北真實街景色調——低樓老公寓米白/磚色/灰褐三種變化、中樓水泥灰、
   // 高樓玻璃藍灰；廟宇暗紅、學校淡黃、商辦灰藍，不再照種類上高飽和色。
   const defs = [
-    { key: 'res',    dayBase: '#ddd3c0', dayWin: '#5a6d7a', nightBase: '#2b2f36', seed: 1 },
-    { key: 'resB',   dayBase: '#d3c0aa', dayWin: '#54626e', nightBase: '#2e2c2c', seed: 11 },
-    { key: 'resC',   dayBase: '#c4b49c', dayWin: '#4e5e6a', nightBase: '#2a2b30', seed: 12 },
-    { key: 'concrete', dayBase: '#b9bcc0', dayWin: '#4a5d6e', nightBase: '#262c34', seed: 13 },
-    { key: 'glass',  dayBase: '#87a3b4', dayWin: '#3d5a70', nightBase: '#1f2c3a', seed: 14 },
-    { key: 'school', dayBase: '#e0d0a4', dayWin: '#5a6a72', nightBase: '#2e2f2c', seed: 2 },
-    { key: 'temple', dayBase: '#9c4a3c', dayWin: '#4a2e28', nightBase: '#332422', seed: 3 },
-    { key: 'comm',   dayBase: '#a8b0b8', dayWin: '#42586c', nightBase: '#252d38', seed: 4 },
-    { key: 'ind',    dayBase: '#9aa0a3', dayWin: '#46525c', nightBase: '#24282e', seed: 5 },
-    { key: 'pub',    dayBase: '#c4beb0', dayWin: '#52626e', nightBase: '#2b2e30', seed: 6 },
-    { key: 'med',    dayBase: '#d8d5cc', dayWin: '#546a7a', nightBase: '#2c2f34', seed: 7 },
-    { key: 'other',  dayBase: '#d8cdb8', dayWin: '#556672', nightBase: '#2a2d32', seed: 8 }
+    { key: 'res',    dayBase: '#ddd3c0', dayWin: '#6a747c', nightBase: '#2b2f36', seed: 1 },
+    { key: 'resB',   dayBase: '#d3c2ac', dayWin: '#646d74', nightBase: '#2e2c2c', seed: 11 },
+    { key: 'resC',   dayBase: '#c6b69f', dayWin: '#5e6870', nightBase: '#2a2b30', seed: 12 },
+    { key: 'concrete', dayBase: '#bebcb6', dayWin: '#606b74', nightBase: '#262c34', seed: 13 },
+    { key: 'glass',  dayBase: '#95aab8', dayWin: '#526878', nightBase: '#1f2c3a', seed: 14 },
+    { key: 'school', dayBase: '#d6ccb0', dayWin: '#6c7474', nightBase: '#2e2f2c', seed: 2 },
+    { key: 'temple', dayBase: '#9c5648', dayWin: '#5c3e36', nightBase: '#332422', seed: 3 },
+    { key: 'comm',   dayBase: '#b0b4b8', dayWin: '#5b6874', nightBase: '#252d38', seed: 4 },
+    { key: 'ind',    dayBase: '#9ea2a4', dayWin: '#596268', nightBase: '#24282e', seed: 5 },
+    { key: 'pub',    dayBase: '#d8d1c2', dayWin: '#9c9689', nightBase: '#2b2e30', seed: 6 },
+    { key: 'med',    dayBase: '#d5d2ca', dayWin: '#68747c', nightBase: '#2c2f34', seed: 7 },
+    { key: 'other',  dayBase: '#d4cab6', dayWin: '#687076', nightBase: '#2a2d32', seed: 8 }
   ];
   defs.forEach(d => {
     const dayId = `bldg-day-${d.key}`;
@@ -1086,14 +1086,18 @@ function registerBuildingPatterns() {
       map.addImage(nightId, cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
     }
   });
-  if (!map.hasImage('bldg-roof-day')) {
-    const cv = drawRooftopEquipmentTexture(false);
-    map.addImage('bldg-roof-day', cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
-  }
-  if (!map.hasImage('bldg-roof-night')) {
-    const cv = drawRooftopEquipmentTexture(true);
-    map.addImage('bldg-roof-night', cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
-  }
+  [0, 1, 2].forEach(v => {
+    const dId = `bldg-roof-day-${v}`;
+    if (!map.hasImage(dId)) {
+      const cv = drawVariedRooftopTexture(v, false);
+      map.addImage(dId, cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
+    }
+    const nId = `bldg-roof-night-${v}`;
+    if (!map.hasImage(nId)) {
+      const cv = drawVariedRooftopTexture(v, true);
+      map.addImage(nId, cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
+    }
+  });
   if (!map.hasImage('park-grass-day')) {
     const cv = drawParkGrassTexture(false);
     map.addImage('park-grass-day', cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), { pixelRatio: 2 });
@@ -1834,7 +1838,7 @@ function addAllGameLayers() {
       id: 'building-roof-cap', type: 'fill-extrusion', source: 'merged', 'source-layer': 'building',
       minzoom: 16.0,
       paint: {
-        'fill-extrusion-pattern': 'bldg-roof-day',
+        'fill-extrusion-pattern': getRooftopPatternExpr(false),
         'fill-extrusion-base': ['get', 'height'],
         'fill-extrusion-height': ['+', ['get', 'height'], 0.45],
         'fill-extrusion-opacity': 0.94,
@@ -1859,22 +1863,22 @@ function addAllGameLayers() {
     paint: { 'text-color': '#fef3c7', 'text-halo-color': '#6b2d30', 'text-halo-width': 1.5 }
   });
 
-  // 夜間沿街溫暖路燈光暈（貼地於人行道邊緣、建築下方，瀏覽與遊戲模式夜間自動點亮！）
+  // 夜間沿街溫暖路燈（縮小光暈不重疊＋細緻燈桿點）
   map.addSource('night-street-lamps-src', { type: 'geojson', data: emptyFC });
   map.addLayer({
     id: 'night-street-lamp-glow', type: 'circle', source: 'night-street-lamps-src', minzoom: 13.8,
     layout: { visibility: layerVisibility.streetLamps ? 'visible' : 'none' },
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 8, 16.5, 16, 19.5, 28],
-      'circle-color': '#e8c47a', 'circle-opacity': 0.30, 'circle-blur': 0.9
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 5, 16.5, 10, 19.5, 16],
+      'circle-color': '#e8c47a', 'circle-opacity': 0.22, 'circle-blur': 0.85
     }
   }, beforeBldg);
   map.addLayer({
     id: 'night-street-lamp-core', type: 'circle', source: 'night-street-lamps-src', minzoom: 13.8,
     layout: { visibility: layerVisibility.streetLamps ? 'visible' : 'none' },
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 3.0, 17.5, 5.2, 20.6, 7.6],
-      'circle-color': '#fef9c3', 'circle-opacity': 0.98, 'circle-stroke-color': '#f59e0b', 'circle-stroke-width': 1.6
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.8, 2.0, 17.5, 3.2, 20.6, 4.4],
+      'circle-color': '#fef3c7', 'circle-opacity': 0.96, 'circle-stroke-color': '#475569', 'circle-stroke-width': 1.8
     }
   }, beforeBldg);
 
@@ -1905,7 +1909,7 @@ function addAllGameLayers() {
         20.6, ['match', ['get', 'icon'], 'icon-micro-hydrant', 0.42, 'icon-micro-postbox', 0.48, 'icon-micro-shelter', 0.52, 'icon-micro-exit', 0.58, 0.48]
       ],
       'icon-allow-overlap': false, 'icon-padding': 6,
-      'text-field': ['get', 'label'], 'text-size': 11.5, 'text-offset': [0, 0.35], 'text-anchor': 'top',
+      'text-field': ['case', ['==', ['get', 'icon'], 'icon-micro-exit'], ['concat', ['get', 'label'], ' ▼'], ['get', 'label']], 'text-size': 11, 'text-offset': [0, 0.14], 'text-anchor': 'top',
       'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport',
       'text-optional': true, 'text-padding': 8, 'text-allow-overlap': false, 'symbol-sort-key': 2
     },
@@ -3198,9 +3202,9 @@ function applyDayNightTheme(mode) {
     phase = (h >= 6 && h < 17) ? 'day' : (h < 19 ? 'dusk' : 'night');
   }
   const presets = {
-    day: { bg: '#d6d2c6', park: '#8fae7e', water: '#7fa8c0', roadMaj: '#7a7e83', roadSec: '#8b8f94', roadMin: '#a3a6a9', sw: '#cfc9ba', aspMaj: '#5f646a', aspSec: '#6d7278', aspMin: '#82868b', light: '#fff4e0', txt: '#33302b', halo: '#f7f4ec', busCol: '#944846', busOp: 0.22, sky: '#bcd9ea', horizon: '#eef2ec', fog: '#e6e9e2' },
-    dusk: { bg: '#ddd0be', park: '#85a47d', water: '#7b9ec2', roadMaj: '#988b79', roadSec: '#aea18e', roadMin: '#c2b6a4', sw: '#c5bcb0', aspMaj: '#3f4756', aspSec: '#4b5563', aspMin: '#5a6575', light: '#ffbe76', txt: '#33302b', halo: '#f7f4ec', busCol: '#853c3b', busOp: 0.20, sky: '#c98e70', horizon: '#e8c4a6', fog: '#d9c6b4' },
-    night: { bg: '#0e1726', park: '#1c3a2a', water: '#133052', roadMaj: '#3b4c63', roadSec: '#2d3c52', roadMin: '#233044', sw: '#35455e', aspMaj: '#253348', aspSec: '#2d3c52', aspMin: '#233044', light: '#bae6fd', txt: '#f1f5f9', halo: '#0f172a', busCol: '#6b2d30', busOp: 0.15, sky: '#081224', horizon: '#182b4a', fog: '#111e33' }
+    day: { bg: '#cbc6b9', park: '#8fae7e', water: '#7fa8c0', roadMaj: '#767a7f', roadSec: '#888c91', roadMin: '#9ea1a4', sw: '#c5bfb0', aspMaj: '#5a5f66', aspSec: '#686d73', aspMin: '#7c8086', light: '#fff2dc', txt: '#33302b', halo: '#f3efe6', busCol: '#944846', busOp: 0.20, sky: '#bcd9ea', horizon: '#e6ece8', fog: '#dfe4dd' },
+    dusk: { bg: '#ddd0be', park: '#85a47d', water: '#7b9ec2', roadMaj: '#988b79', roadSec: '#aea18e', roadMin: '#c2b6a4', sw: '#c5bcb0', aspMaj: '#3f4756', aspSec: '#4b5563', aspMin: '#5a6575', light: '#ffbe76', txt: '#33302b', halo: '#f7f4ec', busCol: '#853c3b', busOp: 0.18, sky: '#c98e70', horizon: '#e8c4a6', fog: '#d9c6b4' },
+    night: { bg: '#131d2e', park: '#1c3a2a', water: '#133052', roadMaj: '#3b4c63', roadSec: '#2d3c52', roadMin: '#233044', sw: '#35455e', aspMaj: '#253348', aspSec: '#2d3c52', aspMin: '#233044', light: '#bae6fd', txt: '#f1f5f9', halo: '#0f172a', busCol: '#6b2d30', busOp: 0.14, sky: '#081224', horizon: '#182b4a', fog: '#111e33' }
   };
   const c = presets[phase] || presets.day;
   const isNight = phase === 'night';
@@ -3220,9 +3224,9 @@ function applyDayNightTheme(mode) {
     15.5, ['match', ['get', 'class'], 'major', c.roadMaj, 'secondary', c.roadSec, c.roadMin],
     17.2, ['match', ['get', 'class'], 'major', c.aspMaj, 'secondary', c.aspSec, c.aspMin]
   ]);
-  // 切換白天窗格／夜晚亮窗建築立面材質與屋頂設備材質
+  // 切換白天窗格／夜晚隨機亮窗與 3 種寫實屋頂材質
   setP(map, 'building-3d', 'fill-extrusion-pattern', getBuildingPatternExpr(isNight));
-  setP(map, 'building-roof-cap', 'fill-extrusion-pattern', isNight ? 'bldg-roof-night' : 'bldg-roof-day');
+  setP(map, 'building-roof-cap', 'fill-extrusion-pattern', getRooftopPatternExpr(isNight));
 
   ['road-label-major', 'road-label-secondary', 'road-label-minor', 'rail-label', 'place-label-1', 'place-label-2', 'place-label-3'].forEach(lid => {
     setP(map, lid, 'text-color', c.txt);
@@ -3246,10 +3250,17 @@ function applyDayNightTheme(mode) {
   }
 
   const sunSlider = document.getElementById('sunHourSlider');
+  const sunLabel = document.getElementById('sunHourLabel');
+  if (sunSlider && sunLabel) {
+    const curH = Number(sunSlider.value);
+    if (isNight && curH < 19) { sunSlider.value = '20'; sunLabel.textContent = '20:00'; }
+    else if (phase === 'dusk' && (curH < 17 || curH >= 19)) { sunSlider.value = '17'; sunLabel.textContent = '17:00'; }
+    else if (phase === 'day' && (curH >= 17 || curH < 6)) { sunSlider.value = '14'; sunLabel.textContent = '14:00'; }
+  }
   const hour = sunSlider ? Number(sunSlider.value) : (isNight ? 20 : 14);
   const azimuth = Math.round(95 + ((Math.max(6, Math.min(22, hour)) - 6) / 16) * 190);
   const polar = isNight ? 32 : Math.round(25 + Math.abs(hour - 12.5) * 7.5);
-  try { map.setLight({ anchor: 'map', position: [1.5, azimuth, Math.min(78, polar)], color: c.light, intensity: isNight ? 0.68 : 0.62 }); } catch (_) {}
+  try { map.setLight({ anchor: 'map', position: [1.5, azimuth, Math.min(78, polar)], color: c.light, intensity: isNight ? 0.52 : 0.44 }); } catch (_) {}
 
   if (miniMap && miniMapReady) {
     const miniBg = phase === 'night' ? '#0e1726' : (phase === 'dusk' ? '#dfd4c4' : '#e8eef5');
@@ -3438,39 +3449,85 @@ function checkNearbyStore() {
   }
 }
 
+function getStoreDifferentiatedItems(store) {
+  const b = (store && store.brand) || 'other';
+  if (b === 'seven' || b === 'familymart') {
+    return [
+      { id: 'cvs_water', name: '礦泉水', price: 25, desc: '補充步行體力（HP +15）', effect: '已飲用礦泉水，步行體力恢復 +15！' },
+      { id: 'cvs_coffee', name: '現煮美式咖啡', price: 55, desc: '提神醒腦（專注度提升）', effect: '已飲用美式咖啡，調查專注度提升！' },
+      { id: 'cvs_ph', name: '化學廣用試紙組', price: 45, desc: '檢測飲品酸鹼值（108課綱）', effect: '廣用試紙已就緒，可進行現場酸鹼鑑識！' },
+      { id: 'cvs_loupe', name: '便攜鑑識放大鏡', price: 120, desc: '觀察細微指紋與纖維', effect: '放大鏡已啟用，微物跡證清晰度提升！' }
+    ];
+  }
+  if (b === 'starbucks' || b === 'coco') {
+    return [
+      { id: 'cafe_latte', name: '手沖單品拿鐵', price: 95, desc: '精品咖啡補給（HP +25）', effect: '已享用拿鐵，體力恢復 +25！' },
+      { id: 'cafe_filter', name: '層析濾紙展開包', price: 60, desc: '毛細現象色素分離試材', effect: '層析濾紙組已備妥，可分離色素殘留！' },
+      { id: 'cafe_thermo', name: '電子探針溫度計', price: 180, desc: '量測飲品與環境溫度', effect: '探針溫度計已校準就緒！' }
+    ];
+  }
+  if (b === 'watsons' || b === 'cosmed') {
+    return [
+      { id: 'pharm_swab', name: '無菌採證棉棒組', price: 35, desc: '採集現場微量檢體', effect: '採證棉棒組已準備完畢！' },
+      { id: 'pharm_gloves', name: '無粉鑑識手套', price: 50, desc: '保護現場不破壞指紋', effect: '已戴上鑑識手套，現場勘查防護就緒！' },
+      { id: 'pharm_uv', name: '365nm 紫外線手電筒', price: 280, desc: '檢驗防偽螢光與隱形油墨', effect: '365nm 紫光燈已開啟，可照出螢光跡證！' }
+    ];
+  }
+  return [
+    { id: 'mkt_tea', name: '在地古早味青草茶', price: 40, desc: '降火消暑（HP +20）', effect: '已飲用青草茶，體力恢復 +20！' },
+    { id: 'mkt_tape', name: '雷射測距儀', price: 450, desc: '精準量測現場幾何距離', effect: '雷射測距儀已開機就緒！' },
+    { id: 'mkt_cam', name: '高畫質鑑識數位相機', price: 1200, desc: '記錄案發現場高解析證據', effect: '鑑識數位相機已就緒，可拍攝現場物證！' }
+  ];
+}
+
 function openStoreShopById(storeId) {
   const s = STORES_LIST.find(x => (x.id || x.name) === storeId) || currentNearbyStore;
   if (!s) return;
   currentNearbyStore = s;
   document.getElementById('storeShopTitle').textContent = `🏪 ${s.name}`;
-  document.getElementById('storeShopSubtitle').textContent = `餘額：$${backpackState.money} ・ 代幣：🪙 ${backpackState.tokens}`;
-  const items = ITEMS_CATALOG.slice(0, 8);
+  document.getElementById('storeShopSubtitle').textContent = `餘額：$${backpackState.money}（與正檔共用錢包） ・ 代幣：🪙 ${backpackState.tokens}`;
+  const items = getStoreDifferentiatedItems(s);
   const body = document.getElementById('storeShopBody');
   body.innerHTML = items.map(it => `
     <div class="shop-item-row">
-      <div><strong>${escapeHtml(it.name)}</strong><div style="font-size:11px;color:#94a3b8">${escapeHtml(it.desc || '調查補給')}</div></div>
-      <button type="button" class="popup-btn" onclick="window.buyShopItem('${escapeHtml(it.id || it.name)}','${escapeHtml(it.name)}',${Number(it.price || 20)})">$${Number(it.price || 20)} 購買</button>
+      <div><strong>${escapeHtml(it.name)}</strong><div style="font-size:11px;color:#94a3b8">${escapeHtml(it.desc)}</div></div>
+      <button type="button" class="popup-btn" onclick="window.buyShopItem('${escapeHtml(it.id)}','${escapeHtml(it.name)}',${Number(it.price)},'${escapeHtml(it.effect)}')">$${Number(it.price)} 購買</button>
     </div>
   `).join('');
   document.getElementById('storeShopModal').hidden = false;
 }
 window.openStoreShopById = openStoreShopById;
 
-window.buyShopItem = (id, name, price) => {
+window.buyShopItem = (id, name, price, effect) => {
   if (backpackState.money < price) { showToast('⚠️ 餘額不足'); return; }
   backpackState.money -= price;
-  backpackState.items.push({ id, name, boughtAt: Date.now() });
+  backpackState.items.push({ id, name, effect: effect || `已使用【${name}】！`, boughtAt: Date.now() });
   saveBackpackState();
-  document.getElementById('storeShopSubtitle').textContent = `餘額：$${backpackState.money} ・ 代幣：🪙 ${backpackState.tokens}`;
+  document.getElementById('storeShopSubtitle').textContent = `餘額：$${backpackState.money}（與正檔共用錢包） ・ 代幣：🪙 ${backpackState.tokens}`;
   showToast(`🛒 已購買【${name}】（餘額 $${backpackState.money}）`);
 };
 
+window.useBackpackItem = (idx) => {
+  const item = backpackState.items[idx];
+  if (!item) return;
+  const msg = item.effect || `✨ 已使用【${item.name}】，調查專注度提升！`;
+  backpackState.items.splice(idx, 1);
+  saveBackpackState();
+  openBackpackModal();
+  showToast(msg);
+};
+
 function openBackpackModal() {
-  document.getElementById('backpackWalletSummary').textContent = `餘額：$${backpackState.money} ・ 代幣：🪙 ${backpackState.tokens}`;
+  document.getElementById('backpackWalletSummary').textContent = `餘額：$${backpackState.money}（與正檔共用錢包） ・ 代幣：🪙 ${backpackState.tokens}`;
   const body = document.getElementById('backpackModalBody');
   body.innerHTML = backpackState.items.length
-    ? backpackState.items.map(i => `<div class="shop-item-row"><span>🎒 ${escapeHtml(i.name)}</span></div>`).join('')
-    : '<p style="color:#94a3b8">背包目前空空如也，走近門市即可採購道具！</p>';
+    ? backpackState.items.map((i, idx) => `
+      <div class="shop-item-row">
+        <span>🎒 ${escapeHtml(i.name)}</span>
+        <button type="button" class="popup-btn" onclick="window.useBackpackItem(${idx})">✨ 使用</button>
+      </div>
+    `).join('')
+    : '<p style="color:#94a3b8">背包目前空空如也，走近門市即可依店型採購專屬補給與鑑識道具！</p>';
   document.getElementById('backpackModal').hidden = false;
 }
 

@@ -860,25 +860,29 @@ function updateBusPhysics(bus) {
 // 包含板南線 (BL) 與淡水信義線 (R) 雙向固定時刻發車、進站停靠與流線型列車渲染
 // ──────────────────────────────────────────
 const mrtBannanTrack = [
-  // 板南線 (東行：頂埔/府中 ➔ 台北車站 ➔ 忠孝復興)
-  { x: -180, z: 12, stopName: '捷運府中站 (BL06)', line: '板南線' },
-  { x: -150, z: 12, stopName: '捷運板橋站 (BL07)', line: '板南線' },
-  { x: -100, z: 12, stopName: '捷運新埔站 (BL08)', line: '板南線' },
-  { x: -50,  z: 12, stopName: '捷運西門站 (BL11)', line: '板南線' },
+  // 板南線 (東行：府中 ➔ 板橋 ➔ 新埔 ➔ 江子翠 ➔ 龍山寺 ➔ 西門 ➔ 台北車站 ➔ 忠孝復興)
+  { x: -210, z: 12, stopName: '捷運府中站 (BL06)', line: '板南線' },
+  { x: -190, z: 12, stopName: '捷運板橋站 (BL07)', line: '板南線' },
+  { x: -175, z: 12, stopName: '捷運新埔站 (BL08)', line: '板南線' },
+  { x: -162, z: 12, stopName: '捷運江子翠站 (BL09)', line: '板南線' },
+  { x: -154, z: 12, stopName: '捷運龍山寺站 (BL10)', line: '板南線' },
+  { x: -145, z: 12, stopName: '捷運西門站 (BL11)', line: '板南線' },
   { x: 0,    z: 12, stopName: '捷運台北車站 (BL12)', line: '板南線' },
   { x: 70,   z: 12, stopName: '捷運善導寺站 (BL13)', line: '板南線' },
   { x: 120,  z: 12, stopName: '捷運忠孝新生站 (BL14)', line: '板南線' },
   { x: 185,  z: 12, stopName: '捷運忠孝復興站 (BL15)', line: '板南線' },
 
-  // 板南線 (西行：忠孝復興 ➔ 台北車站 ➔ 府中/頂埔)
+  // 板南線 (西行：忠孝復興 ➔ 台北車站 ➔ 西門 ➔ 龍山寺 ➔ 江子翠 ➔ 新埔 ➔ 板橋 ➔ 府中)
   { x: 185,  z: 18, stopName: '捷運忠孝復興站 (BL15 返程)', line: '板南線' },
   { x: 120,  z: 18, stopName: '捷運忠孝新生站 (BL14 西行)', line: '板南線' },
   { x: 70,   z: 18, stopName: '捷運善導寺站 (BL13 西行)', line: '板南線' },
   { x: 0,    z: 18, stopName: '捷運台北車站 (BL12 西行月台)', line: '板南線' },
-  { x: -50,  z: 18, stopName: '捷運西門站 (BL11 西行月台)', line: '板南線' },
-  { x: -100, z: 18, stopName: '捷運新埔站 (BL08 西行)', line: '板南線' },
-  { x: -150, z: 18, stopName: '捷運板橋站 (BL07 西行)', line: '板南線' },
-  { x: -180, z: 18, stopName: '捷運府中站 (BL06 終點整備)', line: '板南線' }
+  { x: -145, z: 18, stopName: '捷運西門站 (BL11 西行月台)', line: '板南線' },
+  { x: -154, z: 18, stopName: '捷運龍山寺站 (BL10 西行)', line: '板南線' },
+  { x: -162, z: 18, stopName: '捷運江子翠站 (BL09 西行)', line: '板南線' },
+  { x: -175, z: 18, stopName: '捷運新埔站 (BL08 西行)', line: '板南線' },
+  { x: -190, z: 18, stopName: '捷運板橋站 (BL07 西行)', line: '板南線' },
+  { x: -210, z: 18, stopName: '捷運府中站 (BL06 終點整備)', line: '板南線' }
 ];
 
 const mrtTamsuiTrack = [
@@ -956,9 +960,9 @@ const mrtTrains = [
     ledText: '🚇 [車次 BL-102] 板南線 ➔ 板橋府中 ➔ 頂埔｜收班: 00:52',
     themeColor: '#0070bd',
     track: mrtBannanTrack,
-    currentWaypointIndex: 8, // 西行返程
-    x: mrtBannanTrack[8].x,
-    z: mrtBannanTrack[8].z,
+    currentWaypointIndex: 10, // 西行返程
+    x: mrtBannanTrack[10].x,
+    z: mrtBannanTrack[10].z,
     angle: Math.PI,
     speed: 0.58,
     isStopped: false,
@@ -1076,7 +1080,7 @@ function updateMrtPhysics(train) {
     if (nextPt.stopName) {
       const speedDisplay = Math.round(curSpeed * 100);
       if (train.lineCode === 'BL') {
-        train.ledText = train.currentWaypointIndex < 8 ? `🚇 板南線 ➔ 南港 (${speedDisplay}km/h)` : `🚇 板南線 ➔ 頂埔 (${speedDisplay}km/h)`;
+        train.ledText = train.currentWaypointIndex < 10 ? `🚇 板南線 ➔ 南港 (${speedDisplay}km/h)` : `🚇 板南線 ➔ 頂埔 (${speedDisplay}km/h)`;
       } else if (train.lineCode === 'R') {
         train.ledText = train.currentWaypointIndex < 7 ? `🚇 淡水信義線 ➔ 象山 (${speedDisplay}km/h)` : `🚇 淡水信義線 ➔ 淡水 (${speedDisplay}km/h)`;
       }
@@ -2941,19 +2945,31 @@ function renderScene() {
   drawTaiwanRoadSign('🛣️ 貢寮福隆街・極東海洋風景線', 560, 210);
   drawTaiwanRoadSign('🛣️ 烏來溫泉街・地熱生態綠廊', 110, 380);
 
-  // 6. 雙北全境 41 行政特區 1:1 微縮銘板 (僅在宏觀 scale <= 7.5 時繪製，特寫時隱藏以消除「看到很多區塊」)
+  // 6. 雙北全境 41 行政特區 1:1 微縮銘板（精巧字級與自動寬度，避免巨型黃色標籤切邊）
   function drawDistrictBadge(text, x, z, col) {
-    if (scale > 7.5) return; // 【核心優化】：放大特寫時隱藏宏觀特區銘板，避免大量色塊遮擋視線！
+    if (scale > 7.5) return;
     if (!isInViewport(x, z, 35)) return;
     const bx = screenX(x);
     const bz = screenZ(z);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    drawSafeRoundRect(ctx, bx - 45 * scale * 0.35, bz - 8 * scale * 0.35, 90 * scale * 0.35, 16 * scale * 0.35, 3);
+    const fontSize = Math.min(10.5, Math.max(8, scale * 1.35));
+    ctx.save();
+    ctx.font = `700 ${fontSize}px sans-serif`;
+    const tw = Math.min(126, ctx.measureText(text).width + 12);
+    const th = fontSize + 7;
+    const rx = Math.max(6, Math.min(canvas.width - tw - 6, bx - tw / 2));
+    const ry = Math.max(6, Math.min(canvas.height - th - 6, bz - th / 2));
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    drawSafeRoundRect(ctx, rx, ry, tw, th, 4);
     ctx.fill();
     ctx.strokeStyle = col;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = col;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, rx + tw / 2, ry + th / 2);
+    ctx.restore();
+    return;
     ctx.font = `bold ${Math.max(9, scale * 0.55)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillText(text, bx, bz + 4 * scale * 0.35);
@@ -4487,14 +4503,12 @@ function renderScene() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 傳統中式斜簷 / 紅金雙色遮雨棚 (Striped Canopy)
-    ctx.fillStyle = '#dc2626';
-    drawSafeRoundRect(ctx, bx - 2, bz, (storeW + 4) * scale, 6 * scale, 4);
+    // 素色低飽和遮雨棚（移除高飽和紅黃條紋，改為溫潤磚紅素色簷）
+    ctx.fillStyle = '#8c4a3c';
+    drawSafeRoundRect(ctx, bx - 2, bz, (storeW + 4) * scale, 5.5 * scale, 4);
     ctx.fill();
-    ctx.fillStyle = '#f59e0b';
-    for (let stripe = 0; stripe < storeW + 4; stripe += 8) {
-      ctx.fillRect(bx - 2 + stripe * scale, bz, 4 * scale, 6 * scale);
-    }
+    ctx.fillStyle = '#6b352a';
+    ctx.fillRect(bx - 2, bz + 4.4 * scale, (storeW + 4) * scale, 1.1 * scale);
 
     // 門面官方向量傳統牌樓標誌 (純粹樣式，無多餘文字)
     const logoSize = Math.max(14, scale * 2.2);
@@ -5212,7 +5226,7 @@ function renderScene() {
   // ──────────────────────────────────────────
   // 第 4.5 層：10 大生活科學探究示範案件現場光標 (🚨 Demonstration Crime Beacons - 視錐剔除)
   // ──────────────────────────────────────────
-  const demoCases = (typeof DEMO_10_CASES !== 'undefined') ? DEMO_10_CASES : [];
+  const demoCases = (typeof getUnifiedDemoCases10 === 'function') ? getUnifiedDemoCases10() : ((typeof DEMO_10_CASES !== 'undefined') ? DEMO_10_CASES : []);
   demoCases.forEach(c => {
     if (!isInViewport(c.worldX, c.worldZ, 35)) return;
     const sx = screenX(c.worldX);
@@ -5917,35 +5931,49 @@ function setBrandRadarFilter(brand) {
 
 function jumpToDistrict(distId) {
   document.querySelectorAll(".district-jump-btn").forEach(b => b.classList.remove("highlight"));
+  const syncDistHud = (label) => {
+    const hd = document.getElementById('hudDistrict');
+    const lt = document.getElementById('locationText');
+    const hc = document.getElementById('hudCoords');
+    if (hd && label) hd.textContent = label;
+    if (lt && label) lt.textContent = label;
+    if (hc) hc.textContent = `X: ${Math.round(camera.x)}, Z: ${Math.round(camera.z)}`;
+  };
   if (distId === 'overview') {
     camera.x = 70; camera.z = -20; camera.targetScale = 1.15;
     const btn = document.getElementById("btnJumpOverview");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🗺️ 已切換為【雙北全圖樣式總覽】！一覽台北市 12 區與新北市 29 特區全境拓撲！");
+    syncDistHud('雙北 41 行政特區全景總覽');
+    showNavToast("🗺️ 已切換為【雙北全景總覽】！");
   } else if (distId === 'station') {
     camera.x = 0; camera.z = 14; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpStation");
     if (btn) btn.classList.add("highlight");
+    syncDistHud('中正區・台北車站站前核心');
     showNavToast("🏛️ 已跳轉至【台北車站(忠孝) 站前核心】！");
   } else if (distId === 'banqiao_xuefu') {
     camera.x = -95; camera.z = 168; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpXuefu");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🏫 已跳轉至【板橋學府路一段 (1:1 真實商圈・徹底分散無並排)】！");
+    syncDistHud('板橋區・學府路一段商圈');
+    showNavToast("🏫 已跳轉至【板橋學府路一段 (1:1 真實商圈)】！");
   } else if (distId === 'zhongshan') {
     camera.x = 78; camera.z = -40; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpZhongshan");
     if (btn) btn.classList.add("highlight");
+    syncDistHud('中山區・中山北路 ✕ 南京商圈');
     showNavToast("🌳 已跳轉至【中山北路林蔭大道 ✕ 南京商圈】！");
   } else if (distId === 'chongqing_ximen') {
     camera.x = -145; camera.z = 25; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpXimen") || document.getElementById("btnJumpChongqing");
     if (btn) btn.classList.add("highlight");
+    syncDistHud('萬華區・西門町徒步商圈');
     showNavToast("📚 已跳轉至【重慶南路書街 ✕ 西門町商圈】！");
   } else if (distId === 'daan_park') {
     camera.x = 120; camera.z = 80; camera.targetScale = 14;
     const btn = document.getElementById("btnJumpDaan");
     if (btn) btn.classList.add("highlight");
+    syncDistHud('大安區・大安森林公園');
     showNavToast("🌲 已跳轉至【大安森林公園 ✕ 都會綠帶】！");
   } else if (distId === 'xinyi_101') {
     camera.x = 220; camera.z = 50; camera.targetScale = 14;
@@ -6090,17 +6118,49 @@ function resetCameraCenter() {
 // ──────────────────────────────────────────
 // 13. 10 大生活科學探究示範案件系統 (落實評審顧問 50 建議)
 // ──────────────────────────────────────────
+function getUnifiedDemoCases10() {
+  const demo = (typeof DEMO_10_CASES !== 'undefined' && Array.isArray(DEMO_10_CASES)) ? DEMO_10_CASES : [];
+  const all50 = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES)) ? ALL_50_CASES : [];
+  if (all50.length === 0) return demo;
+  return all50.slice(0, 10).map((c50, i) => {
+    const d = demo[i] || {};
+    const num = String(i + 1).padStart(2, '0');
+    const sec = (typeof SHUANGBEI_41_SECTORS !== 'undefined')
+      ? SHUANGBEI_41_SECTORS.find(s => s.id === c50.sectorId || (c50.district && s.name.includes(c50.district.replace(/區$/, ''))))
+      : null;
+    return {
+      ...d,
+      ...c50,
+      id: c50.id || `CASE-${num}`,
+      num,
+      worldX: sec ? sec.x : (d.worldX != null ? d.worldX : 0),
+      worldZ: sec ? sec.z : (d.worldZ != null ? d.worldZ : 14),
+      sectorName: c50.sectorName || c50.district || d.sectorName || '',
+      subtitle: c50.subtitle || c50.sciencePrinciple || d.subtitle || '',
+      subject: c50.subject || '108課綱生活科學',
+      safeClassroomKit: c50.safeClassroomKit || c50.diyScience || d.safeClassroomKit || '',
+      brief: c50.storySetup || c50.brief || c50.summary || d.brief || '',
+      suspects: Array.isArray(c50.suspects) && c50.suspects.length > 0 ? c50.suspects : (d.suspects || []),
+      investigationSteps: Array.isArray(c50.investigationSteps) && c50.investigationSteps.length > 0
+        ? c50.investigationSteps
+        : [c50.storyInvestigation || '親赴案發現場蒐集實物證據與科學檢測數據。', '交叉比對現場筆錄與 108 課綱生活科學原理。'],
+      conclusion: c50.storyClimax || c50.conclusion || d.conclusion || ''
+    };
+  });
+}
+
 function initDemonstrationCasesUI() {
   const scrollWrap = document.getElementById('casesChipsScroll');
   if (!scrollWrap) return;
   scrollWrap.innerHTML = '';
 
-  const cases = (typeof DEMO_10_CASES !== 'undefined') ? DEMO_10_CASES : [];
+  const cases = getUnifiedDemoCases10();
   cases.forEach(c => {
     const btn = document.createElement('button');
     btn.className = 'case-nav-btn';
-    btn.innerHTML = `🚨 案${c.num}: ${c.title.split('案')[0].replace('西門老牌連鎖咖啡雙倍濃縮拿鐵', '西門拿鐵').replace('北車忠孝西路地下道虹吸水壓失衡', '北車虹吸').replace('大安森林公園紅土泥地受力壓痕', '大安泥地').replace('萬華龍山寺百年青草茶酸鹼變色', '萬華茶湯').replace('新北板橋學府路生鮮冷鏈凝露', '學府冷鏈').replace('內湖高能運算園區伺服器散熱對流', '內科對流').replace('新店碧潭水電中樞連通管水位失衡', '碧潭水電').replace('南港生技光谷酵素低溫活性失常', '南港酵素').replace('淡水金色水岸船舶擱淺潮汐落差', '淡水潮汐').replace('大同迪化乾貨街海鹽過飽和結晶', '迪化海鹽')} <span style="font-size:9.5px; opacity:0.85;">[${c.subject.split('（')[1]?.replace('）','') || '探究'}]</span>`;
-    btn.title = `${c.title} - ${c.subject}`;
+    const shortTitle = String(c.title || c.id).replace(/案$/, '').slice(0, 12);
+    btn.innerHTML = `🚨 案${c.num}: ${shortTitle}`;
+    btn.title = `${c.id}｜${c.title}（${c.subtitle || c.subject}）`;
     btn.onclick = () => {
       document.querySelectorAll('.case-nav-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -6109,16 +6169,16 @@ function initDemonstrationCasesUI() {
       camera.targetScale = 5.5;
       playTone(659, 'triangle', 0.12);
       openCaseDossierModal(c.id);
-      showNavToast(`🚨 已定位至示範案現場：【${c.title}】！`);
+      showNavToast(`🚨 已定位至案件現場：【${c.id} ${c.title}】`);
     };
     scrollWrap.appendChild(btn);
   });
 }
 
 function openCaseDossierModal(caseId) {
-  const demoCases = (typeof DEMO_10_CASES !== 'undefined' && Array.isArray(DEMO_10_CASES)) ? DEMO_10_CASES : [];
+  const unified = getUnifiedDemoCases10();
   const allCases = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES)) ? ALL_50_CASES : [];
-  const c = demoCases.find(item => item.id === caseId) || allCases.find(item => item.id === caseId);
+  const c = unified.find(item => item.id === caseId) || allCases.find(item => item.id === caseId);
   if (!c) return;
 
   gameState.activeCaseId = c.id;
@@ -6128,12 +6188,18 @@ function openCaseDossierModal(caseId) {
   const card = document.getElementById('caseDossierCard');
   if (!modal || !card) return;
 
-  const suspectsHtml = (Array.isArray(c.suspects) ? c.suspects : []).map(s => `
+  const suspectsHtml = (Array.isArray(c.suspects) ? c.suspects : []).map(s => {
+    const safeName = String(s.name || '').replace(/（真兇）|\(真兇\)/g, '（關係人）').replace(/真兇/g, '關係人');
+    const safeRole = String(s.role || '').replace(/真兇\s*[\/／]\s*/g, '關係人 / ').replace(/真兇/g, '關係人');
+    const isCulprit = /真兇/.test(String(s.name || '') + String(s.role || ''));
+    const safeMotive = isCulprit ? '（偵查中：點擊下方展開破案依據檢視完整動機）' : (s.motive || '');
+    return `
     <div style="display:flex; gap:6px; margin-bottom:4px; font-size:12.5px;">
-      <strong style="color:#fbbf24; white-space:nowrap;">👤 ${s.name} (${s.role})：</strong>
-      <span style="color:#cbd5e1;">${s.motive}</span>
+      <strong style="color:#fbbf24; white-space:nowrap;">👤 ${safeName} (${safeRole})：</strong>
+      <span style="color:#cbd5e1;">${safeMotive}</span>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   const stepsHtml = (Array.isArray(c.investigationSteps) ? c.investigationSteps : []).map(step => `
     <li style="margin-bottom:4px; color:#cbd5e1; font-size:12.5px;">${step}</li>
@@ -6177,10 +6243,10 @@ function openCaseDossierModal(caseId) {
         <ol style="padding-left:18px; margin:0;">${stepsHtml}</ol>
       </div>
 
-      <div style="background:rgba(0,240,255,0.08); border-left:4px solid #00f0ff; border-radius:4px; padding:10px;">
-        <h4 style="color:#00f0ff; font-size:13px; margin-bottom:4px;">⚖️ 破案科學邏輯打臉依據</h4>
-        <p style="color:#cbd5e1; font-size:12px; line-height:1.5; margin:0;">${c.conclusion || ''}</p>
-      </div>
+      <details style="background:rgba(0,240,255,0.08); border-left:4px solid #00f0ff; border-radius:4px; padding:10px;">
+        <summary style="color:#00f0ff; font-size:13px; font-weight:800; cursor:pointer;">🔒 展開破案科學邏輯依據（防劇透預設摺疊）</summary>
+        <p style="color:#cbd5e1; font-size:12px; line-height:1.5; margin:6px 0 0 0;">${c.conclusion || ''}</p>
+      </details>
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
@@ -6432,7 +6498,7 @@ gameLoop();
 initPrivateServerConnection();
 initDemonstrationCasesUI();
 
-/* ─── 14. 2.5D 主檔四軌大眾運輸真實世界即時 GPS 網路同步 (Live Internet Sync) ─── */
+/* ─── 14. 2.5D 正檔四軌大眾運輸真實世界即時 GPS 網路同步 (Live Internet Sync) ─── */
 async function syncSandpitLiveTransit() {
   try {
     let data = null;
@@ -6491,8 +6557,9 @@ async function syncSandpitLiveTransit() {
       mrtTrains.forEach((t, idx) => {
         const m = regularTrtc.find(x => (x.LineNo || x.LineID) === t.lineCode) || regularTrtc[idx % regularTrtc.length];
         if (m && m.StationName && m.StationName.Zh_tw) {
+          const stName = m.StationName.Zh_tw || '';
           const dest = (m.DestinationStationName && m.DestinationStationName.Zh_tw) || '';
-          t.ledText = `🚇 [車次 ${t.trainNo}] ${t.lineCode}線 [{m.StationName.Zh_tw}站] ➔ 往{dest}｜收班: ${t.closingTime || '24:00'}`;
+          t.ledText = `🚇 [車次 ${t.trainNo}] ${t.lineCode}線 [${stName}站] ➔ 往${dest}｜收班: ${t.closingTime || '24:00'}`;
         }
       });
     }
@@ -6500,9 +6567,10 @@ async function syncSandpitLiveTransit() {
       traTrains.forEach((t, idx) => {
         const m = traRes[idx % traRes.length];
         if (m && m.StationName && m.StationName.Zh_tw) {
+          const stName = m.StationName.Zh_tw || '';
           const tType = (m.TrainTypeName && m.TrainTypeName.Zh_tw) ? m.TrainTypeName.Zh_tw.slice(0, 3) : '臺鐵';
           const delay = Number(m.DelayTime) > 0 ? `晚${m.DelayTime}分` : '準點';
-          t.ledText = `🚆 ${m.TrainNo}次 ${tType} [{m.StationName.Zh_tw}] ({delay})`;
+          t.ledText = `🚆 ${m.TrainNo}次 ${tType} [${stName}] (${delay})`;
         }
       });
     }
