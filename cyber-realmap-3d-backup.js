@@ -48,19 +48,19 @@ const DAY = {
 };
 
 const NIGHT = {
-  bg: '#171a21', park: '#1e3325', water: '#16324a', boundary: '#5f6368',
-  roadCasing: { major: '#4a3a22', secondary: '#33373f', minor: '#2c3038' },
-  road: { major: '#6b5322', secondary: '#3a3f47', minor: '#33373d' },
-  lane: '#9aa0a6', rail: '#7a7f87', bike: '#3f7a4a', tree: '#2e5c3a',
-  label: '#e8eaed', labelMinor: '#bdc1c6', halo: '#171a21', waterLabel: '#8ab4f8',
+  bg: '#242a36', park: '#264433', water: '#1e4266', boundary: '#6c7688',
+  roadCasing: { major: '#7a5c28', secondary: '#485060', minor: '#3d4554' },
+  road: { major: '#b38632', secondary: '#596578', minor: '#4b5568' },
+  lane: '#cbd5e1', rail: '#8f98a6', bike: '#4e8f5b', tree: '#3b7349',
+  label: '#dde3ec', labelMinor: '#b8c2d0', halo: '#1e2430', waterLabel: '#93c5fd',
   building: [
     'match', ['get', 'kind'],
-    ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'pagoda'], '#5c3a30',
-    ['commercial', 'office', 'retail', 'hotel', 'supermarket', 'mall', 'department_store'], '#39424e',
-    ['industrial', 'warehouse', 'factory', 'hangar'], '#33373b',
-    '#3d3a34'
+    ['temple', 'church', 'chapel', 'cathedral', 'mosque', 'religious', 'shrine', 'monastery', 'place_of_worship', 'pagoda'], '#7d5244',
+    ['commercial', 'office', 'retail', 'hotel', 'supermarket', 'mall', 'department_store'], '#546273',
+    ['industrial', 'warehouse', 'factory', 'hangar'], '#505760',
+    '#5e5a52'
   ],
-  buildingLine: '#23262d', lamp: '#fdd663'
+  buildingLine: '#7a8394', lamp: '#fef08a'
 };
 
 function roadWidth(extra) {
@@ -74,7 +74,7 @@ function roadWidth(extra) {
   ];
 }
 
-const PMTILES_VER = '20261229-v24-full';
+const PMTILES_VER = '20261230-v27';
 let pmtilesBustSuffix = PMTILES_VER;
 function getTileUrl() {
   return 'pmtiles://' + new URL('tiles/shuangbei-full.pmtiles?v=' + pmtilesBustSuffix, location.href).href;
@@ -131,37 +131,37 @@ function styleFor(c) {
           'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, -3, 15, -6, 17, -11, 19, -20]
         }
       },
-      // 夜間亮路提示（主要道路）
+      // 夜間亮路提示（主要道路明顯暖金發亮）
       {
         id: 'bright-road', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 12,
         filter: ['==', ['get', 'class'], 'major'],
         layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#fdd663', 'line-opacity': 0.12, 'line-width': roadWidth(4) }
+        paint: { 'line-color': '#fde68a', 'line-opacity': 0.34, 'line-width': roadWidth(4.5) }
       },
-      // 晴天找蔭：建築影（依高度三級近似平移，在道路上、建築下）
+      // 晴天找蔭：建築影（加深對比度讓陰影清楚易讀，依高度三級近似平移）
       {
         id: 'building-shadow-low', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['<', ['coalesce', ['get', 'height'], 6], 12],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#2b3a4a', 'fill-opacity': 0.26, 'fill-translate': [-6, -4], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#1e2f42', 'fill-opacity': 0.44, 'fill-translate': [-6, -4], 'fill-translate-anchor': 'map' }
       },
       {
         id: 'building-shadow-mid', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['all', ['>=', ['coalesce', ['get', 'height'], 6], 12], ['<', ['coalesce', ['get', 'height'], 6], 30]],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#2b3a4a', 'fill-opacity': 0.28, 'fill-translate': [-18, -12], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#1e2f42', 'fill-opacity': 0.48, 'fill-translate': [-18, -12], 'fill-translate-anchor': 'map' }
       },
       {
         id: 'building-shadow-high', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['>=', ['coalesce', ['get', 'height'], 6], 30],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#24313f', 'fill-opacity': 0.30, 'fill-translate': [-40, -26], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#182636', 'fill-opacity': 0.52, 'fill-translate': [-40, -26], 'fill-translate-anchor': 'map' }
       },
       // 樹影與行道樹（小綠點，放大才出現）
       {
         id: 'tree-shadow', type: 'circle', source: 'merged', 'source-layer': 'tree', minzoom: 15.5,
         layout: { visibility: 'none' },
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 3, 19, 7], 'circle-color': '#33503c', 'circle-opacity': 0.35, 'circle-translate': [-5, -3], 'circle-translate-anchor': 'map' }
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 3.5, 19, 8], 'circle-color': '#23402c', 'circle-opacity': 0.50, 'circle-translate': [-5, -3], 'circle-translate-anchor': 'map' }
       },
       { id: 'tree', type: 'circle', source: 'merged', 'source-layer': 'tree', minzoom: 16.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 16.5, 2, 19, 5], 'circle-color': c.tree, 'circle-opacity': 0.85 } },
       // 建築底面碰撞層與 3D 低飽和素面建築
@@ -171,9 +171,9 @@ function styleFor(c) {
         paint: { 'fill-extrusion-color': c.building, 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.96, 'fill-extrusion-vertical-gradient': true }
       },
       { id: 'building-line', type: 'line', source: 'merged', 'source-layer': 'building', minzoom: 16.5, paint: { 'line-color': c.buildingLine, 'line-width': 0.5, 'line-opacity': 0.6 } },
-      // 夜間路燈點位與小光暈
-      { id: 'lamp-glow', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.5, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.5, 7, 17, 13, 19, 20], 'circle-color': '#fdd663', 'circle-opacity': 0.4, 'circle-blur': 1 } },
-      { id: 'lamp', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.5, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.5, 2.4, 18, 4], 'circle-color': c.lamp, 'circle-opacity': 0.95, 'circle-blur': 0.35 } },
+      // 夜間路燈點位與暖亮光暈
+      { id: 'lamp-glow', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 9, 17, 16, 19, 24], 'circle-color': '#fde68a', 'circle-opacity': 0.55, 'circle-blur': 0.95 } },
+      { id: 'lamp', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 2.8, 18, 4.6], 'circle-color': c.lamp, 'circle-opacity': 0.98, 'circle-blur': 0.25 } },
       // 選用細節圖層（YouBike／公車站／停車場／公廁，預設 OFF）
       { id: 'youbike-dot', type: 'circle', source: 'merged', 'source-layer': 'youbike', minzoom: 15.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 4, 'circle-color': '#f2c200', 'circle-stroke-color': '#7a6200', 'circle-stroke-width': 1.2 } },
       { id: 'bus-stop-dot', type: 'circle', source: 'merged', 'source-layer': 'bus_stop', minzoom: 15.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 3.8, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } },
@@ -367,7 +367,7 @@ function addGameLayers() {
   const L = (o) => { if (!map.getLayer(o.id)) map.addLayer(o); };
   L({ id: 'mrt-line', type: 'line', source: 'mrt-lines', maxzoom: 17.5, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.4, 15, 2.6], 'line-opacity': 0.6 } });
   L({ id: 'station-dot', type: 'circle', source: 'stations', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 3, 16, 5.5], 'circle-color': '#fff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2 } });
-  L({ id: 'station-label', type: 'symbol', source: 'stations', minzoom: 14, layout: { 'text-field': ['concat', ['get', 'code'], ' ', ['get', 'name']], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false }, paint: { 'text-color': night ? '#e8eaed' : '#202124', 'text-halo-color': night ? '#171a21' : '#fff', 'text-halo-width': 1.8 } });
+  L({ id: 'station-label', type: 'symbol', source: 'stations', minzoom: 14, layout: { 'text-field': ['concat', ['get', 'code'], ' ', ['get', 'name']], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-padding': 16, 'text-allow-overlap': false }, paint: { 'text-color': night ? '#dde3ec' : '#202124', 'text-halo-color': night ? '#1e2430' : '#fff', 'text-halo-width': 1.8 } });
   L({ id: 'store-dot', type: 'circle', source: 'stores', minzoom: 14.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 4.5, 'circle-color': '#188038', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.4 } });
   L({ id: 'nav-line', type: 'line', source: 'nav-route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1a73e8', 'line-width': 4, 'line-dasharray': [2, 1.8], 'line-opacity': 0.9 } });
   L({ id: 'nav-pt', type: 'circle', source: 'nav-route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
@@ -380,7 +380,7 @@ function addGameLayers() {
   L({ id: 'route-pt', type: 'circle', source: 'route-pts', paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'k'], 'start', '#188038', '#d93025'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   L({ id: 'route-pt-label', type: 'symbol', source: 'route-pts', layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
   L({ id: 'case-pin', type: 'circle', source: 'cases', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 8], 'circle-color': '#d93025', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
-  L({ id: 'case-label', type: 'symbol', source: 'cases', minzoom: 13.5, layout: { 'text-field': ['get', 'id'], 'text-size': 10.5, 'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false }, paint: { 'text-color': '#a50e0e', 'text-halo-color': '#fff', 'text-halo-width': 1.7 } });
+  L({ id: 'case-label', type: 'symbol', source: 'cases', minzoom: 13.5, layout: { 'text-field': ['get', 'id'], 'text-size': 10.5, 'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-padding': 16, 'text-allow-overlap': false }, paint: { 'text-color': '#a50e0e', 'text-halo-color': '#fff', 'text-halo-width': 1.7 } });
   L({ id: 'micro-cross-line', type: 'line', source: 'micro-crossings', minzoom: 16, paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-dasharray': [0.55, 0.45], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 4, 19, 12] } });
   L({ id: 'micro-exit-dot', type: 'circle', source: 'micro-exits', minzoom: 15.8, paint: { 'circle-radius': 4, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
   L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 16, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 10.5, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 6, 'text-allow-overlap': false }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
@@ -450,12 +450,16 @@ window.openCaseModal = openCaseModal;
 
 function loadBackpack() {
   const cfg = (typeof WALLET_CONFIG !== 'undefined' && WALLET_CONFIG) ? WALLET_CONFIG : { startingMoney: 200, startingTokens: 0 };
-  backpack = { money: cfg.startingMoney ?? 200, tokens: cfg.startingTokens ?? 0, items: [] };
+  const defMoney = cfg.startingMoney ?? 200;
+  backpack = { money: defMoney, tokens: cfg.startingTokens ?? 0, items: [] };
   try {
     const raw = localStorage.getItem(BACKPACK_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      if (p && typeof p.money === 'number') backpack = { money: p.money, tokens: p.tokens || 0, items: Array.isArray(p.items) ? p.items : [] };
+      const items = Array.isArray(p?.items) ? p.items : [];
+      // 若無已購道具卻殘留舊版金額（如 $160），自動對齊正檔初始 $200
+      const money = (typeof p?.money === 'number' && (items.length > 0 || p.money >= defMoney)) ? p.money : defMoney;
+      backpack = { money, tokens: p?.tokens || 0, items };
     }
   } catch (_) {}
   updateWalletUI();
@@ -625,7 +629,7 @@ function updateSun() {
   setShadow('building-shadow-mid', 18);
   setShadow('building-shadow-high', 40);
   setShadow('tree-shadow', 6);
-  const op = sun.altDeg <= 1 ? 0.2 : Math.min(0.4, 0.26 + sun.altDeg / 220);
+  const op = sun.altDeg <= 1 ? 0.34 : Math.min(0.56, 0.42 + sun.altDeg / 200);
   for (const id of ['building-shadow-low', 'building-shadow-mid', 'building-shadow-high']) {
     if (map.getLayer(id)) map.setPaintProperty(id, 'fill-opacity', op);
   }
@@ -851,9 +855,11 @@ function toggleRainFx() {
   rainRaf = requestAnimationFrame(loop);
 }
 
+let walkOriginPos = null;
 function checkNearbyStore() {
   const banner = document.getElementById('nearbyBanner');
-  if (!walking) { banner.hidden = true; return; }
+  // 剛進步行模式時不自動彈出購買條，等玩家真的走動 ≥ 10 公尺才提示附近門市
+  if (!walking || (walkOriginPos && haversine(walkOriginPos, playerPos) < 10)) { banner.hidden = true; return; }
   let best = null, minD = 45;
   for (const s of STORES) {
     if (!s.lat || !s.lon || s.brand === 'transport' || s.brand === 'landmark') continue;
@@ -989,11 +995,13 @@ function bindUI() {
     document.getElementById('joy').style.display = walking ? 'block' : 'none';
     if (walking) {
       playerPos = [map.getCenter().lng, map.getCenter().lat];
+      walkOriginPos = [...playerPos];
+      document.getElementById('nearbyBanner').hidden = true;
       if (!player) player = new maplibregl.Marker({ element: playerEl }).setLngLat(playerPos).addTo(map);
       player.setLngLat(playerPos);
       map.easeTo({ zoom: Math.max(map.getZoom(), 17.2), pitch: 50, duration: 550 });
-      checkNearbyStore();
     } else {
+      walkOriginPos = null;
       document.getElementById('nearbyBanner').hidden = true;
     }
   };
@@ -1196,10 +1204,19 @@ function retryPmtilesWithFreshCache() {
   syncMinimapTheme();
 }
 
+function syncMapPadding() {
+  try {
+    const desk = window.innerWidth > 640;
+    map.setPadding({ top: 12, bottom: 28, left: desk ? 404 : 10, right: desk ? 76 : 62 });
+  } catch (_) {}
+}
+window.addEventListener('resize', syncMapPadding);
+
 map.on('load', () => {
   addGameLayers();
   checkTilesReady();
   initMinimap();
+  syncMapPadding();
   const mode = QP.get('mode');
   if (QP.get('hour')) document.getElementById('hour').value = QP.get('hour');
   if (QP.get('date')) document.getElementById('datePick').value = QP.get('date');

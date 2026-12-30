@@ -3252,3 +3252,28 @@ body[data-map-theme="satellite"] #map {
     left: 10px !important;
   }
 }
+
+/* ===== v27 桌面版側欄捲動、收斂寬度、頂部按鈕不截字 ===== */
+@media (min-width: 769px) {
+  .left-telemetry-panel {
+    width: 232px !important;
+    max-height: calc(100vh - 208px) !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+  }
+  .right-tactical-panel {
+    width: 258px !important;
+    max-height: calc(100vh - 208px) !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+  }
+  .district-jump-btn,
+  .case-strip-btn,
+  .sector-chip-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}

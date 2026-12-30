@@ -133,7 +133,7 @@
   <div id="busFilterActivePill" class="bus-filter-active-pill" style="display:none;">
     <span class="pill-dot">🎯</span>
     <span id="busFilterPillText">專注過濾中：僅顯示公車 <b>--</b>（其餘公車已關閉）</span>
-    <button onclick="clearBusFilterOnlySelected()" class="pill-clear-btn" title="恢復全雙北所有公車">✕ 恢復全公車</button>
+    <button onclick="clearBusFilterOnlySelected()" class="pill-clear-btn" title="恢復全雙北所有公車">&times; 恢復全公車</button>
   </div>
 
   <!-- 🧭 特區跳轉圖資載入提示膠囊 (ISSUE-16: 解決跨特區跳轉圖磚連線中空白焦慮) -->
@@ -150,7 +150,7 @@
       <span>🛰️ 遙測 HUD（正檔）</span>
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="color:#4ade80;">READY</span>
-        <button class="panel-collapse-btn" onclick="toggleSinglePanel('left')" title="收合左側面板">✕</button>
+        <button class="panel-collapse-btn" onclick="toggleSinglePanel('left')" title="收合左側面板">&times;</button>
       </div>
     </div>
     
@@ -202,7 +202,7 @@
     <!-- 特區探測器 -->
     <div class="sector-detector-box">
       <div class="sector-title" id="currentSectorTitle">TPE-CC｜中正核心樞紐</div>
-      <div class="sector-sub" id="currentSectorSub">政治中樞・台北車站・站前商圈 ✕ 古蹟群</div>
+      <div class="sector-sub" id="currentSectorSub">政治中樞・台北車站・站前商圈・古蹟群</div>
     </div>
   </aside>
 
@@ -212,7 +212,7 @@
       <span>⚙️ 圖層與底圖（正檔）</span>
       <div style="display:flex; align-items:center; gap:8px;">
         <span id="rightPanelBaseBadge">OSM</span>
-        <button class="panel-collapse-btn" onclick="toggleSinglePanel('right')" title="收合右側面板">✕</button>
+        <button class="panel-collapse-btn" onclick="toggleSinglePanel('right')" title="收合右側面板">&times;</button>
       </div>
     </div>
 
@@ -388,7 +388,7 @@
       </div>
       <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
         <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#0284c7; border:1px solid #7dd3fc;"></span>
-        <span>🚆 臺灣鐵路 (縱貫線北段 ✕ 宜蘭線 ✕ 平溪/深澳 28大站)</span>
+        <span>🚆 臺灣鐵路 (縱貫線北段・宜蘭線・平溪/深澳 28大站)</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
         <span style="display:inline-block; width:12px; height:3px; background:#0070bd; box-shadow:0 0 4px #0070bd;"></span>
@@ -421,9 +421,9 @@
   <aside class="ebus-navigator-panel" id="ebusNavigatorPanel" style="display:none;">
     <div class="ebus-panel-header">
       <div class="ebus-panel-title">
-        <span>🚌 大臺北公車即時檢索 (1036線 ✕ 基隆跨市)</span>
+        <span>🚌 大臺北公車即時檢索 (1036線・基隆跨市)</span>
       </div>
-      <button onclick="toggleEBusNavigator()" style="background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer;">✕</button>
+      <button onclick="toggleEBusNavigator()" style="background:none; border:none; color:#94a3b8; font-size:14px; cursor:pointer;">&times;</button>
     </div>
     <div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">
       依據 <a href="https://ebus.gov.taipei/EBus2/RouteList2" target="_blank" style="color:#34d399; text-decoration:underline;">ebus.gov.taipei</a> 官方目錄整合 (雙北全線與基隆開進雙北公車)

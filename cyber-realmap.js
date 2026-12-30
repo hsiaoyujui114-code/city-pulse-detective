@@ -4830,11 +4830,10 @@ function addParksLayer() {
           🌿 <b>核心生態與景觀特色：</b><br>${pk.features}
         </div>
         <div style="font-size:10px; color:#6ee7b7; display:flex; align-items:center; gap:4px;">
-          <span>🌐</span> 雙北 1:1 真實地理生態系 ✕ 純自然芬多精場域
+          <span>🌐</span> 雙北 1:1 真實地理生態系 ・ 純自然芬多精場域
         </div>
       </div>
     `;
-    circle.bindPopup(popupHtml);
     marker.bindPopup(popupHtml);
   });
 }
