@@ -6,7 +6,7 @@
   <title>《把臺灣「袋」著走》雙北專業 3D 地圖 — 晴天找蔭・雨天騎樓・夜間亮路（副檔）</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261230-v27">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261231-v29">
 </head>
 <body>
   <div id="map"></div>
@@ -26,7 +26,7 @@
       </div>
     </div>
 
-    <input id="q" type="search" placeholder="搜尋案件、地點、門市、車站、特區" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋道路、高架橋、案件、門市、車站、特區" autocomplete="off">
     <div id="results"></div>
 
     <!-- 核心圖層開關（無 emoji、乾淨膠囊） -->
@@ -151,7 +151,7 @@
   </div>
 
   <!-- 步行模式提示與虛擬搖桿 -->
-  <div id="walkHud" class="card">WASD / 方向鍵步行・建築會擋路・Q/E 轉方向</div>
+  <div id="walkHud" class="card">WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向</div>
   <div id="joy"><div id="joyKnob"></div></div>
 
   <!-- ODbL 版權出處（固定可見、永不重疊） -->
@@ -179,7 +179,7 @@
     <div class="card modal-box modal-sm" role="dialog" aria-modal="true">
       <button type="button" class="modal-x" id="btnCloseBagModal" aria-label="關閉">×</button>
       <h2>都會調查員背包</h2>
-      <div id="bagSub" class="modal-sub">餘額：$200（與正檔共用錢包）</div>
+      <div id="bagSub" class="modal-sub">餘額：$200（正檔／副檔共用錢包與道具・即時同步）</div>
       <div id="bagBody" class="modal-body"></div>
     </div>
   </div>
@@ -189,7 +189,7 @@
     <div class="card modal-box modal-sm" role="dialog" aria-modal="true">
       <button type="button" class="modal-x" id="btnCloseShopModal" aria-label="關閉">×</button>
       <h2 id="shopTitle">現場商店補給</h2>
-      <div id="shopSub" class="modal-sub">餘額：$200（與正檔共用錢包）</div>
+      <div id="shopSub" class="modal-sub">餘額：$200（正檔／副檔共用錢包與道具・即時同步）</div>
       <div id="shopBody" class="modal-body"></div>
     </div>
   </div>
@@ -199,6 +199,8 @@
   <script src="transit-data.js"></script>
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
   <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
-  <script src="cyber-realmap-3d-backup.js?v=20261230-v27"></script>
+  <script src="assets/three.min.js"></script>
+  <script src="viaduct-3d.js?v=20261231-v29"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20261231-v29"></script>
 </body>
 </html>

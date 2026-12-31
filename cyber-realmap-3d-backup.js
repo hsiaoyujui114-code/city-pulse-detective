@@ -110,58 +110,101 @@ function styleFor(c) {
       { id: 'rail-casing', type: 'line', source: 'merged', 'source-layer': 'rail_line', maxzoom: 17.5, paint: { 'line-color': c.halo, 'line-width': 3.4, 'line-opacity': 0.8 } },
       { id: 'rail', type: 'line', source: 'merged', 'source-layer': 'rail_line', maxzoom: 17.5, paint: { 'line-color': c.rail, 'line-width': 1.6 } },
       { id: 'bike', type: 'line', source: 'merged', 'source-layer': 'bike_lane', minzoom: 14, layout: { visibility: 'none' }, paint: { 'line-color': c.bike, 'line-width': 2.2, 'line-opacity': 0.85 } },
-      // 雨天騎樓推估走廊（主要／次要道路兩側）
+      // 雨天騎樓推估走廊（v29：改為高辨識度青藍虛線與捷運綠線區隔，並嚴格排除高架橋／快速道路／跨河橋梁／隧道）
       {
         id: 'arcade-l', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 13.5,
-        filter: ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
-        layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+        filter: [
+          'all',
+          ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
+          ['!=', ['coalesce', ['get', 'bridge'], 0], 1],
+          ['!=', ['coalesce', ['get', 'bridge'], ''], 'yes'],
+          ['==', ['index-of', '高架', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '快速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '高速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '大橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '國道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '交流道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '隧道', ['coalesce', ['get', 'name'], '']], -1]
+        ],
+        layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
         paint: {
-          'line-color': '#1f8a7a', 'line-opacity': 0.55,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 13.5, 2.5, 15, 4, 17, 6, 19, 10],
-          'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, 3, 15, 6, 17, 11, 19, 20]
+          'line-color': '#0284c7', 'line-opacity': 0.78,
+          'line-dasharray': [2.4, 1.1],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 13.5, 3, 15, 4.8, 17, 7, 19, 11],
+          'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, 3.5, 15, 6.5, 17, 11.5, 19, 21]
         }
       },
       {
         id: 'arcade-r', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 13.5,
-        filter: ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
-        layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
+        filter: [
+          'all',
+          ['in', ['get', 'class'], ['literal', ['major', 'secondary']]],
+          ['!=', ['coalesce', ['get', 'bridge'], 0], 1],
+          ['!=', ['coalesce', ['get', 'bridge'], ''], 'yes'],
+          ['==', ['index-of', '高架', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '快速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '高速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '大橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '國道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '交流道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '隧道', ['coalesce', ['get', 'name'], '']], -1]
+        ],
+        layout: { visibility: 'none', 'line-cap': 'butt', 'line-join': 'round' },
         paint: {
-          'line-color': '#1f8a7a', 'line-opacity': 0.55,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 13.5, 2.5, 15, 4, 17, 6, 19, 10],
-          'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, -3, 15, -6, 17, -11, 19, -20]
+          'line-color': '#0284c7', 'line-opacity': 0.78,
+          'line-dasharray': [2.4, 1.1],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 13.5, 3, 15, 4.8, 17, 7, 19, 11],
+          'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, -3.5, 15, -6.5, 17, -11.5, 19, -21]
         }
       },
-      // 夜間亮路提示（主要道路明顯暖金發亮）
+      // 夜間亮路提示（v30：僅套用於平面主要道路，嚴格排除高架橋／跨河橋梁／匝道避免整座橋發出過大黃光帶）
       {
         id: 'bright-road', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 12,
-        filter: ['==', ['get', 'class'], 'major'],
+        filter: [
+          'all',
+          ['==', ['get', 'class'], 'major'],
+          ['!=', ['coalesce', ['get', 'bridge'], 0], 1],
+          ['!=', ['coalesce', ['get', 'bridge'], ''], 'yes'],
+          ['==', ['index-of', '高架', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '快速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '高速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '大橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '國道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '交流道', ['coalesce', ['get', 'name'], '']], -1]
+        ],
         layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#fde68a', 'line-opacity': 0.34, 'line-width': roadWidth(4.5) }
+        paint: { 'line-color': '#fde68a', 'line-opacity': 0.28, 'line-width': roadWidth(3.0) }
       },
-      // 晴天找蔭：建築影（加深對比度讓陰影清楚易讀，依高度三級近似平移）
+      // 晴天找蔭：建築影（v29 再加深冷靛藍高對比度，讓找蔭路線一眼與建物側面及日照路面區分）
       {
         id: 'building-shadow-low', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['<', ['coalesce', ['get', 'height'], 6], 12],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#1e2f42', 'fill-opacity': 0.44, 'fill-translate': [-6, -4], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#0f2238', 'fill-opacity': 0.58, 'fill-translate': [-6, -4], 'fill-translate-anchor': 'map' }
       },
       {
         id: 'building-shadow-mid', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['all', ['>=', ['coalesce', ['get', 'height'], 6], 12], ['<', ['coalesce', ['get', 'height'], 6], 30]],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#1e2f42', 'fill-opacity': 0.48, 'fill-translate': [-18, -12], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#0d1e33', 'fill-opacity': 0.62, 'fill-translate': [-18, -12], 'fill-translate-anchor': 'map' }
       },
       {
         id: 'building-shadow-high', type: 'fill', source: 'merged', 'source-layer': 'building', minzoom: 13,
         filter: ['>=', ['coalesce', ['get', 'height'], 6], 30],
         layout: { visibility: 'none' },
-        paint: { 'fill-color': '#182636', 'fill-opacity': 0.52, 'fill-translate': [-40, -26], 'fill-translate-anchor': 'map' }
+        paint: { 'fill-color': '#091829', 'fill-opacity': 0.66, 'fill-translate': [-40, -26], 'fill-translate-anchor': 'map' }
       },
       // 樹影與行道樹（小綠點，放大才出現）
       {
         id: 'tree-shadow', type: 'circle', source: 'merged', 'source-layer': 'tree', minzoom: 15.5,
         layout: { visibility: 'none' },
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 3.5, 19, 8], 'circle-color': '#23402c', 'circle-opacity': 0.50, 'circle-translate': [-5, -3], 'circle-translate-anchor': 'map' }
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15.5, 4, 19, 9], 'circle-color': '#143320', 'circle-opacity': 0.62, 'circle-translate': [-5, -3], 'circle-translate-anchor': 'map' }
       },
       { id: 'tree', type: 'circle', source: 'merged', 'source-layer': 'tree', minzoom: 16.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 16.5, 2, 19, 5], 'circle-color': c.tree, 'circle-opacity': 0.85 } },
       // 建築底面碰撞層與 3D 低飽和素面建築
@@ -182,7 +225,20 @@ function styleFor(c) {
       // 標籤（自動避讓、沿路排字）
       { id: 'water-label', type: 'symbol', source: 'merged', 'source-layer': 'waterway', minzoom: 11, filter: ['==', ['get', 'class'], 'river'], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 13, 'text-padding': 12, 'text-allow-overlap': false }, paint: { 'text-color': c.waterLabel, 'text-halo-color': c.halo, 'text-halo-width': 1.4 } },
       { id: 'place-label', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 10, maxzoom: 16, filter: ['all', ['==', ['get', 'cat'], 'place'], ['<=', ['get', 'rank'], 2]], layout: { 'text-field': ['get', 'name'], 'text-size': ['match', ['get', 'rank'], 1, 15, 13], 'text-padding': 12, 'text-allow-overlap': false }, paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } },
-      { id: 'road-label-major', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 13, filter: ['all', ['==', ['get', 'class'], 'major'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 12.5, 'symbol-spacing': 520, 'text-padding': 16, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25, 'symbol-sort-key': 1 }, paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } },
+      {
+        id: 'road-label-major', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 13,
+        filter: [
+          'all',
+          ['==', ['get', 'class'], 'major'],
+          ['!=', ['get', 'name'], ''],
+          ['==', ['index-of', '高架', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '快速道路', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '高速公路', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1]
+        ],
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 12.5, 'symbol-spacing': 520, 'text-padding': 18, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25, 'symbol-sort-key': 5 },
+        paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.8 }
+      },
       { id: 'road-label-secondary', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 15, filter: ['all', ['==', ['get', 'class'], 'secondary'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11.5, 'symbol-spacing': 460, 'text-padding': 16, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.7 } },
       { id: 'road-label-minor', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 17, filter: ['all', ['==', ['get', 'class'], 'minor'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11, 'symbol-spacing': 420, 'text-padding': 16, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } },
       { id: 'poi-label', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 15.5, filter: ['all', ['==', ['get', 'rank'], 1], ['!=', ['get', 'cat'], 'place']], layout: { 'text-field': ['get', 'name'], 'text-size': 11.5, 'text-padding': 18, 'text-allow-overlap': false, 'symbol-sort-key': 10 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } },
@@ -347,6 +403,9 @@ map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAc
 
 function addGameLayers() {
   registerCrowdSprites();
+  // v29：掛載真實 OSM 3D 高架橋／跨河橋梁／斜坡匝道（含動態陰影層與 3D 車流）
+  if (window.Viaduct3D) window.Viaduct3D.attachToMap(map);
+
   const add = (id, src) => { if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: src }); };
   add('cases', caseData);
   add('stores', buildStoreData());
@@ -365,9 +424,24 @@ function addGameLayers() {
   add('crowd-vehs', fc([]));
 
   const L = (o) => { if (!map.getLayer(o.id)) map.addLayer(o); };
-  L({ id: 'mrt-line', type: 'line', source: 'mrt-lines', maxzoom: 17.5, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.4, 15, 2.6], 'line-opacity': 0.6 } });
+  L({ id: 'mrt-line', type: 'line', source: 'mrt-lines', maxzoom: 17.5, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.4, 15, 2.4], 'line-opacity': 0.58 } });
   L({ id: 'station-dot', type: 'circle', source: 'stations', minzoom: 12.5, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 3, 16, 5.5], 'circle-color': '#fff', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 2 } });
-  L({ id: 'station-label', type: 'symbol', source: 'stations', minzoom: 14, layout: { 'text-field': ['concat', ['get', 'code'], ' ', ['get', 'name']], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-padding': 16, 'text-allow-overlap': false }, paint: { 'text-color': night ? '#dde3ec' : '#202124', 'text-halo-color': night ? '#1e2430' : '#fff', 'text-halo-width': 1.8 } });
+  L({
+    id: 'station-label', type: 'symbol', source: 'stations', minzoom: 14,
+    filter: ['!=', ['coalesce', ['get', 'hideLbl'], false], true],
+    layout: {
+      'text-field': ['concat', ['get', 'code'], ' ', ['get', 'name']],
+      'text-size': 11,
+      'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+      'text-radial-offset': 1.05,
+      'text-justify': 'auto',
+      'text-padding': 22,
+      'text-allow-overlap': false,
+      'text-optional': true,
+      'symbol-sort-key': 2
+    },
+    paint: { 'text-color': night ? '#dde3ec' : '#202124', 'text-halo-color': night ? '#1e2430' : '#fff', 'text-halo-width': 2 }
+  });
   L({ id: 'store-dot', type: 'circle', source: 'stores', minzoom: 14.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 4.5, 'circle-color': '#188038', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.4 } });
   L({ id: 'nav-line', type: 'line', source: 'nav-route', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1a73e8', 'line-width': 4, 'line-dasharray': [2, 1.8], 'line-opacity': 0.9 } });
   L({ id: 'nav-pt', type: 'circle', source: 'nav-route', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 7, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
@@ -380,10 +454,25 @@ function addGameLayers() {
   L({ id: 'route-pt', type: 'circle', source: 'route-pts', paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'k'], 'start', '#188038', '#d93025'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
   L({ id: 'route-pt-label', type: 'symbol', source: 'route-pts', layout: { 'text-field': ['get', 'label'], 'text-size': 10, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
   L({ id: 'case-pin', type: 'circle', source: 'cases', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 8], 'circle-color': '#d93025', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
-  L({ id: 'case-label', type: 'symbol', source: 'cases', minzoom: 13.5, layout: { 'text-field': ['get', 'id'], 'text-size': 10.5, 'text-offset': [0, 1.15], 'text-anchor': 'top', 'text-padding': 16, 'text-allow-overlap': false }, paint: { 'text-color': '#a50e0e', 'text-halo-color': '#fff', 'text-halo-width': 1.7 } });
+  L({
+    id: 'case-label', type: 'symbol', source: 'cases', minzoom: 13.5,
+    filter: ['!=', ['coalesce', ['get', 'hideLbl'], false], true],
+    layout: {
+      'text-field': ['get', 'id'],
+      'text-size': 10.5,
+      'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+      'text-radial-offset': 1.15,
+      'text-justify': 'auto',
+      'text-padding': 20,
+      'text-allow-overlap': false,
+      'text-optional': true,
+      'symbol-sort-key': 1
+    },
+    paint: { 'text-color': '#a50e0e', 'text-halo-color': '#fff', 'text-halo-width': 2 }
+  });
   L({ id: 'micro-cross-line', type: 'line', source: 'micro-crossings', minzoom: 16, paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-dasharray': [0.55, 0.45], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 4, 19, 12] } });
   L({ id: 'micro-exit-dot', type: 'circle', source: 'micro-exits', minzoom: 15.8, paint: { 'circle-radius': 4, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
-  L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 16, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 10.5, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 6, 'text-allow-overlap': false }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+  L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 16, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 10.5, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false, 'symbol-sort-key': 4 }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
   L({ id: 'stops36-dot', type: 'circle', source: 'stops36-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 7, 'circle-color': '#dc2626', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
   L({ id: 'stops36-lbl', type: 'symbol', source: 'stops36-src', layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 9.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
   L({ id: 'special-dot', type: 'circle', source: 'special-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 6, 'circle-color': '#f59e0b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
@@ -391,7 +480,59 @@ function addGameLayers() {
   L({ id: 'crowd-vehs-icon', type: 'symbol', source: 'crowd-vehs', minzoom: 15.8, layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.8, 0.48, 18.5, 0.92], 'icon-allow-overlap': false, 'icon-padding': 6 } });
 
   applyToggles();
+  updateSafeAreaLabels();
   if (extraVis.crowds && !simCrowd.timer) startCrowd();
+}
+
+// v28 #5：動態標記靠近左面板、右工具列、小地圖或螢幕四緣的 CASE／捷運標籤，避免任何標籤被切半或局部重疊
+function updateSafeAreaLabels() {
+  if (!map || !map.getSource('cases') || !map.getSource('stations')) return;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 720;
+  const searchEl = document.getElementById('searchCard');
+  const toolsEl = document.getElementById('tools');
+  const miniEl = document.getElementById('minimapWidget');
+  const infoEl = document.getElementById('info');
+
+  const blocked = [];
+  const pushRect = (el, pad) => {
+    if (!el || el.hidden) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      blocked.push({ x1: r.left - pad, y1: r.top - pad, x2: r.right + pad, y2: r.bottom + pad });
+    }
+  };
+  pushRect(searchEl, 44);
+  pushRect(toolsEl, 58);
+  pushRect(miniEl, 40);
+  pushRect(infoEl, 24);
+
+  const isClipped = (lon, lat, halfW, halfH) => {
+    const px = map.project([lon, lat]);
+    if (px.x < halfW + 6 || px.x > vw - halfW - 6 || px.y < halfH + 6 || px.y > vh - 40) return true;
+    for (const r of blocked) {
+      if (px.x + halfW > r.x1 && px.x - halfW < r.x2 && px.y + halfH > r.y1 && px.y - halfH < r.y2) return true;
+    }
+    return false;
+  };
+
+  let casesChanged = false;
+  for (const f of caseData.features) {
+    const [lon, lat] = f.geometry.coordinates;
+    const hide = isClipped(lon, lat, 46, 18);
+    if (!!f.properties.hideLbl !== hide) { f.properties.hideLbl = hide; casesChanged = true; }
+  }
+  if (casesChanged) map.getSource('cases').setData(caseData);
+
+  let stChanged = false;
+  for (const f of stationData.features) {
+    const [lon, lat] = f.geometry.coordinates;
+    const hide = isClipped(lon, lat, 64, 18);
+    if (!!f.properties.hideLbl !== hide) { f.properties.hideLbl = hide; stChanged = true; }
+  }
+  if (stChanged) map.getSource('stations').setData(stationData);
 }
 
 function setVis(ids, on) {
@@ -448,30 +589,79 @@ function openCaseModal(caseId) {
 }
 window.openCaseModal = openCaseModal;
 
+function normalizeBackpackItems(rawItems) {
+  if (!Array.isArray(rawItems)) return [];
+  const merged = [];
+  for (const raw of rawItems) {
+    if (!raw || !raw.name) continue;
+    const id = raw.id || ('item_' + raw.name);
+    const qty = (typeof raw.qty === 'number' && raw.qty > 0) ? Math.floor(raw.qty) : 1;
+    const existing = merged.find(x => x.id === id);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      merged.push({
+        id,
+        name: raw.name,
+        use: raw.use || raw.desc || raw.effect || '',
+        effect: raw.effect || raw.use || `已使用【${raw.name}】！`,
+        kind: raw.kind || 'tool',
+        source: raw.source || '雙北門市補給',
+        qty,
+        boughtAt: raw.boughtAt || Date.now()
+      });
+    }
+  }
+  return merged;
+}
+
 function loadBackpack() {
   const cfg = (typeof WALLET_CONFIG !== 'undefined' && WALLET_CONFIG) ? WALLET_CONFIG : { startingMoney: 200, startingTokens: 0 };
   const defMoney = cfg.startingMoney ?? 200;
-  backpack = { money: defMoney, tokens: cfg.startingTokens ?? 0, items: [] };
+  backpack = { version: 1, money: defMoney, tokens: cfg.startingTokens ?? 0, items: [], questionnaireDone: false };
   try {
     const raw = localStorage.getItem(BACKPACK_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      const items = Array.isArray(p?.items) ? p.items : [];
-      // 若無已購道具卻殘留舊版金額（如 $160），自動對齊正檔初始 $200
-      const money = (typeof p?.money === 'number' && (items.length > 0 || p.money >= defMoney)) ? p.money : defMoney;
-      backpack = { money, tokens: p?.tokens || 0, items };
+      if (p && typeof p === 'object') {
+        const items = normalizeBackpackItems(p.items);
+        // 完整保留使用者已購道具與實際餘額，絕不清掉既有道具或誤覆寫已花金額
+        const money = (typeof p.money === 'number' && p.money >= 0) ? p.money : defMoney;
+        const tokens = (typeof p.tokens === 'number' && p.tokens >= 0) ? p.tokens : 0;
+        backpack = {
+          version: 1,
+          money,
+          tokens,
+          items,
+          questionnaireDone: !!p.questionnaireDone
+        };
+        // 若舊存檔缺少 version:1，升級補寫讓正檔與副檔立即雙向同步（不改動餘額與道具）
+        if (p.version !== 1) {
+          try { localStorage.setItem(BACKPACK_KEY, JSON.stringify(backpack)); } catch (_) {}
+        }
+      }
     }
   } catch (_) {}
   updateWalletUI();
 }
 function saveBackpack() {
-  try { localStorage.setItem(BACKPACK_KEY, JSON.stringify(backpack)); } catch (_) {}
+  try {
+    backpack.version = 1;
+    localStorage.setItem(BACKPACK_KEY, JSON.stringify(backpack));
+  } catch (_) {}
   updateWalletUI();
 }
 function updateWalletUI() {
   const el = document.getElementById('walletMini');
   if (el) el.textContent = `$${backpack.money}`;
+  const bagModal = document.getElementById('bagModal');
+  if (bagModal && !bagModal.hidden) openBag();
+  const shopSub = document.getElementById('shopSub');
+  if (shopSub) shopSub.textContent = `餘額：$${backpack.money}・代幣 ${backpack.tokens || 0}（正檔／副檔共用錢包・即時同步）`;
 }
+window.addEventListener('storage', (e) => {
+  if (e && e.key === BACKPACK_KEY) loadBackpack();
+});
 
 function getStoreItems(store) {
   const b = (store && store.brand) || 'other';
@@ -502,43 +692,58 @@ function openShop(storeId) {
   const s = STORES.find(x => (x.id || x.name) === storeId) || nearbyStore;
   if (!s) return;
   document.getElementById('shopTitle').textContent = s.name;
-  document.getElementById('shopSub').textContent = `餘額：$${backpack.money}（與正檔共用錢包）`;
+  document.getElementById('shopSub').textContent = `餘額：$${backpack.money}・代幣 ${backpack.tokens || 0}（正檔／副檔共用錢包・即時同步）`;
   document.getElementById('shopBody').innerHTML = getStoreItems(s).map(it => `
     <div class="shop-row">
       <div><strong>${escapeHtml(it.name)}</strong><small>${escapeHtml(it.desc)}</small></div>
-      <button type="button" class="chip active-chip" onclick="window.__buyItem('${escapeHtml(it.id)}','${escapeHtml(it.name)}',${it.price},'${escapeHtml(it.effect)}')">$${it.price} 購買</button>
+      <button type="button" class="chip active-chip" onclick="window.__buyItem('${escapeHtml(it.id)}','${escapeHtml(it.name)}',${it.price},'${escapeHtml(it.effect)}','${escapeHtml(it.desc)}','${escapeHtml(s.name)}')">$${it.price} 購買</button>
     </div>
   `).join('');
   document.getElementById('shopModal').hidden = false;
 }
 window.openShop = openShop;
 
-window.__buyItem = (id, name, price, effect) => {
+window.__buyItem = (id, name, price, effect, desc, source) => {
   if (backpack.money < price) { showToast('餘額不足'); return; }
   backpack.money -= price;
-  backpack.items.push({ id, name, effect, boughtAt: Date.now() });
+  const existing = backpack.items.find(x => x.id === id);
+  if (existing) {
+    existing.qty = (existing.qty || 1) + 1;
+  } else {
+    backpack.items.push({
+      id,
+      name,
+      use: desc || effect || '',
+      effect: effect || `已使用【${name}】！`,
+      kind: 'tool',
+      source: source || '副檔門市補給',
+      qty: 1,
+      boughtAt: Date.now()
+    });
+  }
   saveBackpack();
-  document.getElementById('shopSub').textContent = `餘額：$${backpack.money}（與正檔共用錢包）`;
-  showToast(`已購買【${name}】（餘額 $${backpack.money}）`);
+  document.getElementById('shopSub').textContent = `餘額：$${backpack.money}・代幣 ${backpack.tokens || 0}（正檔／副檔共用錢包・即時同步）`;
+  showToast(`已購買【${name}】（餘額 $${backpack.money}，已同步正檔背包）`);
 };
 
 function openBag() {
-  document.getElementById('bagSub').textContent = `餘額：$${backpack.money}（與正檔共用錢包）`;
+  document.getElementById('bagSub').textContent = `餘額：$${backpack.money}・代幣 ${backpack.tokens || 0}（正檔／副檔共用錢包與道具・即時同步）`;
   document.getElementById('bagBody').innerHTML = backpack.items.length
     ? backpack.items.map((it, idx) => `
       <div class="shop-row">
-        <span>${escapeHtml(it.name)}</span>
+        <div><strong>${escapeHtml(it.name)}</strong>${(it.qty || 1) > 1 ? ` ×${it.qty}` : ''}${it.use ? `<small>${escapeHtml(it.use)}</small>` : ''}</div>
         <button type="button" class="chip active-chip" onclick="window.__useItem(${idx})">使用</button>
       </div>
     `).join('')
-    : '<p style="color:#5f6368">背包目前沒有道具，切換「步行遊戲」走近門市即可採購。</p>';
+    : '<p style="color:#5f6368">背包目前沒有道具，切換「步行遊戲」走近門市即可採購，購買後正檔與副檔即時同步。</p>';
   document.getElementById('bagModal').hidden = false;
 }
 window.__useItem = (idx) => {
   const it = backpack.items[idx];
   if (!it) return;
   const msg = it.effect || `已使用【${it.name}】！`;
-  backpack.items.splice(idx, 1);
+  if ((it.qty || 1) > 1) it.qty -= 1;
+  else backpack.items.splice(idx, 1);
   saveBackpack();
   openBag();
   showToast(msg);
@@ -572,14 +777,14 @@ function updateNav() {
   if (walking && d < 35) { showToast(`已抵達【${activeNav.name}】！`); clearNav(); }
 }
 
-// ── 晴天找蔭 / 雨天騎樓 / 夜間亮路（v24 Cool Map 核心） ──
+// ── 晴天找蔭 / 雨天騎樓 / 夜間亮路（v29 高對比＋高架橋同步陰影＋騎樓區隔色） ──
 const LEGENDS = {
-  shade: '<span class="sw" style="background:rgba(43,58,74,.45)"></span>建築影（依日期時間推估）' +
-         '<span class="dot" style="background:rgba(51,80,60,.55)"></span>樹影<br>' +
-         '影子長度依建築高度分三級近似，實際會受雲、周邊建築影響，是估計不是實測。',
-  rain: '<span class="ln" style="background:#1f8a7a"></span>騎樓推估走廊（沿主要／次要道路兩側）<br>' +
+  shade: '<span class="sw" style="background:rgba(13,30,51,.66)"></span>建築與高架橋影（同太陽方位即時推估）' +
+         '<span class="dot" style="background:rgba(20,51,32,.65)"></span>樹影<br>' +
+         '影子方向依日期時間即時計算（建築與立體高架橋使用同一方位與高度公式），實際會受雲層影響。',
+  rain: '<span class="ln" style="background:#0284c7;border-bottom:2px dashed #e0f2fe"></span>騎樓推估走廊（青藍虛線，已排除高架橋與跨河橋梁、與捷運綠線區隔）<br>' +
         '騎樓資料推估、避積水未接官方資料：不是每段都有騎樓，積水路段請現場確認。',
-  night: '<span class="dot" style="background:#fdd663"></span>路燈與光暈（OpenStreetMap 路燈點位）' +
+  night: '<span class="dot" style="background:#fdd663"></span>路燈與高架橋燈（OpenStreetMap 路燈點位）' +
          '<span class="ln" style="background:rgba(253,214,99,.7)"></span>主要道路較亮路線提示（推估）<br>' +
          '路燈點位可能不完整（OSM 資料稀疏），實際亮度請現場確認。'
 };
@@ -608,13 +813,16 @@ function updateSun() {
   if (coolMode === 'shade') {
     info.textContent = sun.altDeg <= 1
       ? `${fmtHour(hour)} 太陽還很低（高度約 ${sun.altDeg.toFixed(0)}°），影子很長、估計誤差大。`
-      : `${fmtHour(hour)} 太陽在${compass(sun.azDeg)}方（方位約 ${sun.azDeg.toFixed(0)}°、高度約 ${sun.altDeg.toFixed(0)}°），影子朝${compass(shadowBearing)}。估計值。`;
+      : `${fmtHour(hour)} 太陽在${compass(sun.azDeg)}方（方位約 ${sun.azDeg.toFixed(0)}°、高度約 ${sun.altDeg.toFixed(0)}°），建築與高架橋影子朝${compass(shadowBearing)}。`;
   } else if (coolMode === 'rain') {
-    info.textContent = '雨天先走騎樓推估走廊，再看現場有沒有積水。';
+    info.textContent = '雨天先走青藍虛線騎樓推估走廊（已排除高架橋），再看現場有沒有積水。';
   } else if (coolMode === 'night') {
     info.textContent = '夜間走有路燈的主要道路，通常比較亮。';
   } else {
     info.textContent = '';
+  }
+  if (window.Viaduct3D) {
+    window.Viaduct3D.setTheme({ night, coolMode, sunAzDeg: sun.azDeg, sunAltDeg: sun.altDeg, is3d });
   }
   if (!map.getLayer('building-shadow-low')) return;
   const mpp = 156543.03 * Math.cos(25.03 * Math.PI / 180) / Math.pow(2, map.getZoom());
@@ -629,14 +837,17 @@ function updateSun() {
   setShadow('building-shadow-mid', 18);
   setShadow('building-shadow-high', 40);
   setShadow('tree-shadow', 6);
-  const op = sun.altDeg <= 1 ? 0.34 : Math.min(0.56, 0.42 + sun.altDeg / 200);
-  for (const id of ['building-shadow-low', 'building-shadow-mid', 'building-shadow-high']) {
-    if (map.getLayer(id)) map.setPaintProperty(id, 'fill-opacity', op);
-  }
+  // v28 #4：加深陰影對比度，讓找蔭走廊與建物側面一眼區分
+  const opLow = sun.altDeg <= 1 ? 0.48 : Math.min(0.64, 0.54 + sun.altDeg / 260);
+  const opMid = sun.altDeg <= 1 ? 0.52 : Math.min(0.68, 0.58 + sun.altDeg / 260);
+  const opHigh = sun.altDeg <= 1 ? 0.56 : Math.min(0.72, 0.62 + sun.altDeg / 260);
+  if (map.getLayer('building-shadow-low')) map.setPaintProperty('building-shadow-low', 'fill-opacity', opLow);
+  if (map.getLayer('building-shadow-mid')) map.setPaintProperty('building-shadow-mid', 'fill-opacity', opMid);
+  if (map.getLayer('building-shadow-high')) map.setPaintProperty('building-shadow-high', 'fill-opacity', opHigh);
 }
 
 function setNight(on) {
-  if (night === on) { applyToggles(); return; }
+  if (night === on) { applyToggles(); updateSun(); return; }
   night = on;
   document.getElementById('btnNight').setAttribute('aria-pressed', String(night));
   document.body.classList.toggle('night', night);
@@ -660,9 +871,10 @@ function setCoolMode(mode) {
   setNight(mode === 'night');
   applyToggles();
   updateSun();
+  setTimeout(updateSafeAreaLabels, 60);
 }
 
-// ── 路線蔭涼／騎樓／路燈覆蓋估計 ──
+// ── 路線蔭涼／騎樓／路燈覆蓋估計（v29：晴天找蔭同步納入高架橋陰影） ──
 function sampleCoverage(pts) {
   const layers = coolMode === 'rain' ? ['arcade-l', 'arcade-r']
     : coolMode === 'night' ? ['lamp-glow']
@@ -679,8 +891,9 @@ function sampleCoverage(pts) {
       const t = k / n, lon = a[0] + (b[0] - a[0]) * t, lat = a[1] + (b[1] - a[1]) * t;
       const px = map.project([lon, lat]);
       const f = map.queryRenderedFeatures([[px.x - pad, px.y - pad], [px.x + pad, px.y + pad]], { layers: avail });
+      const inViaductShade = (coolMode === 'shade' && window.Viaduct3D && window.Viaduct3D.isInViaductShadow(lon, lat));
       total++;
-      if (f.length) hit++;
+      if (f.length || inViaductShade) hit++;
     }
   }
   return total ? hit / total : null;
@@ -745,8 +958,56 @@ function updateMeasure() {
     : '量距離：點擊地圖新增量測點（0 m）';
 }
 
-// ── 搜尋索引（案件／門市／捷運／台鐵高鐵／41 特區） ──
+// ── 搜尋索引（案件／門市／捷運／台鐵高鐵／41 特區／v30 高架橋・跨河橋梁・主要道路） ──
+const MAJOR_ROADS_AND_BRIDGES = [
+  // 高架快速道路與國道高架
+  { name: '建國高架道路', aliases: '建國快速道路 建國南北路高架 建國高架', sub: '高架快速道路・大安／中山區', lon: 121.5372, lat: 25.0445, zoom: 16.4, pitch: 56, body: '貫穿台北市中心的南北向立體高架快速道路，於市民大道交會雙層立體交流道。' },
+  { name: '市民大道高架道路', aliases: '市民大道高架 市民高架', sub: '高架快速道路・中正／中山／大安／松山／信義區', lon: 121.5335, lat: 25.0462, zoom: 16.3, pitch: 56, body: '東西向立體高架快速道路，跨越建國高架道路與台北車站北側。' },
+  { name: '環河快速道路', aliases: '環河南路快速道路 環河北路高架 環快', sub: '高架快速道路・萬華／大同／士林區', lon: 121.5058, lat: 25.0488, zoom: 16.0, pitch: 55, body: '沿淡水河東岸南北向立體快速道路，與忠孝橋、中興橋、台北橋立體銜接。' },
+  { name: '新北環河快速道路', aliases: '新北環快 三重環快', sub: '高架快速道路・三重／板橋／永和區', lon: 121.4955, lat: 25.0535, zoom: 15.8, pitch: 55, body: '沿淡水河西岸與新店溪高架快速道路。' },
+  { name: '洲美快速道路', aliases: '洲美快 洲美高架', sub: '高架快速道路・士林／北投區', lon: 121.5042, lat: 25.1065, zoom: 15.8, pitch: 55, body: '連接社子、士林與北投大度路之立體高架快速道路。' },
+  { name: '新生高架道路', aliases: '新生北路高架 新生高架', sub: '高架快速道路・中山／中正區', lon: 121.5276, lat: 25.0565, zoom: 16.2, pitch: 55, body: '貫穿中山區之南北向立體高架道路。' },
+  { name: '水源快速道路', aliases: '水源快', sub: '高架快速道路・中正／文山／萬華區', lon: 121.5288, lat: 25.0135, zoom: 16.0, pitch: 55, body: '沿新店溪北岸之立體快速道路。' },
+  { name: '基隆路高架道路', aliases: '基隆路高架', sub: '高架快速道路・大安／信義區', lon: 121.5465, lat: 25.0195, zoom: 16.2, pitch: 55, body: '連接福和橋、公館與敦化南路之立體高架。' },
+  { name: '中山高速公路（國道一號高架）', aliases: '國道1號 國道一號 汐止五股高架 五楊高架 圓山高架', sub: '國道高架路段・士林／中山／三重／五股', lon: 121.5235, lat: 25.0762, zoom: 15.8, pitch: 55, body: '國道一號中山高與汐止五股高架雙層高架路段。' },
+  { name: '福爾摩沙高速公路（國道三號高架）', aliases: '國道3號 國道三號 北二高', sub: '國道高架路段・新店／中和／土城／南港', lon: 121.5190, lat: 24.9785, zoom: 15.6, pitch: 55, body: '國道三號高架與交流道立體路段。' },
+  { name: '台64線 八里新店快速公路', aliases: '台64 東西向快速公路', sub: '高架快速道路・三重／板橋／中和', lon: 121.4725, lat: 25.0275, zoom: 15.6, pitch: 55, body: '新北東西向立體高架快速公路。' },
+  // 主要跨河橋梁
+  { name: '忠孝橋', aliases: '忠孝大橋 忠孝橋匝道', sub: '跨河橋梁・台北車站／北門 ↔ 三重', lon: 121.5015, lat: 25.0518, zoom: 15.8, pitch: 56, body: '跨越淡水河連接台北市中正／大同區與新北市三重區之主要跨河高架橋。' },
+  { name: '台北橋', aliases: '臺北橋 台北大橋 臺北大橋', sub: '跨河橋梁・大同區 ↔ 三重區', lon: 121.5078, lat: 25.0633, zoom: 15.8, pitch: 56, body: '跨越淡水河連接民權西路與三重重新路之著名跨河大橋。' },
+  { name: '華江橋', aliases: '華江大橋', sub: '跨河橋梁・萬華區 ↔ 板橋區', lon: 121.4835, lat: 25.0338, zoom: 15.8, pitch: 56, body: '跨越新店溪連接萬華和平西路與板橋文化路。' },
+  { name: '華中橋', aliases: '華中大橋', sub: '跨河橋梁・萬華區 ↔ 中和區', lon: 121.4958, lat: 25.0128, zoom: 15.8, pitch: 56, body: '跨越新店溪連接萬華萬大路與中和景平路。' },
+  { name: '中興橋', aliases: '中興大橋', sub: '跨河橋梁・萬華西門 ↔ 三重區', lon: 121.4945, lat: 25.0462, zoom: 15.8, pitch: 56, body: '跨越淡水河連接萬華成都路與三重成功路。' },
+  { name: '重陽橋', aliases: '重陽大橋', sub: '跨河橋梁・士林區 ↔ 三重區', lon: 121.5035, lat: 25.0848, zoom: 15.8, pitch: 56, body: '跨越淡水河連接士林中正路與三重集賢路。' },
+  { name: '中正橋', aliases: '中正大橋', sub: '跨河橋梁・中正區 ↔ 永和區', lon: 121.5152, lat: 25.0192, zoom: 15.8, pitch: 56, body: '跨越新店溪連接重慶南路與永和路。' },
+  { name: '福和橋', aliases: '福和大橋', sub: '跨河橋梁・公館 ↔ 永和區', lon: 121.5318, lat: 25.0045, zoom: 15.8, pitch: 56, body: '跨越新店溪連接基隆路與永和林森路。' },
+  { name: '永福橋', aliases: '永福大橋', sub: '跨河橋梁・公館 ↔ 永和區', lon: 121.5258, lat: 25.0108, zoom: 15.8, pitch: 56, body: '跨越新店溪連接思源街與永和福和路。' },
+  { name: '光復橋', aliases: '光復大橋', sub: '跨河橋梁・萬華區 ↔ 板橋區', lon: 121.4865, lat: 25.0218, zoom: 15.8, pitch: 56, body: '跨越新店溪連接西園路與板橋中山路。' },
+  { name: '新北大橋', aliases: '新北環快大橋', sub: '跨河橋梁・三重區（斜張橋）', lon: 121.4820, lat: 25.0485, zoom: 15.8, pitch: 56, body: '跨越二重疏洪道之指標性斜張橋。' },
+  { name: '民權大橋', aliases: '民權東路橋', sub: '跨河橋梁・松山區 ↔ 內湖區', lon: 121.5735, lat: 25.0688, zoom: 15.8, pitch: 56, body: '跨越基隆河連接民權東路五段與六段。' },
+  { name: '麥帥一橋', aliases: '麥帥二橋', sub: '跨河橋梁・松山區 ↔ 內湖區', lon: 121.5718, lat: 25.0558, zoom: 15.8, pitch: 56, body: '跨越基隆河連接南京東路與內湖南京東路六段。' },
+  { name: '大直橋', aliases: '大直大橋', sub: '跨河橋梁・中山區 ↔ 大直', lon: 121.5458, lat: 25.0752, zoom: 15.8, pitch: 56, body: '跨越基隆河連接復興北路車行地下道與大直北安路。' },
+  { name: '百齡橋', aliases: '百齡大橋', sub: '跨河橋梁・士林區 ↔ 社子', lon: 121.5175, lat: 25.0912, zoom: 15.8, pitch: 56, body: '跨越基隆河連接中正路與社子。' },
+  // 雙北主要平面幹道
+  { name: '忠孝東路', aliases: '忠孝東路一段 忠孝東路二段 忠孝東路三段 忠孝東路四段', sub: '主要道路・中正／大安／信義區', lon: 121.5335, lat: 25.0422, zoom: 16.0, pitch: 48, body: '台北市核心東西向幹道。' },
+  { name: '忠孝西路', aliases: '忠孝西路一段 台北車站前', sub: '主要道路・中正區', lon: 121.5155, lat: 25.0468, zoom: 16.2, pitch: 48, body: '台北車站前核心東西向大道。' },
+  { name: '中山北路', aliases: '中山北路一段 中山北路二段 中山北路三段', sub: '主要道路・中山／士林區', lon: 121.5226, lat: 25.0565, zoom: 16.0, pitch: 48, body: '台北市南北向林蔭大道。' },
+  { name: '南京東路', aliases: '南京東路一段 南京東路二段 南京東路三段', sub: '主要道路・中山／松山區', lon: 121.5372, lat: 25.0520, zoom: 16.0, pitch: 48, body: '台北金融商圈東西向主幹道。' },
+  { name: '仁愛路', aliases: '仁愛路二段 仁愛路三段 仁愛路四段', sub: '主要道路・中正／大安區', lon: 121.5385, lat: 25.0378, zoom: 16.0, pitch: 48, body: '林蔭東西向大道。' },
+  { name: '信義路', aliases: '信義路二段 信義路三段 信義路四段', sub: '主要道路・大安／信義區', lon: 121.5435, lat: 25.0332, zoom: 16.0, pitch: 48, body: '連接中正紀念堂、大安森林公園與台北 101。' },
+  { name: '建國北路／建國南路', aliases: '建國北路一段 建國南路一段 建國花市', sub: '主要道路・中山／大安區（建國高架橋下道路）', lon: 121.5372, lat: 25.0415, zoom: 16.5, pitch: 52, body: '位於建國高架道路下方之地面幹道，步行模式可於橋下通行。' },
+  { name: '中華路', aliases: '中華路一段 西門町', sub: '主要道路・萬華／中正區', lon: 121.5086, lat: 25.0422, zoom: 16.2, pitch: 48, body: '西門町與北門間之主要林蔭幹道。' },
+  { name: '館前路', aliases: '站前商圈', sub: '主要道路・中正區', lon: 121.5146, lat: 25.0445, zoom: 16.5, pitch: 48, body: '台北車站前商圈主要道路。' },
+  { name: '板橋文化路', aliases: '文化路一段 文化路二段 新板特區', sub: '主要道路・板橋區', lon: 121.4638, lat: 25.0165, zoom: 16.0, pitch: 48, body: '板橋核心主幹道。' },
+  { name: '縣民大道', aliases: '縣民大道二段 板橋車站', sub: '主要道路・板橋區', lon: 121.4635, lat: 25.0135, zoom: 16.0, pitch: 48, body: '新板特區核心幹道。' }
+];
+
+function normSearchStr(s) {
+  return String(s || '').toLowerCase().replace(/臺/g, '台').trim();
+}
+
 const INDEX = [
+  ...MAJOR_ROADS_AND_BRIDGES.map(r => ({ kind: 'road', id: r.name, name: r.name, aliases: r.aliases || '', sub: r.sub, lon: r.lon, lat: r.lat, zoom: r.zoom || 16.2, pitch: r.pitch || 54, body: r.body || r.sub })),
   ...CASES.map(c => ({ kind: 'case', id: c.id, name: `${c.id} ${c.title}`, sub: `案件・${c.district || ''}`, lon: c.lon, lat: c.lat, body: c.location || '' })),
   ...STORES.map(s => ({ kind: 'store', id: s.id || s.name, name: s.name, sub: `門市・${s.addr || ''}`, lon: s.lon, lat: s.lat, body: s.addr || '' })),
   ...allMrtStations.map(s => ({ kind: 'station', id: s.code || s.name, name: `${s.code || ''} ${s.name}`.trim(), sub: '台北捷運站', lon: s.lon, lat: s.lat, body: '台北捷運站' })),
@@ -754,6 +1015,32 @@ const INDEX = [
   ...(THSR && Array.isArray(THSR.stations) ? THSR.stations.map(s => ({ kind: 'station', id: s.id || s.name, name: s.name, sub: '高鐵車站', lon: s.lon, lat: s.lat, body: '高鐵車站' })) : []),
   ...SECTORS.map(s => ({ kind: 'sector', id: s.id, name: s.name, sub: '特區', lon: s.lon, lat: s.lat, body: s.desc || '' }))
 ].filter(x => x.lat && x.lon);
+
+// 當 OSM 高架橋資料載入完成後，自動把其餘所有具名高架橋／跨河橋／匝道補進搜尋索引
+if (window.Viaduct3D && typeof window.Viaduct3D.onReady === 'function') {
+  window.Viaduct3D.onReady(() => {
+    const existingNames = new Set(INDEX.map(x => normSearchStr(x.name)));
+    for (const seg of (window.Viaduct3D.segments || [])) {
+      if (!seg.name) continue;
+      const nk = normSearchStr(seg.name);
+      if (existingNames.has(nk)) continue;
+      existingNames.add(nk);
+      const kindLabel = seg.kind === 'river' ? '跨河橋梁（OSM）' : (seg.kind === 'ramp' ? '高架匝道（OSM）' : '高架道路（OSM）');
+      INDEX.push({
+        kind: 'road',
+        id: seg.name,
+        name: seg.name,
+        aliases: '',
+        sub: kindLabel,
+        lon: seg.midLon,
+        lat: seg.midLat,
+        zoom: seg.kind === 'ramp' ? 16.8 : 16.0,
+        pitch: 56,
+        body: `${kindLabel}・雙北立體高架構造`
+      });
+    }
+  });
+}
 
 // ── 像素風 RPG 主角（會擺手走路＋朝向光環，一步一步走、建築擋路、絕不瞬移） ──
 const playerEl = document.createElement('div');
@@ -788,6 +1075,7 @@ function startCrowd() {
     moveArr(simCrowd.npcs, false);
     moveArr(simCrowd.vehs, true);
     const filterSafe = arr => arr.filter(e => {
+      if (window.Viaduct3D && window.Viaduct3D.isUnderViaduct(e.lon, e.lat)) return false;
       const px = map.project([e.lon, e.lat]);
       return !(map.getLayer('building-hit') && map.queryRenderedFeatures([[px.x - 5, px.y - 5], [px.x + 5, px.y + 5]], { layers: ['building-hit'] }).length > 0);
     });
@@ -910,20 +1198,38 @@ function tick(t) {
       const candY = [playerPos[0], playerPos[1] - vy * speed / 111000];
       const next = [candX[0], candY[1]];
       const hits = (p) => {
-        if (ghostMode || !map.getLayer('building-hit')) return false;
+        if (ghostMode) return false;
+        if (window.Viaduct3D) {
+          if (window.Viaduct3D.hitsPier(p[0], p[1])) return 'pier';
+          if (window.Viaduct3D.hitsRampBarrier(p[0], p[1])) return 'ramp';
+        }
+        if (!map.getLayer('building-hit')) return false;
         const px = map.project(p);
-        return map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0;
+        return map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0 ? 'building' : false;
       };
+      const blockReason = hits(next);
       let moved = null;
-      if (!hits(next)) moved = next;
+      if (!blockReason) moved = next;
       else if (!hits(candX)) moved = candX;
       else if (!hits(candY)) moved = candY;
+      const hudEl = document.getElementById('walkHud');
       if (moved) {
         playerPos = moved;
         player.setLngLat(playerPos);
         map.setCenter(playerPos);
         updateNav();
         checkNearbyStore();
+        if (hudEl) {
+          const under = window.Viaduct3D ? window.Viaduct3D.isUnderViaduct(playerPos[0], playerPos[1]) : null;
+          playerEl.classList.toggle('under-viaduct', !!under);
+          hudEl.textContent = under
+            ? `橋下通行中：${under.name}（橋面約 ${under.deckZ.toFixed(1)}m）・橋墩會擋路・Q/E 轉方向`
+            : 'WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向';
+        }
+      } else if (hudEl && blockReason === 'pier') {
+        hudEl.textContent = '前方為高架橋墩（實體阻擋，請繞行通過橋下）';
+      } else if (hudEl && blockReason === 'ramp') {
+        hudEl.textContent = '前方為高架匝道護欄（行人禁止進入高架車道）';
       }
     } else if (imgEl) {
       imgEl.src = HERO_FRAMES[0];
@@ -987,21 +1293,52 @@ function bindUI() {
   document.getElementById('btnEnterNearby').onclick = () => openShop();
   document.getElementById('btnClearNav').onclick = clearNav;
 
-  // 步行遊戲模式
+  // 步行遊戲模式（v30 #7：永遠從目前地圖中心啟動，絕不傳送回台北車站；若落點剛好在橋墩或建築內僅於 25m 內微調至鄰近空地避免卡住）
+  function findSafeWalkSpawn(pos) {
+    const isBlocked = (p) => {
+      if (window.Viaduct3D && (window.Viaduct3D.hitsPier(p[0], p[1]) || window.Viaduct3D.hitsRampBarrier(p[0], p[1]))) return true;
+      if (map.getLayer('building-hit')) {
+        const px = map.project(p);
+        if (map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0) return true;
+      }
+      return false;
+    };
+    if (!isBlocked(pos)) return pos;
+    for (let rM = 4; rM <= 24; rM += 4) {
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        const cand = [pos[0] + Math.cos(ang) * rM / 100000, pos[1] + Math.sin(ang) * rM / 111000];
+        if (!isBlocked(cand)) return cand;
+      }
+    }
+    return pos;
+  }
+
   document.getElementById('btnWalk').onclick = e => {
     walking = !walking;
     e.currentTarget.setAttribute('aria-pressed', String(walking));
     document.getElementById('walkHud').style.display = walking ? 'block' : 'none';
     document.getElementById('joy').style.display = walking ? 'block' : 'none';
     if (walking) {
-      playerPos = [map.getCenter().lng, map.getCenter().lat];
+      map.stop();
+      const cur = map.getCenter();
+      playerPos = findSafeWalkSpawn([cur.lng, cur.lat]);
       walkOriginPos = [...playerPos];
       document.getElementById('nearbyBanner').hidden = true;
       if (!player) player = new maplibregl.Marker({ element: playerEl }).setLngLat(playerPos).addTo(map);
       player.setLngLat(playerPos);
-      map.easeTo({ zoom: Math.max(map.getZoom(), 17.2), pitch: 50, duration: 550 });
+      const under = window.Viaduct3D ? window.Viaduct3D.isUnderViaduct(playerPos[0], playerPos[1]) : null;
+      playerEl.classList.toggle('under-viaduct', !!under);
+      const hudEl = document.getElementById('walkHud');
+      if (hudEl) {
+        hudEl.textContent = under
+          ? `橋下通行中：${under.name}（橋面約 ${under.deckZ.toFixed(1)}m）・橋墩會擋路・Q/E 轉方向`
+          : 'WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向';
+      }
+      map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 17.2), pitch: 52, duration: 480 });
     } else {
       walkOriginPos = null;
+      playerEl.classList.remove('under-viaduct');
       document.getElementById('nearbyBanner').hidden = true;
     }
   };
@@ -1070,13 +1407,44 @@ function bindUI() {
   document.getElementById('btnMeasureClear').onclick = () => { measurePts = []; updateMeasure(); };
   document.getElementById('btnMeasureDone').onclick = () => setMeasure(false);
 
-  // 搜尋框
+  // 搜尋框（v30 #6：支援道路／高架橋／跨河橋名、臺↔台容錯，並支援按 Enter 直接定位）
   const q = document.getElementById('q'), results = document.getElementById('results');
-  q.addEventListener('input', () => {
-    const v = q.value.trim().toLowerCase();
+  const queryIndex = (rawVal) => {
+    const v = normSearchStr(rawVal);
+    if (!v) return [];
+    const scored = [];
+    for (const x of INDEX) {
+      const nName = normSearchStr(x.name);
+      const nAlias = normSearchStr(x.aliases || '');
+      const nSub = normSearchStr(x.sub || '');
+      let score = 0;
+      if (nName === v) score = 100;
+      else if (nName.startsWith(v)) score = 80;
+      else if (nName.includes(v)) score = 60;
+      else if (nAlias.includes(v)) score = 50;
+      else if (nSub.includes(v)) score = 30;
+      if (score > 0) scored.push({ x, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 12).map(s => s.x);
+  };
+  const selectSearchItem = (x) => {
     results.innerHTML = '';
-    if (!v) return;
-    INDEX.filter(x => x.name.toLowerCase().includes(v) || x.sub.toLowerCase().includes(v)).slice(0, 12).forEach(x => {
+    q.value = x.name;
+    if (walking) {
+      setNav(x.name, x.lon, x.lat);
+    } else {
+      const targetZoom = x.zoom || (x.kind === 'sector' ? 14.5 : (x.kind === 'road' ? 16.2 : 16.5));
+      const targetPitch = is3d ? (x.pitch || (x.kind === 'road' ? 56 : 45)) : 0;
+      map.flyTo({ center: [x.lon, x.lat], zoom: targetZoom, pitch: targetPitch, duration: 850 });
+    }
+    if (x.kind === 'case') openCaseModal(x.id);
+    else showInfo(x.name, x.body, `<button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>`);
+  };
+  q.addEventListener('input', () => {
+    const matches = queryIndex(q.value);
+    results.innerHTML = '';
+    matches.forEach(x => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'result';
@@ -1084,19 +1452,17 @@ function bindUI() {
       const sm = document.createElement('small');
       sm.textContent = x.sub;
       b.appendChild(sm);
-      b.onclick = () => {
-        results.innerHTML = '';
-        q.value = x.name;
-        if (walking) {
-          setNav(x.name, x.lon, x.lat);
-        } else {
-          map.flyTo({ center: [x.lon, x.lat], zoom: x.kind === 'sector' ? 14.5 : 16.5, pitch: is3d ? 45 : 0, duration: 850 });
-        }
-        if (x.kind === 'case') openCaseModal(x.id);
-        else showInfo(x.name, x.body, `<button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>`);
-      };
+      b.onclick = () => selectSearchItem(x);
       results.appendChild(b);
     });
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const matches = queryIndex(q.value);
+      if (matches.length > 0) selectSearchItem(matches[0]);
+      else if (q.value.trim()) showToast(`找不到「${q.value.trim()}」`);
+    }
   });
 
   // 41 特區、50 案件、門市品牌下拉選單
@@ -1209,6 +1575,7 @@ function syncMapPadding() {
     const desk = window.innerWidth > 640;
     map.setPadding({ top: 12, bottom: 28, left: desk ? 404 : 10, right: desk ? 76 : 62 });
   } catch (_) {}
+  updateSafeAreaLabels();
 }
 window.addEventListener('resize', syncMapPadding);
 
@@ -1221,6 +1588,7 @@ map.on('load', () => {
   if (QP.get('hour')) document.getElementById('hour').value = QP.get('hour');
   if (QP.get('date')) document.getElementById('datePick').value = QP.get('date');
   if (['shade', 'rain', 'night'].includes(mode)) setCoolMode(mode);
+  else updateSun();
   if (QP.get('night') === '1' && coolMode !== 'night') document.getElementById('btnNight').click();
   if (QP.get('stores') === '1') document.getElementById('chipStores').click();
   if (QP.get('walk') === '1') document.getElementById('btnWalk').click();
@@ -1246,7 +1614,8 @@ map.on('error', e => {
   }
 });
 
-map.on('zoomend', updateSun);
+map.on('zoomend', () => { updateSun(); updateSafeAreaLabels(); });
+map.on('moveend', updateSafeAreaLabels);
 map.on('move', syncMinimapPos);
 
 map.on('click', 'case-pin', e => {
@@ -1301,3 +1670,4 @@ map.on('click', e => {
 bindUI();
 requestAnimationFrame(tick);
 window.__map = map;
+window.__getWalkState = () => ({ walking, playerPos: [...playerPos], backpack: { ...backpack } });

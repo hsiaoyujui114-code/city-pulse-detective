@@ -3253,27 +3253,99 @@ body[data-map-theme="satellite"] #map {
   }
 }
 
-/* ===== v27 桌面版側欄捲動、收斂寬度、頂部按鈕不截字 ===== */
-@media (min-width: 769px) {
-  .left-telemetry-panel {
-    width: 232px !important;
-    max-height: calc(100vh - 208px) !important;
-    overflow-y: auto !important;
-    scrollbar-width: thin;
+/* ===== v29 桌面版側欄不裁切、頂部「雙北全景總覽」與案名完整可見 ===== */
+.case-chip-title {
+  color: #f8fafc;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.case-chip-svg {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+@media (min-width: 901px) {
+  .holo-top-bar {
+    height: 52px !important;
+    min-height: 52px !important;
+    padding: 4px 10px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
   }
-  .right-tactical-panel {
-    width: 258px !important;
-    max-height: calc(100vh - 208px) !important;
-    overflow-y: auto !important;
-    scrollbar-width: thin;
+  .brand-section {
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    max-width: 220px !important;
   }
-  .district-jump-btn,
-  .case-strip-btn,
-  .sector-chip-btn {
+  .holo-badge-icon {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 14px !important;
+    flex-shrink: 0 !important;
+  }
+  .brand-main-title {
+    font-size: 12px !important;
+    gap: 4px !important;
+  }
+  .brand-sub-title {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 180px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+  }
+  .jump-scroll-wrap {
+    flex: 1 1 260px !important;
+    min-width: 230px !important;
+  }
+  .jump-chip,
+  .case-chip-btn {
     white-space: nowrap !important;
     flex-shrink: 0 !important;
     max-width: none !important;
     overflow: visible !important;
     text-overflow: clip !important;
   }
+  .jump-chip {
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+  }
+  .top-nav-actions {
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+  .dual-track-btn {
+    padding: 5px 8px !important;
+    font-size: 10.5px !important;
+    gap: 3px !important;
+  }
+  .left-telemetry-panel {
+    width: 232px !important;
+    max-height: calc(100vh - 252px);
+    overflow-y: auto !important;
+    padding-bottom: 14px !important;
+    box-sizing: border-box !important;
+    scrollbar-width: thin;
+  }
+  .right-tactical-panel {
+    width: 258px !important;
+    max-height: calc(100vh - 252px);
+    overflow-y: auto !important;
+    padding-bottom: 14px !important;
+    box-sizing: border-box !important;
+    scrollbar-width: thin;
+  }
+}
+
+/* v30 #3：全景縮放（zoom < 14.2）縮小案件紅點半徑避免市中心 50 案視覺堆疊，同時維持全部可點擊 */
+body.overview-compact-pins .crime-beacon-marker {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 10px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75) !important;
 }
