@@ -7122,6 +7122,7 @@ function scheduleDeclutter() {
 function declutterVisibleMapMarkers() {
   if (!map || !map.getBounds) return;
   const zoom = map.getZoom();
+  document.body.classList.toggle('overview-compact-pins', zoom < 14.2);
   const vw = window.innerWidth || 1440;
   const vh = window.innerHeight || 900;
   const occupied = [];
@@ -7141,14 +7142,14 @@ function declutterVisibleMapMarkers() {
   reserveUiEl('#casesTopStrip', 4);
   reserveUiEl('#storeFilterStrip', 4);
   reserveUiEl('#transitTickerBar', 4);
-  reserveUiEl('#leftTelemetryPanel', 8);
-  reserveUiEl('#rightTacticalPanel', 8);
-  reserveUiEl('.bottom-hint-bar', 6);
-  reserveUiEl('.player-avatar-marker', 8);
+  reserveUiEl('#leftTelemetryPanel', 10);
+  reserveUiEl('#rightTacticalPanel', 10);
+  reserveUiEl('.bottom-hint-bar', 8);
+  reserveUiEl('.player-avatar-marker', 10);
 
-  const fitsRect = (r, padX = 5, padY = 4, reserveAlways = false) => {
+  const fitsRect = (r, padX = 8, padY = 6, reserveAlways = false) => {
     if (!r || r.width <= 0 || r.height <= 0) return true;
-    if (r.right < 4 || r.left > vw - 4 || r.bottom < 4 || r.top > vh - 4) return false;
+    if (r.right < 6 || r.left > vw - 6 || r.bottom < 6 || r.top > vh - 6) return false;
     const x1 = r.left - padX, y1 = r.top - padY, x2 = r.right + padX, y2 = r.bottom + padY;
     let collides = false;
     for (let i = 0; i < occupied.length; i++) {
@@ -7174,11 +7175,11 @@ function declutterVisibleMapMarkers() {
       const dot = el.querySelector('.crime-beacon-marker') || el;
       const lbl = el.querySelector('.crime-beacon-label');
       const dr = dot.getBoundingClientRect();
-      fitsRect(dr, 5, 5, true);
+      fitsRect(dr, 7, 7, true);
       if (lbl) {
         lbl.style.display = '';
         const lr = lbl.getBoundingClientRect();
-        const ok = fitsRect(lr, 6, 4, false);
+        const ok = fitsRect(lr, 8, 6, false);
         lbl.style.display = ok ? '' : 'none';
       }
     });
@@ -7193,7 +7194,7 @@ function declutterVisibleMapMarkers() {
     pill.style.pointerEvents = '';
     const r = pill.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 7, 5, false);
+    const ok = fitsRect(r, 10, 7, false);
     if (!ok) {
       pill.style.visibility = 'hidden';
       pill.style.pointerEvents = 'none';
@@ -7206,7 +7207,7 @@ function declutterVisibleMapMarkers() {
     el.style.pointerEvents = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 7, 5, false);
+    const ok = fitsRect(r, 9, 6, false);
     if (!ok) {
       el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';
@@ -7221,7 +7222,7 @@ function declutterVisibleMapMarkers() {
     el.style.pointerEvents = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 7, 5, false);
+    const ok = fitsRect(r, 10, 7, false);
     if (!ok) {
       el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';

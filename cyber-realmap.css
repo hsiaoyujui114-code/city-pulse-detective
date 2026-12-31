@@ -3340,3 +3340,12 @@ body[data-map-theme="satellite"] #map {
     scrollbar-width: thin;
   }
 }
+
+/* v30 #3：全景縮放（zoom < 14.2）縮小案件紅點半徑避免市中心 50 案視覺堆疊，同時維持全部可點擊 */
+body.overview-compact-pins .crime-beacon-marker {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 10px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75) !important;
+}

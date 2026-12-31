@@ -161,12 +161,25 @@ function styleFor(c) {
           'line-offset': ['interpolate', ['linear'], ['zoom'], 13.5, -3.5, 15, -6.5, 17, -11.5, 19, -21]
         }
       },
-      // 夜間亮路提示（主要道路明顯暖金發亮）
+      // 夜間亮路提示（v30：僅套用於平面主要道路，嚴格排除高架橋／跨河橋梁／匝道避免整座橋發出過大黃光帶）
       {
         id: 'bright-road', type: 'line', source: 'merged', 'source-layer': 'road', minzoom: 12,
-        filter: ['==', ['get', 'class'], 'major'],
+        filter: [
+          'all',
+          ['==', ['get', 'class'], 'major'],
+          ['!=', ['coalesce', ['get', 'bridge'], 0], 1],
+          ['!=', ['coalesce', ['get', 'bridge'], ''], 'yes'],
+          ['==', ['index-of', '高架', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '快速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '高速', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '大橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '橋', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '國道', ['coalesce', ['get', 'name'], '']], -1],
+          ['==', ['index-of', '交流道', ['coalesce', ['get', 'name'], '']], -1]
+        ],
         layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#fde68a', 'line-opacity': 0.34, 'line-width': roadWidth(4.5) }
+        paint: { 'line-color': '#fde68a', 'line-opacity': 0.28, 'line-width': roadWidth(3.0) }
       },
       // 晴天找蔭：建築影（v29 再加深冷靛藍高對比度，讓找蔭路線一眼與建物側面及日照路面區分）
       {
@@ -491,14 +504,14 @@ function updateSafeAreaLabels() {
       blocked.push({ x1: r.left - pad, y1: r.top - pad, x2: r.right + pad, y2: r.bottom + pad });
     }
   };
-  pushRect(searchEl, 32);
-  pushRect(toolsEl, 42);
-  pushRect(miniEl, 24);
-  pushRect(infoEl, 20);
+  pushRect(searchEl, 44);
+  pushRect(toolsEl, 58);
+  pushRect(miniEl, 40);
+  pushRect(infoEl, 24);
 
   const isClipped = (lon, lat, halfW, halfH) => {
     const px = map.project([lon, lat]);
-    if (px.x < halfW || px.x > vw - halfW || px.y < halfH || px.y > vh - 36) return true;
+    if (px.x < halfW + 6 || px.x > vw - halfW - 6 || px.y < halfH + 6 || px.y > vh - 40) return true;
     for (const r of blocked) {
       if (px.x + halfW > r.x1 && px.x - halfW < r.x2 && px.y + halfH > r.y1 && px.y - halfH < r.y2) return true;
     }
@@ -945,8 +958,56 @@ function updateMeasure() {
     : '量距離：點擊地圖新增量測點（0 m）';
 }
 
-// ── 搜尋索引（案件／門市／捷運／台鐵高鐵／41 特區） ──
+// ── 搜尋索引（案件／門市／捷運／台鐵高鐵／41 特區／v30 高架橋・跨河橋梁・主要道路） ──
+const MAJOR_ROADS_AND_BRIDGES = [
+  // 高架快速道路與國道高架
+  { name: '建國高架道路', aliases: '建國快速道路 建國南北路高架 建國高架', sub: '高架快速道路・大安／中山區', lon: 121.5372, lat: 25.0445, zoom: 16.4, pitch: 56, body: '貫穿台北市中心的南北向立體高架快速道路，於市民大道交會雙層立體交流道。' },
+  { name: '市民大道高架道路', aliases: '市民大道高架 市民高架', sub: '高架快速道路・中正／中山／大安／松山／信義區', lon: 121.5335, lat: 25.0462, zoom: 16.3, pitch: 56, body: '東西向立體高架快速道路，跨越建國高架道路與台北車站北側。' },
+  { name: '環河快速道路', aliases: '環河南路快速道路 環河北路高架 環快', sub: '高架快速道路・萬華／大同／士林區', lon: 121.5058, lat: 25.0488, zoom: 16.0, pitch: 55, body: '沿淡水河東岸南北向立體快速道路，與忠孝橋、中興橋、台北橋立體銜接。' },
+  { name: '新北環河快速道路', aliases: '新北環快 三重環快', sub: '高架快速道路・三重／板橋／永和區', lon: 121.4955, lat: 25.0535, zoom: 15.8, pitch: 55, body: '沿淡水河西岸與新店溪高架快速道路。' },
+  { name: '洲美快速道路', aliases: '洲美快 洲美高架', sub: '高架快速道路・士林／北投區', lon: 121.5042, lat: 25.1065, zoom: 15.8, pitch: 55, body: '連接社子、士林與北投大度路之立體高架快速道路。' },
+  { name: '新生高架道路', aliases: '新生北路高架 新生高架', sub: '高架快速道路・中山／中正區', lon: 121.5276, lat: 25.0565, zoom: 16.2, pitch: 55, body: '貫穿中山區之南北向立體高架道路。' },
+  { name: '水源快速道路', aliases: '水源快', sub: '高架快速道路・中正／文山／萬華區', lon: 121.5288, lat: 25.0135, zoom: 16.0, pitch: 55, body: '沿新店溪北岸之立體快速道路。' },
+  { name: '基隆路高架道路', aliases: '基隆路高架', sub: '高架快速道路・大安／信義區', lon: 121.5465, lat: 25.0195, zoom: 16.2, pitch: 55, body: '連接福和橋、公館與敦化南路之立體高架。' },
+  { name: '中山高速公路（國道一號高架）', aliases: '國道1號 國道一號 汐止五股高架 五楊高架 圓山高架', sub: '國道高架路段・士林／中山／三重／五股', lon: 121.5235, lat: 25.0762, zoom: 15.8, pitch: 55, body: '國道一號中山高與汐止五股高架雙層高架路段。' },
+  { name: '福爾摩沙高速公路（國道三號高架）', aliases: '國道3號 國道三號 北二高', sub: '國道高架路段・新店／中和／土城／南港', lon: 121.5190, lat: 24.9785, zoom: 15.6, pitch: 55, body: '國道三號高架與交流道立體路段。' },
+  { name: '台64線 八里新店快速公路', aliases: '台64 東西向快速公路', sub: '高架快速道路・三重／板橋／中和', lon: 121.4725, lat: 25.0275, zoom: 15.6, pitch: 55, body: '新北東西向立體高架快速公路。' },
+  // 主要跨河橋梁
+  { name: '忠孝橋', aliases: '忠孝大橋 忠孝橋匝道', sub: '跨河橋梁・台北車站／北門 ↔ 三重', lon: 121.5015, lat: 25.0518, zoom: 15.8, pitch: 56, body: '跨越淡水河連接台北市中正／大同區與新北市三重區之主要跨河高架橋。' },
+  { name: '台北橋', aliases: '臺北橋 台北大橋 臺北大橋', sub: '跨河橋梁・大同區 ↔ 三重區', lon: 121.5078, lat: 25.0633, zoom: 15.8, pitch: 56, body: '跨越淡水河連接民權西路與三重重新路之著名跨河大橋。' },
+  { name: '華江橋', aliases: '華江大橋', sub: '跨河橋梁・萬華區 ↔ 板橋區', lon: 121.4835, lat: 25.0338, zoom: 15.8, pitch: 56, body: '跨越新店溪連接萬華和平西路與板橋文化路。' },
+  { name: '華中橋', aliases: '華中大橋', sub: '跨河橋梁・萬華區 ↔ 中和區', lon: 121.4958, lat: 25.0128, zoom: 15.8, pitch: 56, body: '跨越新店溪連接萬華萬大路與中和景平路。' },
+  { name: '中興橋', aliases: '中興大橋', sub: '跨河橋梁・萬華西門 ↔ 三重區', lon: 121.4945, lat: 25.0462, zoom: 15.8, pitch: 56, body: '跨越淡水河連接萬華成都路與三重成功路。' },
+  { name: '重陽橋', aliases: '重陽大橋', sub: '跨河橋梁・士林區 ↔ 三重區', lon: 121.5035, lat: 25.0848, zoom: 15.8, pitch: 56, body: '跨越淡水河連接士林中正路與三重集賢路。' },
+  { name: '中正橋', aliases: '中正大橋', sub: '跨河橋梁・中正區 ↔ 永和區', lon: 121.5152, lat: 25.0192, zoom: 15.8, pitch: 56, body: '跨越新店溪連接重慶南路與永和路。' },
+  { name: '福和橋', aliases: '福和大橋', sub: '跨河橋梁・公館 ↔ 永和區', lon: 121.5318, lat: 25.0045, zoom: 15.8, pitch: 56, body: '跨越新店溪連接基隆路與永和林森路。' },
+  { name: '永福橋', aliases: '永福大橋', sub: '跨河橋梁・公館 ↔ 永和區', lon: 121.5258, lat: 25.0108, zoom: 15.8, pitch: 56, body: '跨越新店溪連接思源街與永和福和路。' },
+  { name: '光復橋', aliases: '光復大橋', sub: '跨河橋梁・萬華區 ↔ 板橋區', lon: 121.4865, lat: 25.0218, zoom: 15.8, pitch: 56, body: '跨越新店溪連接西園路與板橋中山路。' },
+  { name: '新北大橋', aliases: '新北環快大橋', sub: '跨河橋梁・三重區（斜張橋）', lon: 121.4820, lat: 25.0485, zoom: 15.8, pitch: 56, body: '跨越二重疏洪道之指標性斜張橋。' },
+  { name: '民權大橋', aliases: '民權東路橋', sub: '跨河橋梁・松山區 ↔ 內湖區', lon: 121.5735, lat: 25.0688, zoom: 15.8, pitch: 56, body: '跨越基隆河連接民權東路五段與六段。' },
+  { name: '麥帥一橋', aliases: '麥帥二橋', sub: '跨河橋梁・松山區 ↔ 內湖區', lon: 121.5718, lat: 25.0558, zoom: 15.8, pitch: 56, body: '跨越基隆河連接南京東路與內湖南京東路六段。' },
+  { name: '大直橋', aliases: '大直大橋', sub: '跨河橋梁・中山區 ↔ 大直', lon: 121.5458, lat: 25.0752, zoom: 15.8, pitch: 56, body: '跨越基隆河連接復興北路車行地下道與大直北安路。' },
+  { name: '百齡橋', aliases: '百齡大橋', sub: '跨河橋梁・士林區 ↔ 社子', lon: 121.5175, lat: 25.0912, zoom: 15.8, pitch: 56, body: '跨越基隆河連接中正路與社子。' },
+  // 雙北主要平面幹道
+  { name: '忠孝東路', aliases: '忠孝東路一段 忠孝東路二段 忠孝東路三段 忠孝東路四段', sub: '主要道路・中正／大安／信義區', lon: 121.5335, lat: 25.0422, zoom: 16.0, pitch: 48, body: '台北市核心東西向幹道。' },
+  { name: '忠孝西路', aliases: '忠孝西路一段 台北車站前', sub: '主要道路・中正區', lon: 121.5155, lat: 25.0468, zoom: 16.2, pitch: 48, body: '台北車站前核心東西向大道。' },
+  { name: '中山北路', aliases: '中山北路一段 中山北路二段 中山北路三段', sub: '主要道路・中山／士林區', lon: 121.5226, lat: 25.0565, zoom: 16.0, pitch: 48, body: '台北市南北向林蔭大道。' },
+  { name: '南京東路', aliases: '南京東路一段 南京東路二段 南京東路三段', sub: '主要道路・中山／松山區', lon: 121.5372, lat: 25.0520, zoom: 16.0, pitch: 48, body: '台北金融商圈東西向主幹道。' },
+  { name: '仁愛路', aliases: '仁愛路二段 仁愛路三段 仁愛路四段', sub: '主要道路・中正／大安區', lon: 121.5385, lat: 25.0378, zoom: 16.0, pitch: 48, body: '林蔭東西向大道。' },
+  { name: '信義路', aliases: '信義路二段 信義路三段 信義路四段', sub: '主要道路・大安／信義區', lon: 121.5435, lat: 25.0332, zoom: 16.0, pitch: 48, body: '連接中正紀念堂、大安森林公園與台北 101。' },
+  { name: '建國北路／建國南路', aliases: '建國北路一段 建國南路一段 建國花市', sub: '主要道路・中山／大安區（建國高架橋下道路）', lon: 121.5372, lat: 25.0415, zoom: 16.5, pitch: 52, body: '位於建國高架道路下方之地面幹道，步行模式可於橋下通行。' },
+  { name: '中華路', aliases: '中華路一段 西門町', sub: '主要道路・萬華／中正區', lon: 121.5086, lat: 25.0422, zoom: 16.2, pitch: 48, body: '西門町與北門間之主要林蔭幹道。' },
+  { name: '館前路', aliases: '站前商圈', sub: '主要道路・中正區', lon: 121.5146, lat: 25.0445, zoom: 16.5, pitch: 48, body: '台北車站前商圈主要道路。' },
+  { name: '板橋文化路', aliases: '文化路一段 文化路二段 新板特區', sub: '主要道路・板橋區', lon: 121.4638, lat: 25.0165, zoom: 16.0, pitch: 48, body: '板橋核心主幹道。' },
+  { name: '縣民大道', aliases: '縣民大道二段 板橋車站', sub: '主要道路・板橋區', lon: 121.4635, lat: 25.0135, zoom: 16.0, pitch: 48, body: '新板特區核心幹道。' }
+];
+
+function normSearchStr(s) {
+  return String(s || '').toLowerCase().replace(/臺/g, '台').trim();
+}
+
 const INDEX = [
+  ...MAJOR_ROADS_AND_BRIDGES.map(r => ({ kind: 'road', id: r.name, name: r.name, aliases: r.aliases || '', sub: r.sub, lon: r.lon, lat: r.lat, zoom: r.zoom || 16.2, pitch: r.pitch || 54, body: r.body || r.sub })),
   ...CASES.map(c => ({ kind: 'case', id: c.id, name: `${c.id} ${c.title}`, sub: `案件・${c.district || ''}`, lon: c.lon, lat: c.lat, body: c.location || '' })),
   ...STORES.map(s => ({ kind: 'store', id: s.id || s.name, name: s.name, sub: `門市・${s.addr || ''}`, lon: s.lon, lat: s.lat, body: s.addr || '' })),
   ...allMrtStations.map(s => ({ kind: 'station', id: s.code || s.name, name: `${s.code || ''} ${s.name}`.trim(), sub: '台北捷運站', lon: s.lon, lat: s.lat, body: '台北捷運站' })),
@@ -954,6 +1015,32 @@ const INDEX = [
   ...(THSR && Array.isArray(THSR.stations) ? THSR.stations.map(s => ({ kind: 'station', id: s.id || s.name, name: s.name, sub: '高鐵車站', lon: s.lon, lat: s.lat, body: '高鐵車站' })) : []),
   ...SECTORS.map(s => ({ kind: 'sector', id: s.id, name: s.name, sub: '特區', lon: s.lon, lat: s.lat, body: s.desc || '' }))
 ].filter(x => x.lat && x.lon);
+
+// 當 OSM 高架橋資料載入完成後，自動把其餘所有具名高架橋／跨河橋／匝道補進搜尋索引
+if (window.Viaduct3D && typeof window.Viaduct3D.onReady === 'function') {
+  window.Viaduct3D.onReady(() => {
+    const existingNames = new Set(INDEX.map(x => normSearchStr(x.name)));
+    for (const seg of (window.Viaduct3D.segments || [])) {
+      if (!seg.name) continue;
+      const nk = normSearchStr(seg.name);
+      if (existingNames.has(nk)) continue;
+      existingNames.add(nk);
+      const kindLabel = seg.kind === 'river' ? '跨河橋梁（OSM）' : (seg.kind === 'ramp' ? '高架匝道（OSM）' : '高架道路（OSM）');
+      INDEX.push({
+        kind: 'road',
+        id: seg.name,
+        name: seg.name,
+        aliases: '',
+        sub: kindLabel,
+        lon: seg.midLon,
+        lat: seg.midLat,
+        zoom: seg.kind === 'ramp' ? 16.8 : 16.0,
+        pitch: 56,
+        body: `${kindLabel}・雙北立體高架構造`
+      });
+    }
+  });
+}
 
 // ── 像素風 RPG 主角（會擺手走路＋朝向光環，一步一步走、建築擋路、絕不瞬移） ──
 const playerEl = document.createElement('div');
@@ -1206,21 +1293,52 @@ function bindUI() {
   document.getElementById('btnEnterNearby').onclick = () => openShop();
   document.getElementById('btnClearNav').onclick = clearNav;
 
-  // 步行遊戲模式
+  // 步行遊戲模式（v30 #7：永遠從目前地圖中心啟動，絕不傳送回台北車站；若落點剛好在橋墩或建築內僅於 25m 內微調至鄰近空地避免卡住）
+  function findSafeWalkSpawn(pos) {
+    const isBlocked = (p) => {
+      if (window.Viaduct3D && (window.Viaduct3D.hitsPier(p[0], p[1]) || window.Viaduct3D.hitsRampBarrier(p[0], p[1]))) return true;
+      if (map.getLayer('building-hit')) {
+        const px = map.project(p);
+        if (map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0) return true;
+      }
+      return false;
+    };
+    if (!isBlocked(pos)) return pos;
+    for (let rM = 4; rM <= 24; rM += 4) {
+      for (let k = 0; k < 8; k++) {
+        const ang = (k / 8) * Math.PI * 2;
+        const cand = [pos[0] + Math.cos(ang) * rM / 100000, pos[1] + Math.sin(ang) * rM / 111000];
+        if (!isBlocked(cand)) return cand;
+      }
+    }
+    return pos;
+  }
+
   document.getElementById('btnWalk').onclick = e => {
     walking = !walking;
     e.currentTarget.setAttribute('aria-pressed', String(walking));
     document.getElementById('walkHud').style.display = walking ? 'block' : 'none';
     document.getElementById('joy').style.display = walking ? 'block' : 'none';
     if (walking) {
-      playerPos = [map.getCenter().lng, map.getCenter().lat];
+      map.stop();
+      const cur = map.getCenter();
+      playerPos = findSafeWalkSpawn([cur.lng, cur.lat]);
       walkOriginPos = [...playerPos];
       document.getElementById('nearbyBanner').hidden = true;
       if (!player) player = new maplibregl.Marker({ element: playerEl }).setLngLat(playerPos).addTo(map);
       player.setLngLat(playerPos);
-      map.easeTo({ zoom: Math.max(map.getZoom(), 17.2), pitch: 50, duration: 550 });
+      const under = window.Viaduct3D ? window.Viaduct3D.isUnderViaduct(playerPos[0], playerPos[1]) : null;
+      playerEl.classList.toggle('under-viaduct', !!under);
+      const hudEl = document.getElementById('walkHud');
+      if (hudEl) {
+        hudEl.textContent = under
+          ? `橋下通行中：${under.name}（橋面約 ${under.deckZ.toFixed(1)}m）・橋墩會擋路・Q/E 轉方向`
+          : 'WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向';
+      }
+      map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 17.2), pitch: 52, duration: 480 });
     } else {
       walkOriginPos = null;
+      playerEl.classList.remove('under-viaduct');
       document.getElementById('nearbyBanner').hidden = true;
     }
   };
@@ -1289,13 +1407,44 @@ function bindUI() {
   document.getElementById('btnMeasureClear').onclick = () => { measurePts = []; updateMeasure(); };
   document.getElementById('btnMeasureDone').onclick = () => setMeasure(false);
 
-  // 搜尋框
+  // 搜尋框（v30 #6：支援道路／高架橋／跨河橋名、臺↔台容錯，並支援按 Enter 直接定位）
   const q = document.getElementById('q'), results = document.getElementById('results');
-  q.addEventListener('input', () => {
-    const v = q.value.trim().toLowerCase();
+  const queryIndex = (rawVal) => {
+    const v = normSearchStr(rawVal);
+    if (!v) return [];
+    const scored = [];
+    for (const x of INDEX) {
+      const nName = normSearchStr(x.name);
+      const nAlias = normSearchStr(x.aliases || '');
+      const nSub = normSearchStr(x.sub || '');
+      let score = 0;
+      if (nName === v) score = 100;
+      else if (nName.startsWith(v)) score = 80;
+      else if (nName.includes(v)) score = 60;
+      else if (nAlias.includes(v)) score = 50;
+      else if (nSub.includes(v)) score = 30;
+      if (score > 0) scored.push({ x, score });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 12).map(s => s.x);
+  };
+  const selectSearchItem = (x) => {
     results.innerHTML = '';
-    if (!v) return;
-    INDEX.filter(x => x.name.toLowerCase().includes(v) || x.sub.toLowerCase().includes(v)).slice(0, 12).forEach(x => {
+    q.value = x.name;
+    if (walking) {
+      setNav(x.name, x.lon, x.lat);
+    } else {
+      const targetZoom = x.zoom || (x.kind === 'sector' ? 14.5 : (x.kind === 'road' ? 16.2 : 16.5));
+      const targetPitch = is3d ? (x.pitch || (x.kind === 'road' ? 56 : 45)) : 0;
+      map.flyTo({ center: [x.lon, x.lat], zoom: targetZoom, pitch: targetPitch, duration: 850 });
+    }
+    if (x.kind === 'case') openCaseModal(x.id);
+    else showInfo(x.name, x.body, `<button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>`);
+  };
+  q.addEventListener('input', () => {
+    const matches = queryIndex(q.value);
+    results.innerHTML = '';
+    matches.forEach(x => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'result';
@@ -1303,19 +1452,17 @@ function bindUI() {
       const sm = document.createElement('small');
       sm.textContent = x.sub;
       b.appendChild(sm);
-      b.onclick = () => {
-        results.innerHTML = '';
-        q.value = x.name;
-        if (walking) {
-          setNav(x.name, x.lon, x.lat);
-        } else {
-          map.flyTo({ center: [x.lon, x.lat], zoom: x.kind === 'sector' ? 14.5 : 16.5, pitch: is3d ? 45 : 0, duration: 850 });
-        }
-        if (x.kind === 'case') openCaseModal(x.id);
-        else showInfo(x.name, x.body, `<button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>`);
-      };
+      b.onclick = () => selectSearchItem(x);
       results.appendChild(b);
     });
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const matches = queryIndex(q.value);
+      if (matches.length > 0) selectSearchItem(matches[0]);
+      else if (q.value.trim()) showToast(`找不到「${q.value.trim()}」`);
+    }
   });
 
   // 41 特區、50 案件、門市品牌下拉選單
