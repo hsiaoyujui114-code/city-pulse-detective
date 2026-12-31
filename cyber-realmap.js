@@ -1147,16 +1147,46 @@ let backpackState = (function () {
   return { version: 1, money: d.money, tokens: d.tokens, items: [], questionnaireDone: false };
 })();
 
+function normalizeSharedBackpackItems(rawItems) {
+  if (!Array.isArray(rawItems)) return [];
+  const merged = [];
+  for (const raw of rawItems) {
+    if (!raw || !raw.name) continue;
+    const id = raw.id || ('item_' + raw.name);
+    const qty = (typeof raw.qty === 'number' && raw.qty > 0) ? Math.floor(raw.qty) : 1;
+    const existing = merged.find(x => x.id === id);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      merged.push({
+        id,
+        name: raw.name,
+        use: raw.use || raw.desc || raw.effect || '',
+        effect: raw.effect || raw.use || '',
+        kind: raw.kind || 'tool',
+        source: raw.source || '',
+        qty
+      });
+    }
+  }
+  return merged;
+}
+
 function loadBackpackState() {
   try {
     const raw = localStorage.getItem(BACKPACK_STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) { updateWalletHud(); return; }
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.version === 1) {
+    // v28 #6：相容正檔（version:1）與副檔舊格式（缺 version 欄位），完整保留已花金額與已購道具，絕不清空
+    if (parsed && typeof parsed === 'object') {
       if (typeof parsed.money === 'number' && parsed.money >= 0) backpackState.money = parsed.money;
       if (typeof parsed.tokens === 'number' && parsed.tokens >= 0) backpackState.tokens = parsed.tokens;
-      if (Array.isArray(parsed.items)) backpackState.items = parsed.items;
+      if (Array.isArray(parsed.items)) backpackState.items = normalizeSharedBackpackItems(parsed.items);
       if (typeof parsed.questionnaireDone === 'boolean') backpackState.questionnaireDone = parsed.questionnaireDone;
+      if (parsed.version !== 1) {
+        backpackState.version = 1;
+        try { localStorage.setItem(BACKPACK_STORAGE_KEY, JSON.stringify(backpackState)); } catch (_) {}
+      }
     }
   } catch (err) {
     console.warn('[Backpack] 讀取背包存檔失敗，使用預設值:', err);
@@ -1174,10 +1204,19 @@ function saveBackpackState() {
   updateWalletHud();
 }
 
+// 跨分頁即時同步：在副檔買道具或扣款時，正檔錢包與背包自動更新
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e && e.key === BACKPACK_STORAGE_KEY) {
+      loadBackpackState();
+    }
+  });
+}
+
 // 更新頂部背包按鍵上的錢包數字（若按鍵尚未建立則略過）
 function updateWalletHud() {
   const el = document.getElementById('walletHudText');
-  if (el) el.textContent = `$${backpackState.money}・🪙 ${backpackState.tokens}`;
+  if (el) el.textContent = `$${backpackState.money}・代幣 ${backpackState.tokens}`;
 }
 
 // 把一樣東西放進背包（已有的就數量 +1；證物與借用儀器也走這裡，不再只是顯示文字）
@@ -1215,7 +1254,7 @@ function awardToken(amount, reason) {
   backpackState.tokens += amount;
   saveBackpackState();
   if (typeof showNavToast === 'function') {
-    showNavToast(`🪙 獲得代幣 ×${amount}！（${reason || '獎勵'}）目前共 ${backpackState.tokens} 個代幣`);
+    showNavToast(`獲得代幣 ×${amount}！（${reason || '獎勵'}）目前共 ${backpackState.tokens} 個代幣`);
   }
   return true;
 }
@@ -1235,10 +1274,10 @@ function grantQuestionnaireReward() {
   const cfg = (typeof WALLET_CONFIG !== 'undefined') ? WALLET_CONFIG : {};
   if (backpackState.questionnaireDone) {
     showProximityModal({
-      title: '📋 問卷已經填過了',
+      title: '問卷已經填過了',
       color: '#38bdf8',
       badge: '問卷獎勵：每人一次',
-      message: '這份問卷每人只能填一次，你已經領過獎勵了。<br><br>💡 問卷獎勵是破案之外唯一拿代幣的方法。',
+      message: '這份問卷每人只能填一次，你已經領過獎勵了。<br><br>提示：問卷獎勵是破案之外唯一拿代幣的方法。',
       actionLabel: '知道了',
       onAction: () => {}
     });
@@ -1246,7 +1285,7 @@ function grantQuestionnaireReward() {
   }
   if (typeof cfg.questionnaireMoneyReward !== 'number' || typeof cfg.questionnaireTokenReward !== 'number') {
     showProximityModal({
-      title: '📋 問卷獎勵還沒定',
+      title: '問卷獎勵還沒定',
       color: '#f59e0b',
       badge: '問卷獎勵：待 Alan 決定',
       message: '問卷填完要發多少錢／幾個代幣，Alan 還沒定。<br><br>等他填好 WALLET_CONFIG 的 questionnaireMoneyReward 和 questionnaireTokenReward，這裡才會發放。',
@@ -1260,11 +1299,11 @@ function grantQuestionnaireReward() {
   backpackState.questionnaireDone = true;
   saveBackpackState();
   showProximityModal({
-    title: '🎉 問卷完成！獎勵已發放',
+    title: '問卷完成！獎勵已發放',
     color: '#10b981',
     badge: '問卷獎勵',
-    message: `謝謝你填完問卷！<br><br>💰 獎勵：$${cfg.questionnaireMoneyReward} ＋ 🪙 代幣 ×${cfg.questionnaireTokenReward}<br>
-      目前錢包：$${backpackState.money}・🪙 ${backpackState.tokens} 代幣`,
+    message: `謝謝你填完問卷！<br><br>獎勵：$${cfg.questionnaireMoneyReward} ＋ 代幣 ×${cfg.questionnaireTokenReward}<br>
+      目前錢包：$${backpackState.money}・代幣 ${backpackState.tokens}`,
     actionLabel: '收下獎勵',
     onAction: () => {}
   });
@@ -1273,6 +1312,8 @@ function grantQuestionnaireReward() {
 
 // 打開背包面板：錢包＋已有的道具／證物＋5 樣日常道具價目表（到店購買，不可遠端買）
 function openBackpackPanel() {
+  // 每次開啟背包先重讀最新 localStorage，確保與副檔剛購買的道具完全同步
+  loadBackpackState();
   const items = (typeof DETECTIVE_ITEMS !== 'undefined') ? DETECTIVE_ITEMS : [];
   const owned = backpackState.items || [];
 
@@ -1281,32 +1322,32 @@ function openBackpackPanel() {
     : owned.map(it => {
         const use = it.use ? `（${it.use}）` : '';
         const src = it.source ? `・${it.source}` : '';
-        const kind = it.kind === 'evidence' ? '📦 證物' : '🔧 道具';
-        return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>${kind} ${it.name}${use}${src}</span><b>×${it.qty || 1}</b></div>`;
+        const kindTag = it.kind === 'evidence' ? '[證物]' : '[道具]';
+        return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span><b style="color:#38bdf8;">${kindTag}</b> ${it.name}${use}${src}</span><b>×${it.qty || 1}</b></div>`;
       }).join('');
 
   const shopHtml = items.map(it => {
-    const ownedCount = (owned.find(x => x.id === 'shop:' + it.id) || {}).qty || 0;
+    const ownedCount = (owned.find(x => x.id === 'shop:' + it.id || x.name === it.name) || {}).qty || 0;
     if (it.price === null) {
       // TODO(Alan)：相機價錢未定，這裡只顯示「待定」，不給購買按鍵
-      return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>📷 ${it.name}（${it.use}）</span><b style="color:#f59e0b;">價錢待定</b></div>`;
+      return `<div style="display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>[器材] ${it.name}（${it.use}）</span><b style="color:#f59e0b;">價錢待定</b></div>`;
     }
     const navBtn = (it.storeLat !== null && it.storeLon !== null)
-      ? ` <button onclick="document.getElementById('proximityInteractionModal').style.display='none'; map.flyTo([${it.storeLat}, ${it.storeLon}], 17, {duration: 1.2});" style="background:rgba(30,41,59,0.9); border:1px solid rgba(255,255,255,0.25); color:#cbd5e1; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer;">📍 ${it.store}</button>`
+      ? ` <button onclick="document.getElementById('proximityInteractionModal').style.display='none'; map.flyTo([${it.storeLat}, ${it.storeLon}], 17, {duration: 1.2});" style="background:rgba(30,41,59,0.9); border:1px solid rgba(255,255,255,0.25); color:#cbd5e1; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer;">前往 ${it.store}</button>`
       : '';
-    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>🔧 ${it.name}（${it.use}）${ownedCount ? `・已擁有 ×${ownedCount}` : ''}</span><span><b style="color:#a7f3d0;">$${it.price}</b>${navBtn}</span></div>`;
+    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.08);"><span>[道具] ${it.name}（${it.use}）${ownedCount ? `・已擁有 ×${ownedCount}` : ''}</span><span><b style="color:#a7f3d0;">$${it.price}</b>${navBtn}</span></div>`;
   }).join('');
 
   showProximityModal({
-    title: '🎒 都會調查員背包',
+    title: '都會調查員背包',
     color: '#f59e0b',
-    badge: '背包・錢包（localStorage 保存）',
-    message: `<div style="margin-bottom:8px;">💰 錢：<b style="color:#a7f3d0; font-size:14px;">$${backpackState.money}</b>　🪙 代幣：<b style="color:#fde047; font-size:14px;">${backpackState.tokens}</b> <span style="color:#94a3b8; font-size:10px;">（代幣只有破案或填問卷才拿得到，店裡不能花）</span></div>
-      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin-bottom:4px;">📦 背包裡的東西</div>
+    badge: '正檔／副檔共用錢包與背包（localStorage 即時同步）',
+    message: `<div style="margin-bottom:8px;">餘額：<b style="color:#a7f3d0; font-size:14px;">$${backpackState.money}</b>　代幣：<b style="color:#fde047; font-size:14px;">${backpackState.tokens}</b> <span style="color:#94a3b8; font-size:10px;">（與副檔 3D 地圖共用同一份存檔；代幣僅破案或填問卷取得）</span></div>
+      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin-bottom:4px;">背包內的道具與證物</div>
       ${ownedHtml}
-      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin:10px 0 4px;">🛍️ 日常調查道具價目表（親自到店買才有 85 折）</div>
+      <div class="pattern-ceramic" style="font-weight:800; color:#fde047; margin:10px 0 4px;">日常調查道具價目表（親自到店買才有 85 折）</div>
       ${shopHtml}
-      <div style="color:#94a3b8; font-size:10px; margin-top:8px;">💡 價錢照店裡現成的台灣價；到店購買按上面門市按鍵導航，結帳時才會扣錢。</div>`,
+      <div style="color:#94a3b8; font-size:10px; margin-top:8px;">提示：價錢照店裡現成的台灣價；到店購買按上面門市按鍵導航，結帳時才會扣錢。</div>`,
     actionLabel: '關閉背包',
     singleClose: true,
     onAction: () => {}
@@ -7084,9 +7125,30 @@ function declutterVisibleMapMarkers() {
   const vw = window.innerWidth || 1440;
   const vh = window.innerHeight || 900;
   const occupied = [];
-  const fitsRect = (r, padX = 4, padY = 3, reserveAlways = false) => {
+
+  // 0. 保留頂部導航／篩選列、左右面板與底欄範圍，避免地圖標籤半顆壓進面板或螢幕邊緣
+  const reserveUiEl = (sel, pad = 6) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < vw && r.bottom > 0 && r.top < vh) {
+      occupied.push({ x1: r.left - pad, y1: r.top - pad, x2: r.right + pad, y2: r.bottom + pad });
+    }
+  };
+  reserveUiEl('.holo-top-bar', 4);
+  reserveUiEl('#casesTopStrip', 4);
+  reserveUiEl('#storeFilterStrip', 4);
+  reserveUiEl('#transitTickerBar', 4);
+  reserveUiEl('#leftTelemetryPanel', 8);
+  reserveUiEl('#rightTacticalPanel', 8);
+  reserveUiEl('.bottom-hint-bar', 6);
+  reserveUiEl('.player-avatar-marker', 8);
+
+  const fitsRect = (r, padX = 5, padY = 4, reserveAlways = false) => {
     if (!r || r.width <= 0 || r.height <= 0) return true;
-    if (r.right < -40 || r.left > vw + 40 || r.bottom < -40 || r.top > vh + 40) return false;
+    if (r.right < 4 || r.left > vw - 4 || r.bottom < 4 || r.top > vh - 4) return false;
     const x1 = r.left - padX, y1 = r.top - padY, x2 = r.right + padX, y2 = r.bottom + padY;
     let collides = false;
     for (let i = 0; i < occupied.length; i++) {
@@ -7102,66 +7164,64 @@ function declutterVisibleMapMarkers() {
     return !collides;
   };
 
-  // 1. 最高優先：50 宗 CASE 標記（永遠 opacity:1、pointer-events:auto，永不被其他圖層遮擋！）
+  // 1. 最高優先：50 宗 CASE 標記（紅點永遠可點，但 CASE 標籤嚴格避讓不再互相堆疊！）
   if (casesLayerGroup && map.hasLayer(casesLayerGroup)) {
     casesLayerGroup.eachLayer(m => {
       const el = m.getElement ? m.getElement() : null;
       if (!el) return;
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
+      const dot = el.querySelector('.crime-beacon-marker') || el;
       const lbl = el.querySelector('.crime-beacon-label');
-      const r = el.getBoundingClientRect();
-      const ok = fitsRect(r, 6, 6, true);
+      const dr = dot.getBoundingClientRect();
+      fitsRect(dr, 5, 5, true);
       if (lbl) {
-        if (ok || zoom >= 15.0) {
-          lbl.style.display = '';
-          const lr = lbl.getBoundingClientRect();
-          fitsRect(lr, 4, 3, true);
-        } else {
-          lbl.style.display = 'none';
-        }
+        lbl.style.display = '';
+        const lr = lbl.getBoundingClientRect();
+        const ok = fitsRect(lr, 6, 4, false);
+        lbl.style.display = ok ? '' : 'none';
       }
     });
   }
 
-  // 2. 捷運與鐵道站名膠囊（.pin-mrt-vector 避讓，保留站點圓點、隱藏碰撞站名牌防堆疊）
-  const stationWraps = Array.from(document.querySelectorAll('.transit-pin-wrap.station-marker-wrap'));
-  // 轉乘樞紐優先保留
+  // 2. 捷運、台鐵、高鐵、轉運站與興建中站名牌（轉乘樞紐優先保留，碰撞即隱藏文字牌保留圓點）
+  const stationWraps = Array.from(document.querySelectorAll('.transit-pin-wrap, .coach-hub-pin-wrap, .uc-pin-wrap'));
   stationWraps.sort((a, b) => (b.classList.contains('is-hub') ? 1 : 0) - (a.classList.contains('is-hub') ? 1 : 0));
   stationWraps.forEach(wrap => {
-    const pill = wrap.querySelector('.pin-mrt-vector');
-    if (!pill) return;
+    const pill = wrap.querySelector('.pin-mrt-vector, .pin-tra-vector, .pin-thsr-vector, .transit-label-pill') || wrap;
     pill.style.visibility = 'visible';
     pill.style.pointerEvents = '';
     const r = pill.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 6, 4, false);
+    const ok = fitsRect(r, 7, 5, false);
     if (!ok) {
       pill.style.visibility = 'hidden';
       pill.style.pointerEvents = 'none';
     }
   });
 
-  // 3. 線上列車與公車動態膠囊（碰撞時自動隱藏重疊膠囊，杜絕 8 台公車疊在西門／CASE-01 上）
+  // 3. 線上列車與公車動態膠囊
   document.querySelectorAll('.mrt-train-div-icon, .bus-fleet-div-icon').forEach(el => {
     el.style.visibility = 'visible';
     el.style.pointerEvents = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 6, 5, false);
+    const ok = fitsRect(r, 7, 5, false);
     if (!ok) {
       el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';
     }
   });
 
-  // 4. 道路徽章、公園標籤、3D 建築標籤（與高優先層碰撞即隱藏）
-  document.querySelectorAll('.road-badge-wrap, .park-badge-wrap, .building-3d-div-icon').forEach(el => {
+  // 4. 道路徽章、街道標籤、公園標籤、3D 建築標籤與微觀牌匾（嚴格避讓）
+  document.querySelectorAll(
+    '.road-badge-wrap, .park-badge-wrap, .building-3d-div-icon, .street-name-tooltip, .box-junction-tooltip, .micro-vector-plaque-wrap, .photo-spot-div-icon, .venue-div-icon, .construction-status-icon, .subway-exit-marker'
+  ).forEach(el => {
     el.style.visibility = 'visible';
     el.style.pointerEvents = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 6, 4, false);
+    const ok = fitsRect(r, 7, 5, false);
     if (!ok) {
       el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';
@@ -7178,7 +7238,7 @@ function declutterVisibleMapMarkers() {
         el.style.display = '';
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        const ok = fitsRect(r, 4, 4, false);
+        const ok = fitsRect(r, 5, 5, false);
         el.style.display = ok ? '' : 'none';
       });
     });
@@ -7546,6 +7606,37 @@ function syncSectorChipHighlight(sectorObj) {
   }
 }
 
+// v28 #2：純內聯 SVG 圖示工具（確保案件視窗與頂欄按鈕於所有系統與字型皆零方框 □）
+function getCleanSvgIcon(kind, color = 'currentColor') {
+  const paths = {
+    map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+    alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+    flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.25h12.4a1.5 1.5 0 0 0 1.3-2.25L14 9.5V3"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    walk: '<circle cx="13" cy="4" r="2"/><path d="M7 21l3-4 2 2 2-5 3 2"/><path d="M10 13l1-4 4 1"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+    search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'
+  };
+  return `<svg class="case-chip-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px;">${paths[kind] || paths.doc}</svg>`;
+}
+
+// 清除案件欄位內可能無法於無 Emoji 字型環境渲染的象形符號（避免出現 □ 方框）
+function stripUnrenderableEmoji(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{2607}-\u{26FF}\u{2700}-\u{27BF}\uFE0F]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function renderSectorJumpButtons() {
   const container = document.getElementById('jumpScrollWrap');
   if (!container) return;
@@ -7554,7 +7645,7 @@ function renderSectorJumpButtons() {
   const overviewBtn = document.createElement('button');
   overviewBtn.className = 'jump-chip active';
   overviewBtn.dataset.sectorCode = 'OVERVIEW';
-  overviewBtn.innerHTML = '🗺️ 雙北全景總覽';
+  overviewBtn.innerHTML = getCleanSvgIcon('map', '#38bdf8') + '<span>雙北全景總覽</span>';
   overviewBtn.onclick = () => {
     if (isLocalFoVLocked) toggleLocalFoV();
     document.querySelectorAll('.jump-chip').forEach(b => b.classList.remove('active'));
@@ -7589,7 +7680,7 @@ function renderSectorJumpButtons() {
 }
 
 // ──────────────────────────────────────────
-// 12. 頂部 50 宗探究案件快速跳轉欄產生器
+// 12. 頂部 50 宗探究案件快速跳轉欄產生器（v28 #1：完整顯示案號與案名，不截斷）
 // ──────────────────────────────────────────
 function renderCasesTopStrip() {
   const wrap = document.getElementById('casesChipsWrap');
@@ -7599,11 +7690,11 @@ function renderCasesTopStrip() {
   CASES_DATA.forEach(c => {
     const btn = document.createElement('button');
     btn.className = 'case-chip-btn';
-    const subLabel = (c.subject && c.subject.includes('（'))
-      ? c.subject.split('（')[1].replace('）', '')
-      : (c.title ? c.title.slice(0, 4) : '探究');
-    btn.innerHTML = '<span>🚨 案' + c.num + '</span><span class="case-chip-subject">' + subLabel + '</span>';
-    btn.title = c.title + ' (' + (c.location || '') + ')';
+    const fullTitle = stripUnrenderableEmoji(c.title || '生活科學探究');
+    btn.innerHTML = getCleanSvgIcon('alert', '#f43f5e') +
+      '<span>案' + c.num + '</span>' +
+      '<span class="case-chip-title">' + fullTitle + '</span>';
+    btn.title = '案' + c.num + ' ' + fullTitle + ' (' + (c.location || '') + ')';
     btn.addEventListener('click', () => {
       document.querySelectorAll('.case-chip-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -7617,7 +7708,7 @@ function renderCasesTopStrip() {
 }
 
 // ──────────────────────────────────────────
-// 13. 打開案件戰術詳情彈窗 (包含校園無毒替代安全教具)
+// 13. 打開案件戰術詳情彈窗 (v28 #2：全內聯 SVG 圖示，徹底消除 □ 方框)
 // ──────────────────────────────────────────
 function openCaseBriefModal(caseId) {
   const c = CASES_DATA.find(item => item.id === caseId);
@@ -7630,28 +7721,28 @@ function openCaseBriefModal(caseId) {
   const suspects = c.suspects || [];
   const suspectsHtml = suspects.map(s => `
     <div class="suspect-row" style="margin-bottom:6px; background:rgba(255,255,255,0.03); padding:6px 10px; border-radius:4px;">
-      <span class="suspect-name" style="font-weight:700; color:#38bdf8;">👤 ${s.name} (${s.role || '關係人'})：</span>
-      <span style="color:#cbd5e1;">${s.motive || ''}</span>
+      <span class="suspect-name" style="font-weight:700; color:#38bdf8;">${getCleanSvgIcon('user', '#38bdf8')}${stripUnrenderableEmoji(s.name)} (${stripUnrenderableEmoji(s.role || '關係人')})：</span>
+      <span style="color:#cbd5e1;">${stripUnrenderableEmoji(s.motive || '')}</span>
     </div>
   `).join('');
 
   const steps = c.investigationSteps || [];
   const stepsHtml = steps.map(step => `
-    <li style="margin-bottom:4px; color:#cbd5e1;">${step}</li>
+    <li style="margin-bottom:4px; color:#cbd5e1;">${stripUnrenderableEmoji(step)}</li>
   `).join('');
 
   const characters = c.characters || [];
   const charactersHtml = characters.length > 0 ? `
     <div class="case-section-box">
-      <div class="case-section-title">👥 涉案人物誌與口供</div>
+      <div class="case-section-title">${getCleanSvgIcon('users', '#38bdf8')}涉案人物誌與口供</div>
       ${characters.map(ch => `
         <div style="background:rgba(255,255,255,0.04); border-left:3px solid #38bdf8; padding:8px 10px; margin-bottom:8px; border-radius:4px; font-size:12px;">
           <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <strong style="color:#38bdf8; font-size:13px;">${ch.name}</strong>
-            <span style="color:#94a3b8;">${ch.identity || ''}</span>
+            <strong style="color:#38bdf8; font-size:13px;">${stripUnrenderableEmoji(ch.name)}</strong>
+            <span style="color:#94a3b8;">${stripUnrenderableEmoji(ch.identity || '')}</span>
           </div>
-          <div style="color:#e2e8f0; margin-bottom:4px;"><strong style="color:#cbd5e1;">口供：</strong>${ch.statement || '無'}</div>
-          ${ch.flaw ? `<div style="color:#f87171;"><strong style="color:#fca5a5;">鑑識破綻：</strong>${ch.flaw}</div>` : ''}
+          <div style="color:#e2e8f0; margin-bottom:4px;"><strong style="color:#cbd5e1;">口供：</strong>${stripUnrenderableEmoji(ch.statement || '無')}</div>
+          ${ch.flaw ? `<div style="color:#f87171;"><strong style="color:#fca5a5;">鑑識破綻：</strong>${stripUnrenderableEmoji(ch.flaw)}</div>` : ''}
         </div>
       `).join('')}
     </div>
@@ -7659,22 +7750,22 @@ function openCaseBriefModal(caseId) {
 
   const causeHtml = c.storyCause ? `
     <div class="case-section-box">
-      <div class="case-section-title">📜 案發起因（三幕式・起）</div>
-      <div style="font-size:12px; color:#cbd5e1; line-height:1.6;">${c.storyCause}</div>
+      <div class="case-section-title">${getCleanSvgIcon('doc', '#fbbf24')}案發起因（三幕式・起）</div>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.6;">${stripUnrenderableEmoji(c.storyCause)}</div>
     </div>
   ` : '';
 
   const processHtml = c.storyProcess ? `
     <div class="case-section-box">
-      <div class="case-section-title">🔍 偵查經過（三幕式・承）</div>
-      <div style="font-size:12px; color:#cbd5e1; line-height:1.6;">${c.storyProcess}</div>
+      <div class="case-section-title">${getCleanSvgIcon('search', '#38bdf8')}偵查經過（三幕式・承）</div>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.6;">${stripUnrenderableEmoji(c.storyProcess)}</div>
     </div>
   ` : '';
 
   const climaxHtml = c.storyClimax ? `
     <details class="case-section-box" style="border-left:3px solid #10b981; cursor:pointer;">
-      <summary class="case-section-title" style="color:#34d399; list-style:none;">🔒 破案對質與真兇解答（預設防劇透，點擊展開）</summary>
-      <div style="font-size:12px; color:#cbd5e1; line-height:1.6; margin-top:8px;">${c.storyClimax}</div>
+      <summary class="case-section-title" style="color:#34d399; list-style:none;">${getCleanSvgIcon('lock', '#34d399')}破案對質與真兇解答（預設防劇透，點擊展開）</summary>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.6; margin-top:8px;">${stripUnrenderableEmoji(c.storyClimax)}</div>
     </details>
   ` : '';
 
@@ -7682,36 +7773,39 @@ function openCaseBriefModal(caseId) {
   const distToCaseM = (typeof calcDistanceKm === 'function') ? Math.round(calcDistanceKm(pPos.lat, pPos.lng, c.lat, c.lon) * 1000) : null;
   const arrivalNoticeHtml = distToCaseM !== null
     ? `<div style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:6px; padding:8px 12px; margin-bottom:10px; font-size:12px; color:#bae6fd;">
-        🚶 <strong>現場距離：</strong>距離都會調查員目前位置約 <b>${distToCaseM >= 1000 ? (distToCaseM / 1000).toFixed(2) + ' km' : distToCaseM + ' m'}</b>（嚴禁瞬移；鏡頭對焦僅檢視位置，須以 WASD／大眾運輸親自前往現場蒐證）
+        ${getCleanSvgIcon('walk', '#38bdf8')}<strong>現場距離：</strong>距離都會調查員目前位置約 <b>${distToCaseM >= 1000 ? (distToCaseM / 1000).toFixed(2) + ' km' : distToCaseM + ' m'}</b>（嚴禁瞬移；鏡頭對焦僅檢視位置，須以 WASD／大眾運輸親自前往現場蒐證）
        </div>`
     : '';
+
+  const cleanDifficulty = stripUnrenderableEmoji(c.difficulty || '★★★☆☆');
+  const cleanSpookiness = stripUnrenderableEmoji(c.spookiness || '溫和日常');
 
   card.innerHTML = `
     <div class="case-card-header">
       <div class="case-card-title-wrap">
-        <div class="case-card-badge">🚨 推理案件 ${c.id} ｜ ${c.sectorName || c.district || '雙北境內'}</div>
-        <div class="case-card-title">${c.title}</div>
-        <div class="case-card-sub">探究核心：${c.subtitle || c.scienceConcept || '生活科學與邏輯鑑識'}</div>
+        <div class="case-card-badge">${getCleanSvgIcon('alert', '#fb7185')}推理案件 ${c.id} ｜ ${stripUnrenderableEmoji(c.sectorName || c.district || '雙北境內')}</div>
+        <div class="case-card-title">${stripUnrenderableEmoji(c.title)}</div>
+        <div class="case-card-sub">探究核心：${stripUnrenderableEmoji(c.subtitle || c.scienceConcept || '生活科學與邏輯鑑識')}</div>
       </div>
-      <button class="case-card-close" onclick="closeCaseModal()">×</button>
+      <button class="case-card-close" onclick="closeCaseModal()" aria-label="關閉">&times;</button>
     </div>
 
     <div class="case-card-body">
       <div class="case-meta-grid">
         <div class="case-meta-item">
-          <span class="case-meta-label">📍 案發現場門牌</span>
-          <span class="case-meta-val">${c.location}</span>
+          <span class="case-meta-label">${getCleanSvgIcon('pin', '#38bdf8')}案發現場門牌</span>
+          <span class="case-meta-val">${stripUnrenderableEmoji(c.location)}</span>
         </div>
         <div class="case-meta-item">
-          <span class="case-meta-label">🧪 難度與驚悚度</span>
-          <span class="case-meta-val">${c.difficulty || '★★★☆☆'} ｜ ${c.spookiness || '👻 溫和日常'}</span>
+          <span class="case-meta-label">${getCleanSvgIcon('flask', '#a78bfa')}難度與驚悚度</span>
+          <span class="case-meta-val">${cleanDifficulty} ｜ ${cleanSpookiness}</span>
         </div>
         <div class="case-meta-item">
-          <span class="case-meta-label">📚 108課綱探究</span>
-          <span class="case-meta-val">${c.curriculumMapping || c.subject || '國小/國中自然科學'}</span>
+          <span class="case-meta-label">${getCleanSvgIcon('book', '#fbbf24')}108課綱探究</span>
+          <span class="case-meta-val">${stripUnrenderableEmoji(c.curriculumMapping || c.subject || '國小/國中自然科學')}</span>
         </div>
         <div class="case-meta-item">
-          <span class="case-meta-label">🛰️ 實體 GPS 座標</span>
+          <span class="case-meta-label">${getCleanSvgIcon('compass', '#34d399')}實體 GPS 座標</span>
           <span class="case-meta-val">E ${Number(c.lon).toFixed(4)}°, N ${Number(c.lat).toFixed(4)}°</span>
         </div>
       </div>
@@ -7721,15 +7815,15 @@ function openCaseBriefModal(caseId) {
 
       <!-- 校園無毒安全教具提示 -->
       <div class="case-safety-box" style="background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:6px; padding:10px 12px; margin-bottom:12px;">
-        <div style="color:#34d399; font-weight:900; font-size:12px; margin-bottom:4px;">🛡️ 評審顧問安全規範（杜絕校園毒物）：</div>
-        <div style="font-size:11px; color:#a7f3d0; line-height:1.5;">${c.safeClassroomKit || '【校園無毒替代安全教具】：採用食用級/文具級安全教具，100%安全無毒。'}</div>
+        <div style="color:#34d399; font-weight:900; font-size:12px; margin-bottom:4px;">${getCleanSvgIcon('shield', '#34d399')}評審顧問安全規範（杜絕校園毒物）：</div>
+        <div style="font-size:11px; color:#a7f3d0; line-height:1.5;">${stripUnrenderableEmoji(c.safeClassroomKit || '【校園無毒替代安全教具】：採用食用級/文具級安全教具，100%安全無毒。')}</div>
       </div>
 
       ${causeHtml}
       ${processHtml}
       ${charactersHtml || (suspectsHtml ? `
         <div class="case-section-box">
-          <div class="case-section-title">👥 關係人與初步證言</div>
+          <div class="case-section-title">${getCleanSvgIcon('users', '#38bdf8')}關係人與初步證言</div>
           ${suspectsHtml}
         </div>
       ` : '')}
@@ -7738,7 +7832,7 @@ function openCaseBriefModal(caseId) {
 
       ${steps.length > 0 ? `
         <div class="case-section-box">
-          <div class="case-section-title">🔬 科學探究與實證檢驗流程</div>
+          <div class="case-section-title">${getCleanSvgIcon('flask', '#38bdf8')}科學探究與實證檢驗流程</div>
           <ol style="padding-left:18px; font-size:12px; line-height:1.6;">
             ${stepsHtml}
           </ol>
@@ -7747,17 +7841,17 @@ function openCaseBriefModal(caseId) {
 
       ${c.conclusion && !c.storyClimax ? `
         <div class="case-conclusion-box">
-          <div style="color:#fbbf24; font-weight:800; font-size:12px; margin-bottom:2px;">💡 鑑識探究結論：</div>
-          <div style="color:#fef08a; font-size:12px; line-height:1.5;">${c.conclusion}</div>
+          <div style="color:#fbbf24; font-weight:800; font-size:12px; margin-bottom:2px;">${getCleanSvgIcon('bulb', '#fbbf24')}鑑識探究結論：</div>
+          <div style="color:#fef08a; font-size:12px; line-height:1.5;">${stripUnrenderableEmoji(c.conclusion)}</div>
         </div>
       ` : ''}
     </div>
 
     <div class="case-card-footer">
       <div style="font-size:11px; color:#64748b;">
-        《把臺灣「袋」著走》正檔 ✕ 50 宗生活科學探究案（嚴禁瞬移）
+        《把臺灣「袋」著走》正檔 × 50 宗生活科學探究案（嚴禁瞬移）
       </div>
-      <button class="btn-focus-site" onclick="focusOnCase('${c.id}', ${c.lat}, ${c.lon})">🎯 檢視案發現場位置（不瞬移）</button>
+      <button class="btn-focus-site" onclick="focusOnCase('${c.id}', ${c.lat}, ${c.lon})">${getCleanSvgIcon('target', 'currentColor')}檢視案發現場位置（不瞬移）</button>
     </div>
   `;
 
@@ -7879,26 +7973,74 @@ function toggleSidePanelsCollapse() {
   if (btn) btn.innerHTML = willCollapse ? '<span>🪟 展開面板</span>' : '<span>🪟 收合面板</span>';
 }
 
+// v28 #3：動態扣除實際頂欄高度與底欄高度，確保左右面板於 1280×599 等矮視窗完整落在視窗內不貼底裁切
+function syncSidePanelBounds() {
+  if (typeof window === 'undefined' || window.innerWidth <= 900) return;
+  const left = document.getElementById('leftTelemetryPanel');
+  const right = document.getElementById('rightTacticalPanel');
+  const bottomBar = document.querySelector('.bottom-hint-bar');
+  const topCandidates = ['.holo-top-bar', '#casesTopStrip', '#storeFilterStrip', '#transitTickerBar'];
+  let lowestTopBottom = 64;
+  for (const sel of topCandidates) {
+    const el = document.querySelector(sel);
+    if (!el) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > lowestTopBottom) lowestTopBottom = r.bottom;
+  }
+  let bottomReserved = 48;
+  if (bottomBar) {
+    const cs = getComputedStyle(bottomBar);
+    if (cs.display !== 'none' && cs.visibility !== 'hidden') {
+      const br = bottomBar.getBoundingClientRect();
+      if (br.height > 0) bottomReserved = Math.max(48, (window.innerHeight - br.top) + 12);
+    }
+  }
+  const topPx = Math.ceil(lowestTopBottom + 8);
+  const maxH = Math.max(180, Math.floor(window.innerHeight - topPx - bottomReserved));
+  if (left) {
+    left.style.top = topPx + 'px';
+    left.style.maxHeight = maxH + 'px';
+  }
+  if (right) {
+    right.style.top = topPx + 'px';
+    right.style.maxHeight = maxH + 'px';
+  }
+}
+
 function toggleTopFilterStrips() {
   const cStrip = document.getElementById('casesTopStrip');
   const sStrip = document.getElementById('storeFilterStrip');
   const ticker = document.getElementById('transitTickerBar');
-  const left = document.getElementById('leftTelemetryPanel');
-  const right = document.getElementById('rightTacticalPanel');
   const btn = document.getElementById('btnToggleTopStrips');
   const collapsed = document.body.classList.toggle('top-strips-collapsed');
   if (cStrip) cStrip.style.display = collapsed ? 'none' : '';
   if (sStrip) sStrip.style.display = collapsed ? 'none' : '';
   if (ticker) ticker.style.top = collapsed ? '68px' : '';
-  if (left) left.style.top = collapsed ? '106px' : '194px';
-  if (right) right.style.top = collapsed ? '106px' : '194px';
   if (btn) btn.innerHTML = collapsed ? '<span>🗂️ 展開篩選列</span>' : '<span>🗂️ 篩選列</span>';
+  syncSidePanelBounds();
+  if (typeof scheduleDeclutter === 'function') scheduleDeclutter();
 }
 
 if (typeof window !== 'undefined') {
   window.toggleSinglePanel = toggleSinglePanel;
   window.toggleSidePanelsCollapse = toggleSidePanelsCollapse;
   window.toggleTopFilterStrips = toggleTopFilterStrips;
+  window.syncSidePanelBounds = syncSidePanelBounds;
+  window.addEventListener('resize', () => {
+    syncSidePanelBounds();
+    if (typeof scheduleDeclutter === 'function') scheduleDeclutter();
+  });
+  window.addEventListener('load', () => {
+    syncSidePanelBounds();
+    setTimeout(syncSidePanelBounds, 350);
+  });
+  if (document.readyState !== 'loading') {
+    setTimeout(syncSidePanelBounds, 100);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(syncSidePanelBounds, 100));
+  }
 }
 
 function detectNearestSector(lon, lat) {
