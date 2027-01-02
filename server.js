@@ -444,11 +444,22 @@ wss.on('connection', (ws, req) => {
         });
       }
       else if (data.type === 'case_solved') {
-        // 全服破案號外即時推播！
+        // #20（v35）：全服破案號外即時推播 + eventId 去重，避免重複送出或重連重播
+        if (!server._seenBreakingEventIds) server._seenBreakingEventIds = new Set();
+        const eventId = String(data.eventId || `bn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+        if (server._seenBreakingEventIds.has(eventId)) return;
+        server._seenBreakingEventIds.add(eventId);
+        if (server._seenBreakingEventIds.size > 300) {
+          const oldest = server._seenBreakingEventIds.values().next().value;
+          server._seenBreakingEventIds.delete(oldest);
+        }
         const title = data.title || '雙北失竊懸案';
-        console.log(`[🏆 破案快報] ${cur.nickname} 率先破獲了【${title}】！`);
+        const caseId = data.caseId || null;
+        console.log(`[🏆 破案快報] ${cur.nickname} 率先破獲了【${title}】 (eventId=${eventId})！`);
         broadcast({
           type: 'breaking_news',
+          eventId,
+          caseId,
           solver: cur.nickname,
           title: title,
           timestamp: Date.now()

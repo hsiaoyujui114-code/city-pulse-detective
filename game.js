@@ -6206,14 +6206,44 @@ function initDemonstrationCasesUI() {
   });
 }
 
+function ensureCaseTrackingState() {
+  if (!Array.isArray(gameState.solvedCaseIds)) gameState.solvedCaseIds = [];
+  if (typeof gameState.viewingCaseId === 'undefined') gameState.viewingCaseId = null;
+  if (typeof gameState.viewingCaseTitle === 'undefined') gameState.viewingCaseTitle = '';
+  if (typeof gameState.activeCaseId === 'undefined') gameState.activeCaseId = null;
+  if (typeof gameState.activeCaseTitle === 'undefined') gameState.activeCaseTitle = '';
+}
+
+function acceptCaseAsActive(caseId, caseTitle) {
+  ensureCaseTrackingState();
+  gameState.activeCaseId = caseId;
+  gameState.activeCaseTitle = caseTitle;
+  showNavToast(`📌 已接下案件：【${caseId} ${caseTitle}】（列為目前正在偵辦案件）`);
+  // 若目前案卷視窗正開著此案，即時刷新按鈕狀態
+  if (gameState.viewingCaseId === caseId) {
+    openCaseDossierModal(caseId);
+  }
+}
+window.acceptCaseAsActive = acceptCaseAsActive;
+
 function openCaseDossierModal(caseId) {
+  ensureCaseTrackingState();
   const unified = getUnifiedDemoCases10();
   const allCases = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES)) ? ALL_50_CASES : [];
   const c = unified.find(item => item.id === caseId) || allCases.find(item => item.id === caseId);
   if (!c) return;
 
-  gameState.activeCaseId = c.id;
-  gameState.activeCaseTitle = c.title;
+  // #21（v35）：僅更新「正在查看的案卷 (viewingCaseId)」，絕不覆寫正在偵辦中的 activeCaseId / activeCaseTitle！
+  gameState.viewingCaseId = c.id;
+  gameState.viewingCaseTitle = c.title;
+
+  const isActiveCase = gameState.activeCaseId === c.id;
+  const isSolvedCase = gameState.solvedCaseIds.includes(c.id);
+  const statusBannerHtml = isSolvedCase
+    ? `<span style="display:inline-block; background:#065f46; color:#a7f3d0; border:1px solid #34d399; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">✅ 已結案</span>`
+    : (isActiveCase
+        ? `<span style="display:inline-block; background:#0369a1; color:#e0f2fe; border:1px solid #38bdf8; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">🎯 目前正在偵辦中</span>`
+        : `<span style="display:inline-block; background:#334155; color:#fde68a; border:1px solid #f59e0b; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">📖 僅瀏覽案卷${gameState.activeCaseId ? `（進行中仍是：${gameState.activeCaseId} ${gameState.activeCaseTitle}）` : '（尚未接案）'}</span>`);
 
   const modal = document.getElementById('caseDossierModal');
   const card = document.getElementById('caseDossierCard');
@@ -6236,12 +6266,16 @@ function openCaseDossierModal(caseId) {
     <li style="margin-bottom:4px; color:#cbd5e1; font-size:12.5px;">${step}</li>
   `).join('');
 
+  const safeTitleArg = String(c.title || '').replace(/'/g, "\\'");
+  const safeIdArg = String(c.id || '').replace(/'/g, "\\'");
+
   card.innerHTML = `
     <div class="modal-header" style="border-bottom:1px solid rgba(0,240,255,0.3); padding-bottom:10px;">
-      <div class="modal-title" style="display:flex; flex-direction:column; gap:2px;">
+      <div class="modal-title" style="display:flex; flex-direction:column; gap:4px;">
         <span style="font-size:11px; color:#f43f5e; font-weight:900;">🚨 示範案件 ${c.id} ｜ ${c.sectorName || c.district || ''}</span>
         <span style="font-size:18px; color:#ffffff; font-weight:900;">${c.title}</span>
         <span style="font-size:12px; color:#38bdf8;">探究主題：${c.subtitle || c.sciencePrinciple || ''}</span>
+        <div>${statusBannerHtml}</div>
       </div>
       <button class="modal-close" onclick="closeModal('caseDossierModal')">×</button>
     </div>
@@ -6280,9 +6314,10 @@ function openCaseDossierModal(caseId) {
       </details>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
-      <button class="chat-send-btn" style="background:#059669;" onclick="solveActiveCaseFromDossier()">🏆 宣告破案並廣播</button>
-      <button class="chat-send-btn" style="background:#0284c7;" onclick="closeModal('caseDossierModal')">關閉並前往現場探究</button>
+    <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+      ${!isActiveCase && !isSolvedCase ? `<button class="chat-send-btn" style="background:#d97706;" onclick="acceptCaseAsActive('${safeIdArg}', '${safeTitleArg}')">📌 接下此案（設為偵辦中）</button>` : ''}
+      <button class="chat-send-btn" style="background:#059669;" onclick="solveActiveCaseFromDossier()">🏆 宣告此案破案並廣播</button>
+      <button class="chat-send-btn" style="background:#0284c7;" onclick="closeModal('caseDossierModal')">關閉卷宗</button>
     </div>
   `;
 
@@ -6290,9 +6325,14 @@ function openCaseDossierModal(caseId) {
 }
 
 function solveActiveCaseFromDossier() {
-  const title = (gameState && gameState.activeCaseTitle) ? gameState.activeCaseTitle : '雙北公車竊盜案';
+  ensureCaseTrackingState();
+  const targetId = gameState.viewingCaseId || gameState.activeCaseId || null;
+  const title = gameState.viewingCaseTitle || gameState.activeCaseTitle || '雙北公車竊盜案';
+  if (targetId && !gameState.solvedCaseIds.includes(targetId)) {
+    gameState.solvedCaseIds.push(targetId);
+  }
   closeModal('caseDossierModal');
-  reportCaseSolved(title);
+  reportCaseSolved(title, targetId);
 }
 
 function takeScenicPhoto() {
@@ -6319,49 +6359,95 @@ let socket = null;
 const remotePlayers = new Map();
 let isOnlineWithServer = false;
 let myServerPlayerId = null;
-const lastSentMoveState = { x: null, z: null, state: '', bubble: '', timeMs: 0 };
+// #19（v35）：納入 rotY 朝向變更比較，並於節流或停止移動／轉身後補送最後一筆封包
+const lastSentMoveState = { x: null, z: null, rotY: null, state: '', bubble: '', timeMs: 0 };
+let moveStopFlushTimer = null;
+const seenBreakingNewsEventIds = new Set();
+
+function computePlayerRotY() {
+  if (playerPos.facing === 'left') return -Math.PI / 2;
+  if (playerPos.facing === 'right') return Math.PI / 2;
+  if (playerPos.facing === 'up') return Math.PI;
+  return 0;
+}
 
 function syncPlayerMoveToServer(force = false) {
   if (!isOnlineWithServer || !socket || socket.readyState !== WebSocket.OPEN) return;
   const now = Date.now();
   const x = Math.round((playerPos.x || 0) * 100) / 100;
   const z = Math.round((playerPos.z || 0) * 100) / 100;
+  const rotY = computePlayerRotY();
   const state = playerPos.isMoving ? 'walking' : 'idle';
   const bubble = gameState.currentBubble || '';
+
   const movedDist = (lastSentMoveState.x === null)
     ? Infinity
     : Math.hypot(x - lastSentMoveState.x, z - lastSentMoveState.z);
+  const rotChanged = lastSentMoveState.rotY === null || Math.abs(rotY - lastSentMoveState.rotY) > 0.001;
   const stateChanged = state !== lastSentMoveState.state || bubble !== lastSentMoveState.bubble;
+  const justStopped = lastSentMoveState.state === 'walking' && state === 'idle';
+  const anyChange = movedDist >= 0.05 || rotChanged || stateChanged;
 
   if (!force) {
-    if (now - lastSentMoveState.timeMs < 80) return;
-    if (movedDist < 0.15 && !stateChanged) return;
+    if (!anyChange) return;
+    if (now - lastSentMoveState.timeMs < 80 && !justStopped) {
+      // 節流期間若有移動或原地轉身，排程補送最後一筆封包 (#19)
+      if (!moveStopFlushTimer) {
+        moveStopFlushTimer = setTimeout(() => {
+          moveStopFlushTimer = null;
+          syncPlayerMoveToServer(true);
+        }, 90);
+      }
+      return;
+    }
+    if (movedDist < 0.15 && !stateChanged && !rotChanged) return;
   }
 
-  let rotY = 0;
-  if (playerPos.facing === 'left') rotY = -Math.PI / 2;
-  else if (playerPos.facing === 'right') rotY = Math.PI / 2;
-  else if (playerPos.facing === 'up') rotY = Math.PI;
+  if (moveStopFlushTimer) {
+    clearTimeout(moveStopFlushTimer);
+    moveStopFlushTimer = null;
+  }
 
   try {
     socket.send(JSON.stringify({ type: 'move', x, y: 0, z, rotY, state, bubble }));
     lastSentMoveState.x = x;
     lastSentMoveState.z = z;
+    lastSentMoveState.rotY = rotY;
     lastSentMoveState.state = state;
     lastSentMoveState.bubble = bubble;
     lastSentMoveState.timeMs = now;
   } catch (err) {}
 }
 
-function reportCaseSolved(caseTitle) {
+function handleIncomingBreakingNews(msg) {
+  const eventId = msg && msg.eventId ? String(msg.eventId) : null;
+  if (eventId) {
+    if (seenBreakingNewsEventIds.has(eventId)) return false;
+    seenBreakingNewsEventIds.add(eventId);
+    if (seenBreakingNewsEventIds.size > 300) {
+      const oldest = seenBreakingNewsEventIds.values().next().value;
+      seenBreakingNewsEventIds.delete(oldest);
+    }
+  }
+  const solver = (msg && msg.solver) ? msg.solver : '偵探夥伴';
+  const title = (msg && msg.title) ? msg.title : '雙北都會調查案件';
+  showBreakingNews(`🚨【全服破案快報】${solver} 率先偵破【${title}】！`);
+  playVictoryFanfare();
+  return true;
+}
+
+function reportCaseSolved(caseTitle, caseId = null) {
+  ensureCaseTrackingState();
   const resolvedTitle = (typeof caseTitle === 'string' && caseTitle.trim())
     ? caseTitle.trim()
     : ((gameState && gameState.activeCaseTitle) ? gameState.activeCaseTitle : '雙北都會調查案件');
+  const resolvedCaseId = caseId || gameState.viewingCaseId || gameState.activeCaseId || null;
+  const eventId = `bn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
   if (isOnlineWithServer && socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ type: 'case_solved', title: resolvedTitle }));
+    socket.send(JSON.stringify({ type: 'case_solved', title: resolvedTitle, caseId: resolvedCaseId, eventId }));
   } else {
-    showBreakingNews(`🚨【破案快報】${gameState.nickname} 成功偵破【${resolvedTitle}】！`);
-    playVictoryFanfare();
+    handleIncomingBreakingNews({ eventId, solver: gameState.nickname, title: resolvedTitle, caseId: resolvedCaseId });
   }
 }
 window.reportCaseSolved = reportCaseSolved;
@@ -6410,10 +6496,7 @@ function bindPrivateSocketHandlers(ws, customUrlLabel = '') {
       } else if (msg.type === 'chat_broadcast') {
         appendChatMessage(msg.nickname, msg.text);
       } else if (msg.type === 'breaking_news') {
-        const solver = msg.solver || '偵探夥伴';
-        const title = msg.title || '雙北都會調查案件';
-        showBreakingNews(`🚨【全服破案快報】${solver} 率先偵破【${title}】！`);
-        playVictoryFanfare();
+        handleIncomingBreakingNews(msg);
       }
     } catch (err) {}
   };
@@ -6427,13 +6510,35 @@ function bindPrivateSocketHandlers(ws, customUrlLabel = '') {
   };
 }
 
+function resolveMultiplayerWsUrl() {
+  try {
+    const qp = new URLSearchParams(location.search);
+    const paramUrl = qp.get('wss') || qp.get('ws');
+    if (paramUrl && /^wss?:\/\//i.test(paramUrl)) return paramUrl;
+  } catch (_) {}
+  if (typeof window.MULTIPLAYER_WSS_URL === 'string' && /^wss?:\/\//i.test(window.MULTIPLAYER_WSS_URL)) {
+    return window.MULTIPLAYER_WSS_URL;
+  }
+  try {
+    const saved = localStorage.getItem('MULTIPLAYER_WSS_URL');
+    if (saved && /^wss?:\/\//i.test(saved)) return saved;
+  } catch (_) {}
+  if (location.protocol === 'https:') {
+    return null; // GitHub Pages 靜態環境未設定正式 WSS 時，誠實進入離線模擬市民模式
+  }
+  return `ws://${location.host || 'localhost:3000'}`;
+}
+
 function initPrivateServerConnection() {
-  if (location.protocol === "https:") {
+  const wsUrl = resolveMultiplayerWsUrl();
+  if (!wsUrl) {
+    isOnlineWithServer = false;
     spawnSimulatedCitizens();
+    console.info('[Multiplayer] 靜態頁尚未設定正式 WSS 伺服器，目前顯示離線模擬市民（可透過 ?wss=wss://... 連線）。');
     return;
   }
   try {
-    socket = new WebSocket(`ws://${location.host || 'localhost:3000'}`);
+    socket = new WebSocket(wsUrl);
     bindPrivateSocketHandlers(socket);
   } catch (e) {
     spawnSimulatedCitizens();

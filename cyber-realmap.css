@@ -3367,12 +3367,50 @@ body[data-map-theme="satellite"] #map {
     overflow-y: auto !important;
   }
   .bottom-hint-bar {
-    display: none !important;
+    display: none;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 128px !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+    font-size: 11px !important;
+    padding: 8px 10px !important;
+    pointer-events: auto !important;
+    z-index: 1210 !important;
+    background: rgba(10, 18, 38, 0.96) !important;
+    border: 1px solid rgba(0, 240, 255, 0.55) !important;
+  }
+  .bottom-hint-bar.mobile-open {
+    display: flex !important;
+  }
+  .mobile-controls-toggle {
+    display: inline-flex !important;
   }
   .compass-rose-hud {
-    bottom: 44px !important;
+    bottom: 52px !important;
     left: 10px !important;
   }
+}
+
+.mobile-controls-toggle {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 36px;
+  transform: translateX(-50%);
+  z-index: 1200;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 240, 255, 0.72);
+  background: rgba(13, 22, 45, 0.96);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 /* ===== v29 桌面版側欄不裁切、頂部「雙北全景總覽」與案名完整可見 ===== */
