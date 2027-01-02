@@ -239,7 +239,7 @@ const server = http.createServer((req, res) => {
         storesCount: 377,
         sectorsCount: 41,
         casesCount: 10,
-        mapEngine: 'Leaflet 1.9.4 Real Slippy Map (NLSC/Esri/OSM)',
+        mapEngine: 'Leaflet 1.9.4 Real Slippy Map (OpenStreetMap / Esri)',
         transitLiveSync: true
       }));
       return;

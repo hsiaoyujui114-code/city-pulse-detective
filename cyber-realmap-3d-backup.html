@@ -3,27 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>《把臺灣「袋」著走》雙北專業 3D 地圖 — 晴天找蔭・雨天騎樓・夜間亮路（副檔）</title>
+  <title>《把臺灣「袋」著走—雙北城市線上和實境解謎》副檔 3D 體驗版</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20270102-v35">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20270102-v37">
 </head>
 <body>
   <div id="map"></div>
   <canvas id="rainCanvas" class="rain-canvas" hidden></canvas>
-  <div id="loading" class="card">載入雙北專業地圖…</div>
+  <div id="loading" class="card loading-overlay">
+    <div class="loading-spinner" aria-hidden="true"></div>
+    <div id="loadingText">正在載入雙北 3D 建築與街道圖磚…</div>
+  </div>
+  <div id="devGhostBanner3d" class="dev-ghost-banner" hidden>🛠️ 開發者幽靈巡航（非正常玩法・不觸發地點解鎖與任何遊戲進度）</div>
 
   <!-- 左上白色圓角專業搜尋與模式卡（不遮擋地圖、手機 390px 不橫向溢出） -->
   <section id="searchCard" class="card">
     <div class="card-head">
-      <div>
+      <div class="title-block">
         <div class="title-row">
-          <h1>雙北地圖</h1>
-          <span class="ver-badge" id="map3dVersionBadge" title="第三十五版修正（2027-01-02）">v35 · 2027-01-02</span>
+          <h1>把臺灣「袋」著走</h1>
+          <span class="ver-badge" id="map3dVersionBadge" title="第三十七版修正（2027-01-02）">v37 · 2027-01-02</span>
         </div>
-        <div class="sub">臺北市・新北市｜真實道路與建築（OpenStreetMap）</div>
+        <div class="sub">雙北城市線上和實境解謎｜副檔 3D 體驗版（OSM）</div>
       </div>
       <div class="head-links">
+        <button type="button" class="mini-link mini-btn" id="btnOpenPuzzleBox3d" title="查看實境解謎寶盒六站說明">🧩 寶盒</button>
         <a href="cases.html" target="_blank" class="mini-link" title="50 宗案件全集">50案</a>
         <a href="cyber-realmap.html" class="mini-link" title="切換至正檔 2D 地圖">正檔</a>
       </div>
@@ -32,17 +37,17 @@
     <!-- 副檔即時 HUD 狀態列（台北時間／車隊公車數／可視 3D 建物數） -->
     <div class="hud-live-strip" id="hudLiveStrip3d" aria-label="即時狀態">
       <span id="hud3dClock">🕒 --:--:--</span>
-      <span id="hud3dBusCount" title="副檔為靜態模擬車隊與高架車流（無本機 eBus 即時後端）">🚌 模擬車隊 -- 輛</span>
-      <span id="hud3dBldgCount">🏢 可視 -- 棟</span>
+      <span id="hud3dBusCount" title="副檔為靜態模擬車隊與高架車流（無本機 eBus 即時後端）">🚌 車隊載入中</span>
+      <span id="hud3dBldgCount">🏢 建物載入中</span>
     </div>
 
-    <input id="q" type="search" placeholder="搜尋道路、高架橋、案件、門市、車站、特區" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋公車(如307)、道路、高架橋、案件、車站、照片點" autocomplete="off">
     <div id="results"></div>
 
-    <!-- 核心圖層開關（無 emoji、乾淨膠囊） -->
+    <!-- 核心圖層開關（乾淨膠囊） -->
     <div class="chips">
       <button type="button" class="chip" id="chipCases" aria-pressed="true">50 案件</button>
-      <button type="button" class="chip" id="chipStores" aria-pressed="false">377 門市</button>
+      <button type="button" class="chip" id="chipStores" aria-pressed="false" title="全部 377 地點（門市 319・場域 58）">377 地點</button>
       <button type="button" class="chip" id="chipTransit" aria-pressed="true">捷運</button>
       <button type="button" class="chip" id="chipPoi" aria-pressed="true">地標</button>
       <button type="button" class="chip" id="chipMore" aria-pressed="false">更多圖層</button>
@@ -79,7 +84,7 @@
         <select id="caseJumpSelect" class="mini-sel" aria-label="50 案件快選"><option value="">50 案件…</option></select>
       </div>
       <div class="more-row" id="storeBrandRow" hidden>
-        <select id="storeBrandSelect" class="mini-sel" aria-label="門市分類篩選"><option value="all">全部 377 地點（門市319・場域58）</option></select>
+        <select id="storeBrandSelect" class="mini-sel" aria-label="地點分類篩選"><option value="all">全部 377 地點（門市319・場域58）</option></select>
       </div>
       <div class="chips">
         <button type="button" class="chip extraChip" data-extra="crowds" aria-pressed="true">路人與車輛</button>
@@ -91,9 +96,9 @@
         <button type="button" class="chip extraChip" data-extra="parking" aria-pressed="false">停車場</button>
         <button type="button" class="chip extraChip" data-extra="toilet" aria-pressed="false">公廁</button>
         <button type="button" class="chip extraChip" data-extra="stops36" aria-pressed="false">36 走訪紅點</button>
-        <button type="button" class="chip extraChip" data-extra="special" aria-pressed="false">照片／場館</button>
+        <button type="button" class="chip extraChip" data-extra="special" aria-pressed="true">照片點／場館</button>
         <button type="button" class="chip" id="btnMeasure" aria-pressed="false">量距離</button>
-        <button type="button" class="chip" id="btnGhost" aria-pressed="false">幽靈穿牆(G)</button>
+        <button type="button" class="chip" id="btnGhost" aria-pressed="false" hidden>🛠️ 開發者幽靈巡航</button>
         <button type="button" class="chip" id="btnTerrain" aria-pressed="false">3D 地形</button>
         <button type="button" class="chip" id="btnRainFx" aria-pressed="false">下雨特效</button>
       </div>
@@ -110,7 +115,7 @@
   <nav id="tools">
     <button type="button" class="tool" id="btn3d" aria-pressed="true"><b>3D</b>建築</button>
     <button type="button" class="tool" id="btnNight" aria-pressed="false"><b>夜間</b>深色</button>
-    <button type="button" class="tool" id="btnWalk" aria-pressed="false"><b>步行</b>遊戲</button>
+    <button type="button" class="tool" id="btnWalk" aria-pressed="true" title="目前為步行遊戲模式；點此切換為瀏覽全圖（僅看地圖、不瞬移進度）"><b>步行中</b>切瀏覽</button>
     <button type="button" class="tool" id="btnBag"><b>背包</b><span id="walletMini">$200</span></button>
     <button type="button" class="tool" id="btnHome"><b>北車</b>回到</button>
   </nav>
@@ -123,7 +128,7 @@
     <button type="button" class="chip" id="btnMeasureDone">完成</button>
   </div>
 
-  <!-- 左下資訊卡（點案件／門市／車站開啟） -->
+  <!-- 左下資訊卡（點案件／門市／車站／照片點開啟） -->
   <article id="info" class="card">
     <button type="button" id="infoClose" aria-label="關閉">×</button>
     <h2 id="infoTitle"></h2>
@@ -204,13 +209,39 @@
     </div>
   </div>
 
+  <!-- 🧩 實境解謎寶盒六站彈窗（v36 #4） -->
+  <div id="puzzleBoxModal3d" class="modal-bg" hidden>
+    <div class="card modal-box" role="dialog" aria-modal="true">
+      <button type="button" class="modal-x" id="btnClosePuzzleBox3d" aria-label="關閉">×</button>
+      <div class="case-badge">實境解謎寶盒・六大老城站點</div>
+      <h2>🧩 把臺灣「袋」著走 — 實境解謎寶盒</h2>
+      <div class="modal-sub">《把臺灣「袋」著走—雙北城市線上和實境解謎》結合線上 3D/2D 實景地圖與雙北六大老城實地謎題盒，一步一步走訪現場蒐集線索。</div>
+      <div id="puzzleBoxBody3d" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="chip" id="btnPuzzleBoxCloseFoot3d">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🚇 捷運／🚌 公車逐站搭乘彈窗（v36 #3） -->
+  <div id="transitRideModal3d" class="modal-bg" hidden>
+    <div class="card modal-box modal-sm" role="dialog" aria-modal="true">
+      <button type="button" class="modal-x" id="btnCloseTransitRide3d" aria-label="關閉">×</button>
+      <div id="transitRideBadge3d" class="case-badge">雙北大眾運輸</div>
+      <h2 id="transitRideTitle3d">進站搭乘</h2>
+      <div id="transitRideSub3d" class="modal-sub"></div>
+      <div id="transitRideBody3d" class="modal-body"></div>
+      <div id="transitRideFoot3d" class="modal-foot"></div>
+    </div>
+  </div>
+
   <!-- 共用資料源（只讀，絕不修改） -->
   <script src="shared-data.js"></script>
   <script src="transit-data.js"></script>
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
   <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
   <script src="assets/three.min.js"></script>
-  <script src="viaduct-3d.js?v=20270102-v35"></script>
-  <script src="cyber-realmap-3d-backup.js?v=20270102-v35"></script>
+  <script src="viaduct-3d.js?v=20270102-v37"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20270102-v37"></script>
 </body>
 </html>

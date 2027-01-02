@@ -83,8 +83,8 @@ function sanitizeBusPlate(busId, routeName, dirIndex) {
 /**
  * ============================================================================
  * 《把臺灣「袋」著走—雙北城市線上和實境解謎》— 正檔地圖引擎
- * 核心引擎：Leaflet 1.9.4 ✕ OpenStreetMap／Esri 衛星影像 ✕ SSOT 共用資料
- * 整合：雙北 41 行政特區 ✕ 377 筆地點資料（門市 319・市場夜市 41・運輸 13・地標 4）✕ 50 宗案件
+ * 核心引擎：Leaflet 1.9.4 × OpenStreetMap／Esri 衛星影像 × SSOT 共用資料
+ * 整合：雙北 41 行政特區 × 377 筆地點資料（門市 319・市場夜市 41・運輸 13・地標 4）× 50 宗案件
  * ============================================================================
  */
 
@@ -94,7 +94,7 @@ const STORES_DATA = (typeof REAL_WORLD_STORES !== 'undefined') ? REAL_WORLD_STOR
 const PARKS_DATA = (typeof SHUANGBEI_REAL_PARKS !== 'undefined') ? SHUANGBEI_REAL_PARKS : [];
 const CASES_DATA = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES) && ALL_50_CASES.length === 50) ? ALL_50_CASES : ((typeof DEMO_10_CASES !== 'undefined') ? DEMO_10_CASES : []);
 
-// 2. 雙北大眾運輸四軌資料源 (高鐵 ✕ 臺鐵 ✕ 捷運 ✕ 大臺北公車)
+// 2. 雙北大眾運輸四軌資料源 (高鐵 × 臺鐵 × 捷運 × 大臺北公車)
 const THSR_DATA = (typeof SHUANGBEI_THSR_NETWORK !== 'undefined') ? SHUANGBEI_THSR_NETWORK : null;
 const TRA_DATA = (typeof SHUANGBEI_TRA_NETWORK !== 'undefined') ? SHUANGBEI_TRA_NETWORK : null;
 const MRT_DATA = (typeof SHUANGBEI_MRT_NETWORK !== 'undefined') ? SHUANGBEI_MRT_NETWORK : [];
@@ -613,7 +613,7 @@ function initCyberRealMap() {
   initWalkNavFlowlineSystem();
   updateTransitTickerBroadcast();
 
-  // 啟動雙北全域 3D 真實建築物系統 (60 FPS 視錐剔除 ✕ 空間網格 ✕ LOD 批次幾何)
+  // 啟動雙北全域 3D 真實建築物系統 (60 FPS 視錐剔除 × 空間網格 × LOD 批次幾何)
   init3DBuildingsLayer();
 
   console.log('✅ 1:1 真實雙北網路街道全景圖與四軌大眾運輸已全數載入完成！');
@@ -663,8 +663,8 @@ function initPlayerAvatarMarker() {
   window.playerAvatarMarker = playerAvatarMarker;
   playerAvatarMarker.bindPopup(`
     <div style="font-size:12px; color:#f8fafc; padding:4px;">
-      <div style="font-weight:900; color:#38bdf8; margin-bottom:4px;">🕵️ 都會調查員 (100m 實體親臨感應圈 ✕ 扇形探照)</div>
-      <div>當前位置：台北車站 館前路✕忠孝西路一段南側廣場</div>
+      <div style="font-weight:900; color:#38bdf8; margin-bottom:4px;">🕵️ 都會調查員 (100m 實體親臨感應圈 × 扇形探照)</div>
+      <div>當前位置：台北車站 館前路×忠孝西路一段南側廣場</div>
       <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">鍵盤 WASD / 方向鍵可實體漫遊，親訪老街撥開迷霧！</div>
     </div>
   `);
@@ -712,12 +712,29 @@ function resetMapOrientation() {
 }
 
 // ──────────────────────────────────────────
-// 👻 幽靈天眼自由巡航模式系統 (Ghost Spectator Drone View)
+// 🛠️ 開發者幽靈巡航模式（v36 #1：正式遊玩隱藏、按 G 不啟動；僅 ?dev=1 可開啟且不觸發任何解鎖或遊戲進度）
 // ──────────────────────────────────────────
+const IS_DEV_MODE = (() => {
+  try { return new URLSearchParams(location.search).get('dev') === '1'; } catch (_) { return false; }
+})();
 let isGhostMode = false;
 window.isGhostMode = false;
 
+(function initDevGhostButtonVisibility() {
+  const apply = () => {
+    const btn = document.getElementById('btnToggleGhostMode');
+    if (btn) btn.style.display = IS_DEV_MODE ? 'flex' : 'none';
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+  else apply();
+})();
+
 function toggleGhostMode(forcedState) {
+  if (!IS_DEV_MODE) {
+    isGhostMode = false;
+    window.isGhostMode = false;
+    return;
+  }
   isGhostMode = (typeof forcedState === 'boolean') ? forcedState : !isGhostMode;
   window.isGhostMode = isGhostMode;
 
@@ -726,12 +743,14 @@ function toggleGhostMode(forcedState) {
   const btn = document.getElementById('btnToggleGhostMode');
   const icon = document.getElementById('tagGhostModeIcon');
   const text = document.getElementById('tagGhostModeText');
+  const banner = document.getElementById('devGhostBanner');
   if (btn) {
     btn.classList.toggle('ghost-active', isGhostMode);
     btn.classList.toggle('active', isGhostMode);
   }
-  if (icon) icon.textContent = isGhostMode ? '👻' : '🚶';
-  if (text) text.textContent = isGhostMode ? '幽靈天眼 (ON)' : '幽靈天眼(G)';
+  if (icon) icon.textContent = isGhostMode ? '🛠️' : '🚶';
+  if (text) text.textContent = isGhostMode ? '開發者幽靈巡航 (ON)' : '開發者幽靈巡航';
+  if (banner) banner.style.display = isGhostMode ? 'block' : 'none';
 
   if (playerSenseCircle) {
     if (isGhostMode) {
@@ -755,18 +774,14 @@ function toggleGhostMode(forcedState) {
 
   if (isGhostMode) {
     if (typeof showNavToast === 'function') {
-      showNavToast('👻 已開啟【天眼幽靈自由巡航模式】！4倍速飛行 (Shift 8倍)，無視地形障礙，全城俯瞰穿梭。按 [G] 切換回調查員。');
+      showNavToast('🛠️ 開發者模式：幽靈巡航已開啟（非正常玩法，移動不會觸發地點解鎖、案件或代幣進度）');
     }
     if (isLocalFoVLocked) {
       toggleLocalFoV();
     }
-    if (playerAvatarMarker) {
-      const pos = playerAvatarMarker.getLatLng();
-      updateFogOfWarMarkers(pos, 350);
-    }
   } else {
     if (typeof showNavToast === 'function') {
-      showNavToast('🕵️ 已切換回【都會調查員地面視角】！步行漫遊雙北街頭。按 [G] 隨時開啟幽靈天眼。');
+      showNavToast('🕵️ 已關閉開發者幽靈巡航，返回正常都會調查員模式');
     }
   }
 }
@@ -832,14 +847,14 @@ function updatePlayerAvatarIcon() {
     playerAvatarMarker.bindPopup(`
       <div style="font-size:12px; color:#f8fafc; padding:4px;">
         <div style="font-weight:900; color:#c084fc; margin-bottom:4px;">👻 天眼幽靈巡航飛船 (320m 全向全息雷達)</div>
-        <div>巡航模式：無視地面障礙 ✕ 4~8倍高速俯瞰</div>
+        <div>巡航模式：無視地面障礙 × 4~8倍高速俯瞰</div>
         <div style="font-size:11px; color:#e9d5ff; margin-top:4px;">鍵盤 WASD 自由穿梭，Shift 加速，點擊地圖直達，按 [G] 切換回調查員！</div>
       </div>
     `);
   } else {
     playerAvatarMarker.bindPopup(`
       <div style="font-size:12px; color:#f8fafc; padding:4px;">
-        <div style="font-weight:900; color:#38bdf8; margin-bottom:4px;">🕵️ 都會調查員 (110m 實體親臨感應圈 ✕ 扇形探照)</div>
+        <div style="font-weight:900; color:#38bdf8; margin-bottom:4px;">🕵️ 都會調查員 (110m 實體親臨感應圈 × 扇形探照)</div>
         <div>當前位置：台北車站 忠孝西路一段核心</div>
         <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">鍵盤 WASD / 方向鍵可實體漫遊，親訪老街撥開迷霧！按 [G] 開啟幽靈天眼！</div>
       </div>
@@ -956,7 +971,7 @@ function updateStreetFocusPill(visible, zoom) {
     pill.innerHTML = `
       <div style="display:flex; align-items:center; gap:8px;">
         <span style="font-size:14px; animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;">🎯</span>
-        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 19}x 顯示）</b>：OSM 標準街道 ✕ 實體街廓 ✕ 交通標線：北車、西門、建國高架三區・18.5x 起 ✕ 捷運出入口</span>
+        <span><b>街道放大檢視（圖磚原生 18x，放大至 ${zoom || 19}x 顯示）</b>：OSM 標準街道 × 實體街廓 × 交通標線：北車、西門、建國高架三區・18.5x 起 × 捷運出入口</span>
       </div>
       <button id="btnPillLockToggle" onclick="toggle2DStreetLockMode()" style="background:${isLocked ? '#ef4444' : '#0284c7'}; border:1px solid #38bdf8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:8px;">${isLocked ? '🔓 解鎖縮放' : '🔒 鎖定視角'}</button>
       <button onclick="setStreetTopDownView(14.0)" style="background:#475569; border:1px solid #94a3b8; color:#fff; font-size:10px; padding:2px 8px; border-radius:4px; cursor:pointer; font-weight:800; margin-left:4px;">🌐 全景 (14x)</button>
@@ -1529,7 +1544,7 @@ const SHUANGBEI_MAJOR_STREETS = [
   },
   // ── 臺北市其他行政區 1:1 核心幹道顯示線 ──
   {
-    name: '忠孝東路四段~七段 (信義東區 ✕ 南港經貿軸線)',
+    name: '忠孝東路四段~七段 (信義東區 × 南港經貿軸線)',
     shortName: '忠孝東路 (東區/南港)',
     color: '#0284c7',
     coreColor: '#38bdf8',
@@ -1545,7 +1560,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '信義路一段~五段 (101高塔 ✕ 象山林蔭大道)',
+    name: '信義路一段~五段 (101高塔 × 象山林蔭大道)',
     shortName: '信義路 (101大道)',
     color: '#f59e0b',
     coreColor: '#fbbf24',
@@ -1575,7 +1590,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '羅斯福路一段~六段 (台大公館 ✕ 景美文山樞紐)',
+    name: '羅斯福路一段~六段 (台大公館 × 景美文山樞紐)',
     shortName: '羅斯福路 (台大/景美)',
     color: '#059669',
     coreColor: '#4ade80',
@@ -1590,7 +1605,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '承德路一段~七段 (大同 ➔ 士林 ➔ 北投連貫軸)',
+    name: '承德路一段~七段 (大同 → 士林 → 北投連貫軸)',
     shortName: '承德路 (大同/士林/北投)',
     color: '#6366f1',
     coreColor: '#818cf8',
@@ -1605,7 +1620,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '內湖成功路二段~五段 (內科高能 ✕ 大湖水岸)',
+    name: '內湖成功路二段~五段 (內科高能 × 大湖水岸)',
     shortName: '內湖成功路',
     color: '#06b6d4',
     coreColor: '#22d3ee',
@@ -1619,7 +1634,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '士林中正路 ✕ 北投大業路 (天母 ✕ 溫泉特區)',
+    name: '士林中正路 × 北投大業路 (天母 × 溫泉特區)',
     shortName: '士林中正路/北投大業路',
     color: '#ec4899',
     coreColor: '#f472b6',
@@ -1633,7 +1648,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '文山木柵路一段~四段 (文山生態 ✕ 動物園綠廊)',
+    name: '文山木柵路一段~四段 (文山生態 × 動物園綠廊)',
     shortName: '木柵路 (文山生態)',
     color: '#10b981',
     coreColor: '#34d399',
@@ -1649,7 +1664,7 @@ const SHUANGBEI_MAJOR_STREETS = [
 
   // ── 新北市 29 全境行政特區 1:1 核心幹道顯示線 ──
   {
-    name: '三重重新路一段~五段 (三重樞紐 ✕ 重新商圈)',
+    name: '三重重新路一段~五段 (三重樞紐 × 重新商圈)',
     shortName: '三重重新路',
     color: '#0284c7',
     coreColor: '#38bdf8',
@@ -1677,7 +1692,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '新莊中正路 ✕ 幸福路 (副都心 ✕ 輔仁大學核心軸)',
+    name: '新莊中正路 × 幸福路 (副都心 × 輔仁大學核心軸)',
     shortName: '新莊中正路',
     color: '#a3e635',
     coreColor: '#bef264',
@@ -1692,7 +1707,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '中和景平路 ✕ 中山路二段 (中和科技園 ✕ 環狀線走廊)',
+    name: '中和景平路 × 中山路二段 (中和科技園 × 環狀線走廊)',
     shortName: '中和景平路',
     color: '#c084fc',
     coreColor: '#d8b4fe',
@@ -1707,7 +1722,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '永和中正路 ✕ 永和路 (頂溪迷宮 ✕ 樂華夜市)',
+    name: '永和中正路 × 永和路 (頂溪迷宮 × 樂華夜市)',
     shortName: '永和中正路/永和路',
     color: '#e879f9',
     coreColor: '#f0abfc',
@@ -1721,7 +1736,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '土城中央路一段~四段 (土城科技 ✕ 頂埔園區)',
+    name: '土城中央路一段~四段 (土城科技 × 頂埔園區)',
     shortName: '土城中央路',
     color: '#2dd4bf',
     coreColor: '#5eead4',
@@ -1735,7 +1750,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '新店北新路一段~三段 (捷運綠線 ✕ 碧潭風景區)',
+    name: '新店北新路一段~三段 (捷運綠線 × 碧潭風景區)',
     shortName: '新店北新路',
     color: '#06b6d4',
     coreColor: '#38bdf8',
@@ -1750,7 +1765,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '樹林大安路 ✕ 中山路 (樹林車站 ✕ 調車場廊帶)',
+    name: '樹林大安路 × 中山路 (樹林車站 × 調車場廊帶)',
     shortName: '樹林大安路',
     color: '#4ade80',
     coreColor: '#86efac',
@@ -1764,7 +1779,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '鶯歌文化路 ✕ 國慶街 (鶯歌陶瓷 ✕ 三鶯水岸)',
+    name: '鶯歌文化路 × 國慶街 (鶯歌陶瓷 × 三鶯水岸)',
     shortName: '鶯歌文化路',
     color: '#f472b6',
     coreColor: '#f9a8d4',
@@ -1777,7 +1792,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '三峽介壽路 ✕ 復興路 (三峽老街 ✕ 台北大學)',
+    name: '三峽介壽路 × 復興路 (三峽老街 × 台北大學)',
     shortName: '三峽介壽路',
     color: '#fb923c',
     coreColor: '#fdba74',
@@ -1790,7 +1805,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '淡水中正路 ✕ 淡金路 (金色水岸 ✕ 淡海輕軌軸線)',
+    name: '淡水中正路 × 淡金路 (金色水岸 × 淡海輕軌軸線)',
     shortName: '淡水中正路/淡金路',
     color: '#00f0ff',
     coreColor: '#67e8f9',
@@ -1805,7 +1820,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '汐止大同路一段~三段 ✕ 新台五路 (汐科 ✕ 雲端科技園)',
+    name: '汐止大同路一段~三段 × 新台五路 (汐科 × 雲端科技園)',
     shortName: '汐止大同路/新台五路',
     color: '#818cf8',
     coreColor: '#a5b4fc',
@@ -1820,7 +1835,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '林口文化一路~三段 (林口長庚 ✕ 影視星雲台地)',
+    name: '林口文化一路~三段 (林口長庚 × 影視星雲台地)',
     shortName: '林口文化路',
     color: '#facc15',
     coreColor: '#fde047',
@@ -1834,7 +1849,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '八里龍米路 ✕ 五股成泰路 ✕ 泰山明志路',
+    name: '八里龍米路 × 五股成泰路 × 泰山明志路',
     shortName: '八里/五股/泰山主幹道',
     color: '#10b981',
     coreColor: '#6ee7b7',
@@ -1848,7 +1863,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '瑞芳明燈路 ✕ 金瓜石金光路 (黃金山城 ✕ 九份老街)',
+    name: '瑞芳明燈路 × 金瓜石金光路 (黃金山城 × 九份老街)',
     shortName: '瑞芳/九份/金瓜石公路',
     color: '#fbbf24',
     coreColor: '#fde68a',
@@ -1862,7 +1877,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '萬里瑪鋉路 ✕ 金山中山路 ✕ 石門中央路 (北海岸風景線)',
+    name: '萬里瑪鋉路 × 金山中山路 × 石門中央路 (北海岸風景線)',
     shortName: '北海岸風景線 (萬里/金山/石門)',
     color: '#0284c7',
     coreColor: '#38bdf8',
@@ -1932,7 +1947,7 @@ const SHUANGBEI_MAJOR_STREETS = [
     ]
   },
   {
-    name: '市民大道高架道路 ✕ 環東大道',
+    name: '市民大道高架道路 × 環東大道',
     shortName: '市民高架/環東',
     color: '#7c3aed',
     coreColor: '#a78bfa',
@@ -2048,21 +2063,21 @@ function getThemedStreetColors(st, themeKey) {
   const isHwy = st.name.includes('高架') || st.name.includes('快速') || st.name.includes('環河');
 
   if (themeKey === 'esri_street') {
-    // 🗺️ Esri / Google Maps 經典暖色導航風格 (Google Maps 標誌性白底幹道 ✕ 鮮橙高速公路)
+    // 🗺️ Esri / Google Maps 經典暖色導航風格 (Google Maps 標誌性白底幹道 × 鮮橙高速公路)
     if (isHwy) {
       return { casing: '#c2410c', core: '#f97316', width: 9.0, coreWidth: 5.5, opacity: 0.98, casingOpacity: 0.85 };
     } else {
       return { casing: '#94a3b8', core: '#ffffff', width: 6.5, coreWidth: 4.5, opacity: 0.98, casingOpacity: 0.55 };
     }
   } else if (themeKey === 'satellite') {
-    // 🌍 1:1 高空衛星空拍高對比防遮蔽模式 (黑包邊 ✕ 純白主幹道 ✕ 反光亮黃高架)
+    // 🌍 1:1 高空衛星空拍高對比防遮蔽模式 (黑包邊 × 純白主幹道 × 反光亮黃高架)
     if (isHwy) {
       return { casing: '#000000', core: '#facc15', width: 9.5, coreWidth: 6.0, opacity: 1.0, casingOpacity: 0.95 };
     } else {
       return { casing: '#000000', core: '#ffffff', width: 7.0, coreWidth: 4.8, opacity: 1.0, casingOpacity: 0.95 };
     }
   } else if (themeKey === 'dark') {
-    // 🛰️ 賽博暗黑夜間圖 (黑曜石霓虹激光 ✕ 脈衝青藍與紫紅高架)
+    // 🛰️ 賽博暗黑夜間圖 (黑曜石霓虹激光 × 脈衝青藍與紫紅高架)
     if (isHwy) {
       return { casing: '#9333ea', core: '#c084fc', width: 8.5, coreWidth: 5.0, opacity: 0.95, casingOpacity: 0.45 };
     } else {
@@ -2076,7 +2091,7 @@ function getThemedStreetColors(st, themeKey) {
       return { casing: '#b45309', core: '#f59e0b', width: 6.5, coreWidth: 4.2, opacity: 0.92, casingOpacity: 0.55 };
     }
   } else {
-    // 🗺️ 預設 OSM 標準街道底圖 (清晰海軍藍 ✕ 翠綠高架)
+    // 🗺️ 預設 OSM 標準街道底圖 (清晰海軍藍 × 翠綠高架)
     if (isHwy) {
       return { casing: '#065f46', core: '#10b981', width: 8.5, coreWidth: 5.2, opacity: 0.92, casingOpacity: 0.55 };
     } else {
@@ -3092,8 +3107,8 @@ function computeBrowserLiveMrtTrains(rawTrtc, rawTymc, twTime) {
             isSimulated: isSimLine,
             sourceTrace: { feed: feedLabel, matchedStation: s1Name, lineCode: lc },
             status: isAtStation
-              ? `🚉 【${s1Name}】月台靠站上下客中 (${remDwell}s 後發車 ➔ 往${destName})`
-              : `🚇 區間巡航：${s1Name} ➔ ${s2Name} (約 ${remArr}s 到站・往${destName})`,
+              ? `🚉 【${s1Name}】月台靠站上下客中 (${remDwell}s 後發車 → 往${destName})`
+              : `🚇 區間巡航：${s1Name} → ${s2Name} (約 ${remArr}s 到站・往${destName})`,
             source: isSimLine
               ? '系統運轉模擬 (班距排程模擬，官方尚無開放即時資料)'
               : '官方 LiveBoard 看板 (無 GPS)，位置為班距推算'
@@ -3247,7 +3262,7 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
           const segDistKm = calcDistanceKm(rA.stObj.lat, rA.stObj.lon, rB.stObj.lat, rB.stObj.lon);
           speed = Math.round(Math.min(125, Math.max(45, segDistKm / (span / 3600))));
           curStName = rB.stObj.name;
-          statusText = `🚆 ${rA.stObj.name} ➔ ${rB.stObj.name} (${delayLabel}・往${destName})`;
+          statusText = `🚆 ${rA.stObj.name} → ${rB.stObj.name} (${delayLabel}・往${destName})`;
           break;
         }
       }
@@ -3267,7 +3282,7 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
           isAtStation = false;
           speed = shortType.includes('自強') ? 96 : 74;
           curStName = r0.stObj.name;
-          statusText = `🚆 ${prevSt.name} ➔ ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
+          statusText = `🚆 ${prevSt.name} → ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
         }
       }
     }
@@ -3447,7 +3462,7 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
           const isNangangSeg = (st.stationId === '0990' || nextSt.stationId === '0990');
           speed = isTaoyuanSeg ? 165 : (isNangangSeg ? 88 : 82);
           curStName = nextSt.name;
-          statusText = `🚅 ${st.name} ➔ ${nextSt.name} 時刻推算定速巡航`;
+          statusText = `🚅 ${st.name} → ${nextSt.name} 時刻推算定速巡航`;
           matched = true;
           break;
         }
@@ -4364,7 +4379,7 @@ function toggleBusFilterOnlySelected(targetBusId, targetRouteName, mode) {
 
   if (targetBusId) {
     if (isBusFilterOnlySelected && selectedBusFilterBusId === targetBusId && (!mode || mode === busFilterScopeMode)) {
-      // 再次點擊相同車輛 ➔ 關閉過濾，恢復全車隊
+      // 再次點擊相同車輛 → 關閉過濾，恢復全車隊
       clearBusFilterOnlySelected();
       return;
     }
@@ -4747,11 +4762,11 @@ function buildLiveRailPopupHtml(t) {
   if (isThsr) {
     sourceDetail = '交通部 PTX 今日營運時刻表推算 (車次與時刻相符，位置為時刻表估算，不反映實際誤點)';
   } else if (isTra) {
-    sourceDetail = '交通部 PTX TRA LiveBoard 看板 ✕ 站間內插推算 (非真實車機 GPS)';
+    sourceDetail = '交通部 PTX TRA LiveBoard 看板 × 站間內插推算 (非真實車機 GPS)';
   } else if (isSimulated) {
     sourceDetail = '系統運轉模擬 (班距排程模擬，官方尚無開放即時資料)';
   } else {
-    sourceDetail = '交通部 PTX TRTC/TYMC LiveBoard 看板 ✕ 班距運行推算 (官方開放資料無 GPS 及車組編號，班次為示意編號)';
+    sourceDetail = '交通部 PTX TRTC/TYMC LiveBoard 看板 × 班距運行推算 (官方開放資料無 GPS 及車組編號，班次為示意編號)';
   }
 
   return `
@@ -4977,8 +4992,8 @@ function updateLiveTransitHUD(data) {
     const mrtFresh = !isSourceStale('trtc', 60000) || !isSourceStale('tymc', 60000);
     const traFresh = !isSourceStale('tra', 60000);
     const thsrFresh = !isSourceStale('thsr', 15 * 60 * 1000);
-    const timeStr = lastLiveSuccessTimeStr || data.taiwanTime || '—';
-    syncEl.innerHTML = `<span style="color:${busFresh ? '#4ade80' : '#fbbf24'};">${busFresh ? '🟢 公車車機' : '🟡 公車逾時'}・軌道推算 ${timeStr}</span>`;
+    const timeStr = (lastLiveSuccessTimeStr || data.taiwanTime || '—').slice(0, 8);
+    syncEl.innerHTML = `<span style="color:${busFresh ? '#4ade80' : '#fbbf24'};">${busFresh ? '🟢 車機・推算' : '🟡 公車逾時'} ${timeStr}</span>`;
     syncEl.title = `公車GPS:${busFresh ? '即時' : '過期'} 捷運推算:${mrtFresh ? '正常' : '離線'} 台鐵推算:${traFresh ? '正常' : '示意'} 高鐵時刻:${thsrFresh ? '正常' : '示意'} (${timeStr})`;
   }
 
@@ -5243,7 +5258,7 @@ function addThsrLayer() {
     dashArray: '12, 6'
   }).addTo(thsrLayerGroup);
 
-  thsrLine.bindTooltip('🚅 台灣高鐵 (THSR) - 南港 ➔ 台北 ➔ 板橋 ➔ 桃園青埔 (時速 300km/h)', { sticky: true });
+  thsrLine.bindTooltip('🚅 台灣高鐵 (THSR) - 南港 → 台北 → 板橋 → 桃園青埔 (時速 300km/h)', { sticky: true });
 
   // 高鐵三大特等站標記 (南港、台北、板橋)
   THSR_DATA.stations.forEach(st => {
@@ -5284,7 +5299,7 @@ function addThsrLayer() {
   });
 }
 
-// (2) 🚆 臺灣鐵路 (TRA 縱貫線北段 ✕ 宜蘭線平溪線 ✕ 深澳線 雙北 28 站全覆蓋)
+// (2) 🚆 臺灣鐵路 (TRA 縱貫線北段 × 宜蘭線平溪線 × 深澳線 雙北 28 站全覆蓋)
 function addTraLayer() {
   traLayerGroup.clearLayers();
   if (!TRA_DATA) return;
@@ -5357,30 +5372,30 @@ function addTraLayer() {
 // 包含所有官方路線編號：BL (板南)、R (淡水信義)、G (松山新店)、O (中和新蘆)、BR (文湖)、Y (環狀)、A (機捷)、V (淡海)、K (安坑)
 // ──────────────────────────────────────────
 const MRT_TRANSFER_HUBS = {
-  '台北車站': { outer: '#0070bd', inner: '#e3002c', core: '#8246af', desc: '四鐵共構都會心臟 (板南線 BL12 ✕ 淡水信義線 R10 ✕ 機捷 A1 ✕ 台鐵高鐵)' },
-  '板橋': { outer: '#0070bd', inner: '#ffd300', core: '#f59e0b', desc: '新北新板特區四鐵核心 (板南線 BL07 ✕ 環狀線 Y16 ✕ 台鐵高鐵)' },
-  '西門': { outer: '#0070bd', inner: '#008659', core: '#ffffff', desc: '西區雙線樞紐 (板南線 BL11 ✕ 松山新店線 G12)' },
-  '中正紀念堂': { outer: '#e3002c', inner: '#008659', core: '#ffffff', desc: '紅綠雙核心轉乘站 (淡水信義線 R08 ✕ 松山新店線 G10)' },
-  '忠孝復興': { outer: '#0070bd', inner: '#c48c31', core: '#ffffff', desc: '東區雙核心樞紐 (板南線 BL15 ✕ 文湖線 BR10)' },
-  '忠孝新生': { outer: '#0070bd', inner: '#f8991d', core: '#ffffff', desc: '光華三創科技軸心 (板南線 BL14 ✕ 中和新蘆線 O07)' },
-  '南京復興': { outer: '#008659', inner: '#c48c31', core: '#ffffff', desc: '松山文湖十字交匯 (松山新店線 G16 ✕ 文湖線 BR11)' },
-  '松江南京': { outer: '#008659', inner: '#f8991d', core: '#ffffff', desc: '南京金融街角 (松山新店線 G15 ✕ 中和新蘆線 O08)' },
-  '大安': { outer: '#e3002c', inner: '#c48c31', core: '#ffffff', desc: '大安生活圈雙軌 (淡水信義線 R05 ✕ 文湖線 BR09)' },
-  '東門': { outer: '#e3002c', inner: '#f8991d', core: '#ffffff', desc: '永康商圈雙線交會 (淡水信義線 R07 ✕ 中和新蘆線 O06)' },
-  '古亭': { outer: '#008659', inner: '#f8991d', core: '#ffffff', desc: '南區轉乘咽喉 (松山新店線 G09 ✕ 中和新蘆線 O05)' },
-  '南港': { outer: '#0070bd', inner: '#3b82f6', core: '#ea580c', desc: '東區門戶三鐵共構 (板南線 BL22 ✕ 台鐵高鐵)' },
-  '大坪林': { outer: '#008659', inner: '#ffd300', core: '#ffffff', desc: '新店環狀交匯 (松山新店線 G04 ✕ 環狀線 Y07)' },
-  '景安': { outer: '#f8991d', inner: '#ffd300', core: '#ffffff', desc: '中和雙捷十字 (中和新蘆線 O02 ✕ 環狀線 Y11)' },
-  '頭前庄': { outer: '#f8991d', inner: '#ffd300', core: '#ffffff', desc: '新莊雙捷樞紐 (中和新蘆線 O17 ✕ 環狀線 Y18)' },
-  '民權西路': { outer: '#e3002c', inner: '#f8991d', core: '#ffffff', desc: '北大同十字樞紐 (淡水信義線 R13 ✕ 中和新蘆線 O11)' },
-  '中山': { outer: '#e3002c', inner: '#008659', core: '#ffffff', desc: '中山南西商圈 (淡水信義線 R11 ✕ 松山新店線 G14)' },
-  '新北產業園區': { outer: '#ffd300', inner: '#8246af', core: '#ffffff', desc: '新北智慧雙捷門戶 (環狀線 Y20 ✕ 機捷 A3)' },
-  '三重': { outer: '#f8991d', inner: '#8246af', core: '#ffffff', desc: '三重機捷交會 (中和新蘆線 O15 ✕ 機捷 A2)' },
-  '南港展覽館': { outer: '#0070bd', inner: '#c48c31', core: '#ffffff', desc: '經貿雙線端點樞紐 (板南線 BL23 ✕ 文湖線 BR24)' },
-  '十四張': { outer: '#ffd300', inner: '#e67799', core: '#ffffff', desc: '新店雙捷輕軌交會 (環狀線 Y08 ✕ 安坑輕軌 K09)' },
-  '紅樹林': { outer: '#e3002c', inner: '#0099cc', core: '#ffffff', desc: '淡水雙軌轉乘 (淡水信義線 R27 ✕ 淡海輕軌 V01)' },
-  '北投': { outer: '#e3002c', inner: '#fd92a4', core: '#ffffff', desc: '北投溫泉支線端點 (淡水信義線 R22 ✕ 新北投支線 R22A)' },
-  '七張': { outer: '#008659', inner: '#cee57a', core: '#ffffff', desc: '七張小碧潭端點 (松山新店線 G03 ✕ 小碧潭支線 G03A)' }
+  '台北車站': { outer: '#0070bd', inner: '#e3002c', core: '#8246af', desc: '四鐵共構都會心臟 (板南線 BL12 × 淡水信義線 R10 × 機捷 A1 × 台鐵高鐵)' },
+  '板橋': { outer: '#0070bd', inner: '#ffd300', core: '#f59e0b', desc: '新北新板特區四鐵核心 (板南線 BL07 × 環狀線 Y16 × 台鐵高鐵)' },
+  '西門': { outer: '#0070bd', inner: '#008659', core: '#ffffff', desc: '西區雙線樞紐 (板南線 BL11 × 松山新店線 G12)' },
+  '中正紀念堂': { outer: '#e3002c', inner: '#008659', core: '#ffffff', desc: '紅綠雙核心轉乘站 (淡水信義線 R08 × 松山新店線 G10)' },
+  '忠孝復興': { outer: '#0070bd', inner: '#c48c31', core: '#ffffff', desc: '東區雙核心樞紐 (板南線 BL15 × 文湖線 BR10)' },
+  '忠孝新生': { outer: '#0070bd', inner: '#f8991d', core: '#ffffff', desc: '光華三創科技軸心 (板南線 BL14 × 中和新蘆線 O07)' },
+  '南京復興': { outer: '#008659', inner: '#c48c31', core: '#ffffff', desc: '松山文湖十字交匯 (松山新店線 G16 × 文湖線 BR11)' },
+  '松江南京': { outer: '#008659', inner: '#f8991d', core: '#ffffff', desc: '南京金融街角 (松山新店線 G15 × 中和新蘆線 O08)' },
+  '大安': { outer: '#e3002c', inner: '#c48c31', core: '#ffffff', desc: '大安生活圈雙軌 (淡水信義線 R05 × 文湖線 BR09)' },
+  '東門': { outer: '#e3002c', inner: '#f8991d', core: '#ffffff', desc: '永康商圈雙線交會 (淡水信義線 R07 × 中和新蘆線 O06)' },
+  '古亭': { outer: '#008659', inner: '#f8991d', core: '#ffffff', desc: '南區轉乘咽喉 (松山新店線 G09 × 中和新蘆線 O05)' },
+  '南港': { outer: '#0070bd', inner: '#3b82f6', core: '#ea580c', desc: '東區門戶三鐵共構 (板南線 BL22 × 台鐵高鐵)' },
+  '大坪林': { outer: '#008659', inner: '#ffd300', core: '#ffffff', desc: '新店環狀交匯 (松山新店線 G04 × 環狀線 Y07)' },
+  '景安': { outer: '#f8991d', inner: '#ffd300', core: '#ffffff', desc: '中和雙捷十字 (中和新蘆線 O02 × 環狀線 Y11)' },
+  '頭前庄': { outer: '#f8991d', inner: '#ffd300', core: '#ffffff', desc: '新莊雙捷樞紐 (中和新蘆線 O17 × 環狀線 Y18)' },
+  '民權西路': { outer: '#e3002c', inner: '#f8991d', core: '#ffffff', desc: '北大同十字樞紐 (淡水信義線 R13 × 中和新蘆線 O11)' },
+  '中山': { outer: '#e3002c', inner: '#008659', core: '#ffffff', desc: '中山南西商圈 (淡水信義線 R11 × 松山新店線 G14)' },
+  '新北產業園區': { outer: '#ffd300', inner: '#8246af', core: '#ffffff', desc: '新北智慧雙捷門戶 (環狀線 Y20 × 機捷 A3)' },
+  '三重': { outer: '#f8991d', inner: '#8246af', core: '#ffffff', desc: '三重機捷交會 (中和新蘆線 O15 × 機捷 A2)' },
+  '南港展覽館': { outer: '#0070bd', inner: '#c48c31', core: '#ffffff', desc: '經貿雙線端點樞紐 (板南線 BL23 × 文湖線 BR24)' },
+  '十四張': { outer: '#ffd300', inner: '#e67799', core: '#ffffff', desc: '新店雙捷輕軌交會 (環狀線 Y08 × 安坑輕軌 K09)' },
+  '紅樹林': { outer: '#e3002c', inner: '#0099cc', core: '#ffffff', desc: '淡水雙軌轉乘 (淡水信義線 R27 × 淡海輕軌 V01)' },
+  '北投': { outer: '#e3002c', inner: '#fd92a4', core: '#ffffff', desc: '北投溫泉支線端點 (淡水信義線 R22 × 新北投支線 R22A)' },
+  '七張': { outer: '#008659', inner: '#cee57a', core: '#ffffff', desc: '七張小碧潭端點 (松山新店線 G03 × 小碧潭支線 G03A)' }
 };
 
 function addMrtLayer() {
@@ -5432,7 +5447,7 @@ function addMrtLayer() {
     }
   });
 
-  // 2. 統一聚合雙北所有捷運站點 (徹底消除共構站重複圖層覆蓋，完整呈現官方正確編號 如 BL12 ✕ R10 ✕ A1)
+  // 2. 統一聚合雙北所有捷運站點 (徹底消除共構站重複圖層覆蓋，完整呈現官方正確編號 如 BL12 × R10 × A1)
   const stationAggregator = new Map();
 
   MRT_DATA.forEach(line => {
@@ -5527,22 +5542,38 @@ function addMrtLayer() {
 
     const mLat = st.name === '台北車站' ? 25.04675 : st.lat;
     const mLon = st.name === '台北車站' ? 121.51755 : st.lon;
+    const safeStName = String(st.name || '').replace(/'/g, "\\'");
+    const primaryLineName = (st.lines && st.lines[0]) ? String(st.lines[0].lineName || '').replace(/'/g, "\\'") : '台北捷運';
     const marker = L.marker([mLat, mLon], { icon, zIndexOffset: st.name === '台北車站' ? 2400 : (isHub ? 1500 : 900) }).addTo(mrtLayerGroup);
-    marker.bindPopup(`
-      <div style="font-family:sans-serif; color:#f8fafc; min-width:220px;">
+    marker.bindPopup(() => {
+      const pPos = (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) ? playerAvatarMarker.getLatLng() : null;
+      const distM = pPos ? Math.round(calcDistanceKm(pPos.lat, pPos.lng, mLat, mLon) * 1000) : null;
+      const nearEnough = distM === null || distM <= 250;
+      const distNote = distM !== null ? `距都會調查員約 ${distM}m（進站門檻：250m 內）` : '可檢視進站搭乘路線';
+      return `
+      <div style="font-family:sans-serif; color:#f8fafc; min-width:238px;">
         <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
           <strong style="font-size:14px; color:#ffffff;">捷運 ${st.name} 站</strong>
         </div>
         <div style="font-size:11px; color:#38bdf8; font-weight:800; margin-bottom:4px;">
-          官方車站編號：${st.lines.map(l => l.code).join(' ✕ ')}
+          官方車站編號：${st.lines.map(l => l.code).join(' × ')}
         </div>
         ${linesDetailHtml}
         ${hubNotice}
+        <div style="font-size:10px; color:${nearEnough ? '#86efac' : '#fde68a'}; margin-top:6px;">
+          📍 ${distNote}
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button onclick="openMrtRideModal('${safeStName}', ${mLat}, ${mLon}, '${primaryLineName}')" style="flex:1; background:${nearEnough ? '#0284c7' : '#334155'}; color:#fff; border:1px solid #38bdf8; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:800; cursor:pointer;">
+            🚇 ${nearEnough ? '進站搭捷運（逐站搭乘）' : '查看搭乘路線／步行前往'}
+          </button>
+        </div>
         <div style="font-size:10px; color:#94a3b8; margin-top:6px; border-top:1px solid rgba(255,255,255,0.15); padding-top:4px;">
-          捷運班次為官方時刻表與班距推算，非即時定位
+          捷運班次為官方時刻表與班距推算，非即時定位；依官方起迄票價扣款
         </div>
       </div>
-    `);
+    `;
+    });
   });
 }
 
@@ -5645,7 +5676,7 @@ function interpolatePolyline(path, progress) {
 
 // ──────────────────────────────────────────
 // 🚦 雙北規律三色交通號誌圖層 (Traffic Lights Layer & Dynamic Signal Engine)
-// 包含 10 大關鍵樞紐十字路口，綠燈 ➔ 黃燈 ➔ 紅燈循序循環，強制公車遵守停等
+// 包含 10 大關鍵樞紐十字路口，綠燈 → 黃燈 → 紅燈循序循環，強制公車遵守停等
 // ──────────────────────────────────────────
 // 🚦 規律交通號誌系統 (依委託人指示徹底刪除紅綠燈)
 // ──────────────────────────────────────────
@@ -5961,7 +5992,7 @@ function generateRealtimeThsrCorridor(twTime) {
   const trains = [];
   const nowSec = (twTime && twTime.totalSec != null) ? twTime.totalSec : ((Date.now() / 1000 + 8 * 3600) % 86400);
 
-  // 雙北走廊真實軌道幾何點 (南港 ➔ 台北 ➔ 板橋 ➔ 雙北西南邊界門戶)
+  // 雙北走廊真實軌道幾何點 (南港 → 台北 → 板橋 → 雙北西南邊界門戶)
   const THSR_PTS = [
     [25.0531, 121.6070], // 0: 南港站
     [25.0494, 121.5779], // 1: 松山地下段
@@ -6009,7 +6040,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 88;
         isAtStation = false; curSt = '高鐵台北站';
-        statusText = `🚅 時刻推算行駛：南港 ➔ 台北 (往左營)`;
+        statusText = `🚅 時刻推算行駛：南港 → 台北 (往左營)`;
       } else if (elapsed < 540) {
         lat = THSR_PTS[2][0]; lon = THSR_PTS[2][1];
         speed = 0; isAtStation = true; curSt = '高鐵台北站';
@@ -6020,7 +6051,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 82;
         isAtStation = false; curSt = '高鐵板橋站';
-        statusText = `🚅 時刻推算行駛：台北 ➔ 板橋 (往左營)`;
+        statusText = `🚅 時刻推算行駛：台北 → 板橋 (往左營)`;
       } else if (elapsed < 1030) {
         lat = THSR_PTS[5][0]; lon = THSR_PTS[5][1];
         speed = 0; isAtStation = true; curSt = '高鐵板橋站';
@@ -6031,7 +6062,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 165;
         isAtStation = false; curSt = '新北邊界出境中';
-        statusText = `🚅 南下出境推算：板橋 ➔ 雙北邊界 (往左營・即將離境)`;
+        statusText = `🚅 南下出境推算：板橋 → 雙北邊界 (往左營・即將離境)`;
       }
 
       trains.push({
@@ -6040,7 +6071,7 @@ function generateRealtimeThsrCorridor(twTime) {
         trainNo,
         name: `台灣高鐵 ${trainNo}次 (南下示意)`,
         trainName: `高鐵 ${trainNo}次`,
-        headsign: '南港 ➔ 台北 ➔ 板橋 ➔ 往左營 (南下)',
+        headsign: '南港 → 台北 → 板橋 → 往左營 (南下)',
         currentStation: curSt,
         lat, lon, speed, isAtStation,
         isSimulated: true,
@@ -6067,7 +6098,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 165;
         isAtStation = false; curSt = '高鐵板橋站';
-        statusText = `🚅 北上入境新北：雙北邊界 ➔ 板橋 (往南港)`;
+        statusText = `🚅 北上入境新北：雙北邊界 → 板橋 (往南港)`;
       } else if (elapsed < 330) {
         lat = THSR_PTS[5][0]; lon = THSR_PTS[5][1];
         speed = 0; isAtStation = true; curSt = '高鐵板橋站';
@@ -6078,7 +6109,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 82;
         isAtStation = false; curSt = '高鐵台北站';
-        statusText = `🚅 高速行駛：板橋 ➔ 台北 (往南港)`;
+        statusText = `🚅 高速行駛：板橋 → 台北 (往南港)`;
       } else if (elapsed < 840) {
         lat = THSR_PTS[2][0]; lon = THSR_PTS[2][1];
         speed = 0; isAtStation = true; curSt = '高鐵台北站';
@@ -6089,7 +6120,7 @@ function generateRealtimeThsrCorridor(twTime) {
         lat = pt[0]; lon = pt[1];
         speed = 88;
         isAtStation = false; curSt = '高鐵南港站';
-        statusText = `🚅 推算進站中：台北 ➔ 南港 (往南港)`;
+        statusText = `🚅 推算進站中：台北 → 南港 (往南港)`;
       } else {
         lat = THSR_PTS[0][0]; lon = THSR_PTS[0][1];
         speed = 0; isAtStation = true; curSt = '高鐵南港站';
@@ -6102,7 +6133,7 @@ function generateRealtimeThsrCorridor(twTime) {
         trainNo,
         name: `台灣高鐵 ${trainNo}次 (北上示意)`,
         trainName: `高鐵 ${trainNo}次`,
-        headsign: '左營 ➔ 板橋 ➔ 台北 ➔ 南港 (北上)',
+        headsign: '左營 → 板橋 → 台北 → 南港 (北上)',
         currentStation: curSt,
         lat, lon, speed, isAtStation,
         isSimulated: true,
@@ -6188,7 +6219,7 @@ function generateRealtimeTraCorridor(twTime) {
         color,
         status: isDwell
           ? `🚉 【${ST_NAMES[curIdx]}車站】月台靠泊停等中 (往苗栗)`
-          : `🚆 班表南下示意：${ST_NAMES[curIdx]} ➔ ${nextSt} (即將往南離境)`,
+          : `🚆 班表南下示意：${ST_NAMES[curIdx]} → ${nextSt} (即將往南離境)`,
         source: '示意／非官方（無即時官方看板來源・臺鐵走廊排程示意）'
       });
     }
@@ -6229,7 +6260,7 @@ function generateRealtimeTraCorridor(twTime) {
         color,
         status: isDwell
           ? `🚉 【${ST_NAMES[curIdx]}車站】月台靠泊停等中 (往基隆)`
-          : `🚆 北上入境示意：${ST_NAMES[curIdx]} ➔ ${nextSt}`,
+          : `🚆 北上入境示意：${ST_NAMES[curIdx]} → ${nextSt}`,
         source: '示意／非官方（無即時官方看板來源・臺鐵走廊排程示意）'
       });
     }
@@ -6307,7 +6338,7 @@ function generateRealtimeMrtCorridor(twTime) {
             color: line.color || '#0070bd',
             status: isAtStation
               ? `🚉 【${s1.name}】月台停靠中 (往${destName}・${Math.ceil(20 - inSegSec)}s 後發車)`
-              : `🚇 推算行駛：${s1.name} ➔ ${s2.name} (往${destName})`,
+              : `🚇 推算行駛：${s1.name} → ${s2.name} (往${destName})`,
             source: '雙北捷運班距推算引擎'
           });
         }
@@ -6345,12 +6376,43 @@ function handleEBusSearch(kw) {
   renderEBusResultsList(results);
 }
 
+function getLiveBusStatusSummaryForRoute(routeNameOrId) {
+  const kw = String(routeNameOrId || '').replace(/^bus_/, '').trim().toLowerCase();
+  const isFeedOk = typeof isSourceStale === 'function' ? !isSourceStale('bus', 60000) : false;
+  const fleet = Array.isArray(liveBusFleetData) ? liveBusFleetData : [];
+  if (fleet.length > 0 && kw) {
+    const matched = fleet.filter(b =>
+      String(b.routeName || '').toLowerCase() === kw ||
+      String(b.routeName || '').toLowerCase().includes(kw) ||
+      String(b.routeId || '').toLowerCase() === kw
+    );
+    if (matched.length > 0) {
+      const moving = matched.filter(b => !b.isIdleInDepot && !b.isDataStale);
+      return {
+        ok: true,
+        count: matched.length,
+        text: moving.length > 0
+          ? `🟢 官方車機在線 ${matched.length} 輛（行駛中 ${moving.length}）`
+          : `🟡 官方車機 ${matched.length} 輛（待命／訊號較舊）`
+      };
+    }
+    if (isFeedOk) {
+      return { ok: true, count: 0, text: '⚪ 目前線上無此路線車機（可能末班／調度中）' };
+    }
+  }
+  return {
+    ok: false,
+    count: 0,
+    text: '⚠️ 無即時到站資料（官方來源未連線或逾時）'
+  };
+}
+
 function renderEBusResultsList(routes) {
   const listEl = document.getElementById('ebusResultsList');
   if (!listEl) return;
 
   if (!routes || routes.length === 0) {
-    listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:10px; text-align:center;">查無公車路線，請嘗試 307、299、99 或 965</div>';
+    listEl.innerHTML = '<div style="font-size:11px; color:#94a3b8; padding:10px; text-align:center;">查無公車路線，請嘗試 307、299、99 或 965（若要搜尋道路／橋梁請用右側「道路搜尋」）</div>';
     return;
   }
 
@@ -6362,9 +6424,11 @@ function renderEBusResultsList(routes) {
     const operator = r.operator || '大臺北公車聯營';
     const fare = r.fare || '一段票 ($15)';
     const officialUrl = r.officialUrl || `https://ebus.gov.taipei/ebus?rid=${rid}`;
+    const liveInfo = getLiveBusStatusSummaryForRoute(rid || name);
+    const safeArg = String(rid || name).replace(/'/g, "\\'");
 
     html += `
-      <div class="ebus-result-card" onclick="quickSelectEBus('${rid || name}')">
+      <div class="ebus-result-card" onclick="quickSelectEBus('${safeArg}')">
         <div class="ebus-card-title">
           <span>🚌 ${name}</span>
           <span style="font-size:9px; color:#38bdf8;">${isKey ? '🌟 示範詳細線' : '官方目錄'}</span>
@@ -6373,8 +6437,13 @@ function renderEBusResultsList(routes) {
           ${operator}｜${fare}<br>
           ${r.headsign ? `<b>行經：</b>${r.headsign}` : '大台北公車路網營運中'}
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
-          <span class="ebus-card-eta">${isKey ? '即時到站更新中' : '即時監測中'}</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          <span class="ebus-card-eta" style="color:${liveInfo.ok ? '#4ade80' : '#fbbf24'};">${liveInfo.text}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px;">
+          <button onclick="event.stopPropagation(); openBusRideModal('${safeArg}');" style="background:#059669; color:#fff; border:1px solid #34d399; border-radius:5px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer;">
+            🚌 站點上車搭乘
+          </button>
           <a href="${officialUrl}" target="_blank" onclick="event.stopPropagation();" style="color:#38bdf8; font-size:10px; text-decoration:underline;">
             🔗 官方動態
           </a>
@@ -6389,6 +6458,7 @@ function renderEBusResultsList(routes) {
 function quickSelectEBus(routeIdOrName) {
   const cleanKw = String(routeIdOrName || '').replace(/^bus_/, '').trim();
   highlightedLiveRouteKeyword = cleanKw;
+  let foundLiveCount = 0;
   if (isTransitLiveSyncEnabled && liveBusFleetData && liveBusFleetData.length > 0) {
     renderLiveBusMarkers(liveBusFleetData);
     const matchingLive = liveBusFleetData.filter(b =>
@@ -6396,37 +6466,46 @@ function quickSelectEBus(routeIdOrName) {
       String(b.routeName).toLowerCase().includes(cleanKw.toLowerCase()) ||
       String(b.routeId) === cleanKw
     );
+    foundLiveCount = matchingLive.length;
     if (matchingLive.length > 0) {
       const targetBus = matchingLive[0];
       map.flyTo([targetBus.lat, targetBus.lon], 16, { duration: 1.2 });
-      showNavToast(`🚍 已於真實地圖鎖定【${targetBus.routeName}】共 ${matchingLive.length} 輛即時在線公車 GPS！`);
+      showNavToast(`🚍 已鎖定【${targetBus.routeName}】共 ${matchingLive.length} 輛官方車機 GPS！可點「站點上車搭乘」體驗搭車`);
     }
   }
-  const r = EBUS_KEY_ROUTES.find(x => x.id === routeIdOrName || x.name.includes(routeIdOrName));
+  const r = EBUS_KEY_ROUTES.find(x => x.id === routeIdOrName || x.name.includes(cleanKw));
   if (r) {
-    highlightEBusOnMap(r);
+    highlightEBusOnMap(r, foundLiveCount);
   } else {
-    // 官方 1,036 路線搜尋
-    showNavToast(`🚌 已定位大臺北公車【${routeIdOrName}】，連結至 ebus.gov.taipei`);
-    window.open(`https://ebus.gov.taipei/EBus2/RouteList2`, '_blank');
+    openBusRideModal(cleanKw);
   }
 }
 
-function highlightEBusOnMap(route) {
+function highlightEBusOnMap(route, liveCount = 0) {
   highlightedBusRouteGroup.clearLayers();
-
   if (!route.path || route.path.length === 0) return;
 
   const poly = L.polyline(route.path, {
     color: '#facc15',
-    weight: 8,
+    weight: 7,
     opacity: 0.9,
     dashArray: '12, 6'
   }).addTo(highlightedBusRouteGroup);
 
+  const liveInfo = getLiveBusStatusSummaryForRoute(route.id || route.name);
+  const safeId = String(route.id || route.name).replace(/'/g, "\\'");
   map.fitBounds(poly.getBounds(), { padding: [60, 60], maxZoom: 16 });
-  poly.bindPopup(`<b>🚌 ${route.name}</b><br>${route.headsign || ''}<br><span style="color:#4ade80;">即時路網發光高亮中</span>`).openPopup();
-  showNavToast(`🚌 已於真實地圖高光鎖定【${route.name}】！`);
+  poly.bindPopup(`
+    <div style="font-family:sans-serif; min-width:220px; color:#f8fafc;">
+      <b style="color:#facc15; font-size:13px;">🚌 ${route.name}</b><br>
+      <div style="font-size:11px; color:#cbd5e1; margin:3px 0;">${route.headsign || ''}</div>
+      <div style="font-size:10.5px; color:${liveInfo.ok ? '#4ade80' : '#fbbf24'}; margin-bottom:6px;">${liveInfo.text}</div>
+      <button onclick="openBusRideModal('${safeId}')" style="width:100%; background:#059669; color:#fff; border:1px solid #34d399; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:800; cursor:pointer;">
+        🚌 選擇站點上車搭乘（分段計費 $15）
+      </button>
+    </div>
+  `).openPopup();
+  showNavToast(`🚌 已高光標示【${route.name}】！（${liveInfo.text}）`);
 }
 
 function toggleEBusNavigator() {
@@ -6437,11 +6516,15 @@ function toggleEBusNavigator() {
   if (btn) {
     if (isEBusPanelOpen) {
       btn.classList.add('active');
-      btn.innerHTML = '<span>🔍 搜尋 1,036 條公車</span><span style="color:#4ade80;">CLOSE</span>';
+      btn.innerHTML = '<span>🔍 公車檢索</span><span style="color:#4ade80;">CLOSE</span>';
     } else {
       btn.classList.remove('active');
-      btn.innerHTML = '<span>🔍 搜尋 1,036 條公車</span><span style="color:#f59e0b;">OPEN</span>';
+      btn.innerHTML = '<span>🔍 公車檢索</span><span style="color:#f59e0b;">OPEN</span>';
     }
+  }
+  if (isEBusPanelOpen) {
+    const inp = document.getElementById('ebusSearchInput');
+    handleEBusSearch(inp ? inp.value : '');
   }
 }
 
@@ -6608,7 +6691,7 @@ function addSectorsLayer() {
 // 7. 繪製 65+ 實體門市真實座標標記 (100% 依資料庫標示)
 // ──────────────────────────────────────────
 // ──────────────────────────────────────────
-// 7. 繪製 380+ 實體門市真實座標標記 ✕ 商圈輕量聚類 (MarkerCluster LOD Engine)
+// 7. 繪製 380+ 實體門市真實座標標記 × 商圈輕量聚類 (MarkerCluster LOD Engine)
 // ★ 核心修復 (V2-05)：實裝輕量聚類演算法，未放大至特寫前以全息商圈徽章呈現，消除標籤互相覆蓋
 // ──────────────────────────────────────────
 function buildStoreClusters() {
@@ -7024,7 +7107,7 @@ function attemptStorePurchase(lat, lon, storeName, itemName, price) {
       color: '#10b981',
       badge: '企劃書 06 條：實體到店享 85 折',
       message: `您已親自抵達【${storeName}】（距門市僅 ${distMeters}m）！<br><br>
-        💳 <b>結帳明細</b>：【${itemName}】原價 $${price} ➔ 實體到店 85 折實付 <b style="color:#a7f3d0; font-size:14px;">$${discounted}</b><br>
+        💳 <b>結帳明細</b>：【${itemName}】原價 $${price} → 實體到店 85 折實付 <b style="color:#a7f3d0; font-size:14px;">$${discounted}</b><br>
         🌱 <b>環保回饋</b>：自備環保袋現省塑膠袋，累計綠色減塑積分！<br><br>
         物資已放入都會調查員背包！目前錢包：<b style="color:#a7f3d0;">$${backpackState.money}</b>`,
       actionLabel: '確定',
@@ -7088,35 +7171,41 @@ function addPhotoSpotsLayer() {
   const spots = (typeof PHOTO_SPOTS !== 'undefined' && Array.isArray(PHOTO_SPOTS)) ? PHOTO_SPOTS : [];
   spots.forEach(spot => {
     const iconHtml = `
-      <div class="photo-spot-pin" title="📷 ${spot.name}・點一下看真實照片" style="background:#0f172a; border:2px solid #dc2626; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 12px rgba(220,38,38,0.7), 0 0 4px rgba(251,191,36,0.9); cursor:pointer;">
-        <span style="font-size:18px;">📷</span>
+      <div class="photo-spot-pin" data-photo-spot="${spot.id || spot.name}" title="📷 ${spot.name}・點擊檢視照片點（待補實拍）" style="background:#0f172a; border:2px solid #fbbf24; border-radius:999px; padding:3px 8px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(251,191,36,0.75); cursor:pointer; white-space:nowrap;">
+        <span style="font-size:14px;">📷</span>
+        <span style="font-size:10px; font-weight:800; color:#fef08a;">${spot.name.replace(/（.*?）/g, '').slice(0, 6)}</span>
       </div>
     `;
     const customIcon = L.divIcon({
       html: iconHtml,
       className: 'photo-spot-div-icon',
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
-      popupAnchor: [0, -18]
+      iconSize: null,
+      iconAnchor: [44, 14],
+      popupAnchor: [0, -16]
     });
 
-    const marker = L.marker([spot.lat, spot.lon], { icon: customIcon });
+    const marker = L.marker([spot.lat, spot.lon], { icon: customIcon, zIndexOffset: 3800 });
 
     const photoArea = (spot.photo && String(spot.photo).trim() !== '')
       ? `<img src="${spot.photo}" alt="${spot.name}真實照片" style="width:100%; border-radius:6px; border:1px solid rgba(251,191,36,0.4); display:block;" onerror="this.outerHTML='<div style=&quot;background:rgba(15,23,42,0.9); border:1px dashed rgba(251,191,36,0.5); border-radius:6px; padding:14px 8px; text-align:center; font-size:11px; color:#fbbf24;&quot;>📷 照片檔案讀取失敗，請確認照片路徑是否正確</div>'">`
-      : `<div style="background:rgba(15,23,42,0.9); border:1px dashed rgba(251,191,36,0.5); border-radius:6px; padding:14px 8px; text-align:center; font-size:11px; line-height:1.6; color:#fbbf24;">📷 照片拍攝中<br><span style="color:#94a3b8; font-size:10px;">團隊實地拍攝後就會在這裡顯示真實照片</span></div>`;
+      : `<div style="background:rgba(15,23,42,0.92); border:1px dashed rgba(251,191,36,0.65); border-radius:6px; padding:12px 10px; text-align:center; font-size:11px; line-height:1.65; color:#fde047;">
+          <b>📷 照片待補（非載入失敗）</b><br>
+          <span style="color:#cbd5e1; font-size:10px;">此點位為 Alan 待選實拍照片預留站位，尚無實景照片；待團隊提供實拍圖後即會補上並標明拍攝地點。</span>
+        </div>`;
 
+    const safeName = String(spot.name || '').replace(/'/g, "\\'");
     const popupHtml = `
-      <div style="font-family:sans-serif; min-width:280px; color:#f8fafc; padding:2px;">
+      <div style="font-family:sans-serif; min-width:270px; color:#f8fafc; padding:2px;">
         <div class="pattern-indigo" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:4px 8px; border-radius:4px;">
-          <span style="font-size:10px; color:#fff; font-weight:800;">📷 真實照片點</span>
+          <span style="font-size:10px; color:#fff; font-weight:800;">📷 文化照片點（照片待補）</span>
           <span style="font-size:9.5px; color:#c7d2fe;">${spot.sector}</span>
         </div>
         <div style="font-size:13px; font-weight:900; color:#fbbf24; margin-bottom:4px;">${spot.name}</div>
         <div style="font-size:10.5px; color:#cbd5e1; margin-bottom:8px;">${spot.desc}</div>
         ${photoArea}
-        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
-          <button class="btn-sky-lantern" onclick="setAsInvestigationTarget(${spot.lat}, ${spot.lon}, '${spot.name}')" style="font-size:10px; font-weight:700; padding:4px 12px; cursor:pointer;">🎯 設為巡航目標</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px;">
+          <button onclick="map && map.closePopup()" style="background:#334155; color:#e2e8f0; border:1px solid #64748b; border-radius:5px; font-size:10px; font-weight:700; padding:4px 10px; cursor:pointer;">關閉</button>
+          <button class="btn-sky-lantern" onclick="setAsInvestigationTarget(${spot.lat}, ${spot.lon}, '${safeName}')" style="font-size:10px; font-weight:700; padding:4px 12px; cursor:pointer;">🎯 設為步行導航目標</button>
         </div>
       </div>
     `;
@@ -7798,8 +7887,10 @@ function declutterVisibleMapMarkers() {
   reserveUiEl('#casesTopStrip', 8);
   reserveUiEl('#storeFilterStrip', 8);
   reserveUiEl('#transitTickerBar', 8);
-  reserveUiEl('#leftTelemetryPanel', 18);
-  reserveUiEl('#rightTacticalPanel', 18);
+  reserveUiEl('#leftTelemetryPanel', 24);
+  reserveUiEl('#rightTacticalPanel', 24);
+  reserveUiEl('#ebusNavigatorPanel', 16);
+  reserveUiEl('#mainRoadInfoCard', 14);
   reserveUiEl('#compassRoseHud', 14);
   reserveUiEl('#busFilterActivePill', 10);
   reserveUiEl('.bottom-hint-bar', 12);
@@ -7871,6 +7962,16 @@ function declutterVisibleMapMarkers() {
     });
   }
 
+  // 1.5 文化照片點（v36 #7：龍山寺等 5 個照片點高優先顯示、不因全景自動消失，但仍避開面板邊緣）
+  document.querySelectorAll('.photo-spot-div-icon').forEach(el => {
+    setDeclutterHidden(el, false);
+    const inner = el.firstElementChild || el;
+    const r = inner.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const ok = fitsRect(r, 8, 6, false);
+    if (!ok) setDeclutterHidden(el, true);
+  });
+
   // 2. 捷運、台鐵、高鐵、轉運站與興建中站名牌（使用 .declutter-hidden 徹底隱藏碰撞項）
   const stationWraps = Array.from(document.querySelectorAll('.transit-pin-wrap, .coach-hub-pin-wrap, .uc-pin-wrap'));
   stationWraps.sort((a, b) => {
@@ -7904,7 +8005,7 @@ function declutterVisibleMapMarkers() {
     if (!ok) setDeclutterHidden(wrap, true);
   });
 
-  // 3. 線上列車與公車動態膠囊（全景時收斂僅保留不碰撞之重點車輛，縮放近了全面顯示）
+  // 3. 線上列車與公車動態膠囊
   document.querySelectorAll('.mrt-train-div-icon, .bus-fleet-div-icon').forEach(el => {
     if (zoom < 13.4) {
       setDeclutterHidden(el, true);
@@ -7917,7 +8018,7 @@ function declutterVisibleMapMarkers() {
     if (!ok) setDeclutterHidden(el, true);
   });
 
-  // 4. 商圈群聚、道路徽章、公園標籤、3D 建築標籤、歷史／微觀牌匾（依縮放分層 + 嚴格避讓）
+  // 4. 所有其餘道路、高架、公園、建築、歷史、YouBike 標籤與常駐 Tooltip（杜絕總統府一帶重疊或被右面板裁切 v37 #1）
   document.querySelectorAll('.store-cluster-div-icon').forEach(el => {
     setDeclutterHidden(el, false);
     const r = el.getBoundingClientRect();
@@ -7926,20 +8027,21 @@ function declutterVisibleMapMarkers() {
     if (!ok) setDeclutterHidden(el, true);
   });
 
-  document.querySelectorAll(
-    '.road-badge-wrap, .park-badge-wrap, .building-3d-div-icon, .building-glow-icon, .street-name-tooltip, .box-junction-tooltip, .micro-vector-plaque-wrap, .photo-spot-div-icon, .venue-div-icon, .construction-status-icon, .subway-exit-marker, .historic-div-icon, .history-div-icon, .walk-badge-div, .doorplate-marker, .bus-shelter-marker, .cvs-marker'
-  ).forEach(el => {
-    if (isOverview && !el.classList.contains('is-primary-road')) {
+  const handledSelector = '.case-beacon-wrapper, .photo-spot-div-icon, .transit-pin-wrap, .coach-hub-pin-wrap, .uc-pin-wrap, .mrt-train-div-icon, .bus-fleet-div-icon, .store-cluster-div-icon, .player-avatar-marker, .player-ghost-avatar-marker, .store-logo-div-icon';
+  document.querySelectorAll('#map .leaflet-marker-icon, #map .leaflet-tooltip').forEach(el => {
+    if (el.matches(handledSelector)) return;
+    const isTooltip = el.classList.contains('leaflet-tooltip');
+    if (isOverview && !isTooltip && !el.classList.contains('is-primary-road') && !el.classList.contains('youbike-pin-wrap')) {
       setDeclutterHidden(el, true);
       return;
     }
     setDeclutterHidden(el, false);
-    const inner = el.firstElementChild;
-    const r = inner ? inner.getBoundingClientRect() : el.getBoundingClientRect();
+    const inner = (!isTooltip && el.firstElementChild) ? el.firstElementChild : el;
+    const r = inner.getBoundingClientRect();
     const er = el.getBoundingClientRect();
     const box = (r.width >= er.width && r.height >= er.height) ? r : er;
     if (!box.width || !box.height) return;
-    const ok = fitsRect(box, isOverview ? 18 : 12, isOverview ? 12 : 8, false);
+    const ok = fitsRect(box, isOverview ? 16 : 10, isOverview ? 12 : 8, false);
     if (!ok) setDeclutterHidden(el, true);
   });
 
@@ -8623,8 +8725,8 @@ function setupTelemetryListeners() {
       const hudLat = document.getElementById('hudLat');
       const hudZoom = document.getElementById('hudZoom');
 
-      const lonStr = center.lng.toFixed(5) + '°';
-      const latStr = center.lat.toFixed(5) + '°';
+      const lonStr = center.lng.toFixed(4) + '°';
+      const latStr = center.lat.toFixed(4) + '°';
       const zoomStr = zoom.toFixed(1) + 'x';
 
       if (hudLon && lonStr !== lastTelemetryLon) { hudLon.innerText = lonStr; lastTelemetryLon = lonStr; }
@@ -8817,9 +8919,9 @@ window.addEventListener('DOMContentLoaded', () => {
 // ──────────────────────────────────────────
 // 💎 16. 全新四大系統實裝 (依委託人開工調度令)
 // 1. 老街與特色場域「親臨探索迷霧機制 (Fog of War)」
-// 2. 百年文史時空圖層 (1935 昭和鐵道 ✕ 現代捷運疊圖)
+// 2. 百年文史時空圖層 (1935 昭和鐵道 × 現代捷運疊圖)
 // 3. 實體人行步道與騎樓拓撲導航指引 (禁止瞬移・曼哈頓街廓折角)
-// 4. 即時交通環境音場 (Web Audio API) ✕ 頂部出入境通報跑馬燈
+// 4. 即時交通環境音場 (Web Audio API) × 頂部出入境通報跑馬燈
 // ──────────────────────────────────────────
 
 // ==========================================
@@ -9129,8 +9231,9 @@ function renderHistoricLandmarks() {
 }
 
 function updateFogOfWarMarkers(playerPos, customRadius) {
-  if (!playerPos) return;
-  const effectiveRadius = (typeof customRadius === 'number') ? customRadius : (isGhostMode ? 350 : FOG_RADIUS_METERS);
+  // v36 #1：開發者幽靈巡航模式絕不觸發任何地點解鎖或遊戲進度！
+  if (!playerPos || isGhostMode) return;
+  const effectiveRadius = (typeof customRadius === 'number') ? customRadius : FOG_RADIUS_METERS;
 
   HISTORIC_STREETS_AND_LANDMARKS.forEach(item => {
     const distMeters = Math.round(calcDistanceKm(playerPos.lat, playerPos.lng, item.lat, item.lon) * 1000);
@@ -9140,7 +9243,7 @@ function updateFogOfWarMarkers(playerPos, customRadius) {
     const dom = document.getElementById(`fog_pin_${item.id}`);
     const wasUnlocked = unlockedHistoricLandmarkIds.has(item.id);
 
-    if (distMeters <= effectiveRadius || !isFogOfWarActive || isGhostMode) {
+    if (distMeters <= effectiveRadius || !isFogOfWarActive) {
       if (!wasUnlocked) {
         unlockedHistoricLandmarkIds.add(item.id);
         playTransitSound('fog_unlock');
@@ -9228,7 +9331,7 @@ function toggleFogOfWar() {
 }
 
 // ==========================================
-// 📜 系統 2：百年文史時空圖層 (1935 昭和鐵道 ✕ 現代捷運疊圖)
+// 📜 系統 2：百年文史時空圖層 (1935 昭和鐵道 × 現代捷運疊圖)
 // ==========================================
 let isHistorical1935Visible = false;
 let historical1935LayerGroup = null;
@@ -9398,17 +9501,18 @@ function initWalkNavFlowlineSystem() {
 }
 
 function handlePlayerKeyboardWalk(e) {
-  // 🎯 鍵盤「幽靈天眼鍵 (G)」：快速切換天眼幽靈自由巡航模式
+  const isTyping = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT');
+  // v36 #1：正式遊玩按 G 不啟動幽靈模式；僅 ?dev=1 開發者模式才可切換
   if (e.key === 'g' || e.key === 'G') {
-    if (!e.target || (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA')) {
+    if (IS_DEV_MODE && !isTyping) {
       e.preventDefault();
       toggleGhostMode();
-      return;
     }
+    return;
   }
   // 🎯 鍵盤「親臨鍵 (Z)」：快速切換街廓親臨模式 (放大檢視，圖磚原生 18x）
   if (e.key === 'z' || e.key === 'Z') {
-    togglePlayerFocusMode();
+    if (!isTyping) togglePlayerFocusMode();
     return;
   }
   // 🎯 鍵盤「過濾鍵 (F)」：快速切換公車專注過濾模式
@@ -9818,7 +9922,7 @@ function toggleMobileControlsHint() {
   if (!bar || !btn) return;
   const isOpen = bar.classList.toggle('mobile-open');
   btn.setAttribute('aria-expanded', String(isOpen));
-  btn.textContent = isOpen ? '✕ 收合操作' : '⌨️ 操作';
+  btn.textContent = isOpen ? '× 收合操作' : '⌨️ 操作';
 }
 window.toggleMobileControlsHint = toggleMobileControlsHint;
 
@@ -9987,7 +10091,7 @@ function finishTransitTrip(toName, opts = {}) {
   transitLedgerState.activeTrip = null;
   saveTransitLedger();
 
-  showNavToast(`🎫 已結算下車／還車：${record.fromName} ➔ ${record.toName}，扣生活金 $${record.fare}（餘額 $${backpackState.money}）`);
+  showNavToast(`🎫 已結算下車／還車：${record.fromName} → ${record.toName}，扣生活金 $${record.fare}（餘額 $${backpackState.money}）`);
   renderTransitFareModal();
   return { ok: true, record };
 }
@@ -10043,7 +10147,7 @@ function renderTransitFareModal() {
     ? transitLedgerState.history.slice(0, 8).map(h => `
         <div style="padding:7px 10px; border-radius:6px; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.22); margin-bottom:5px; font-size:12px;">
           <div style="display:flex; justify-content:space-between;">
-            <strong style="color:#f8fafc;">${modeLabel(h.mode)}｜${h.fromName} ➔ ${h.toName}</strong>
+            <strong style="color:#f8fafc;">${modeLabel(h.mode)}｜${h.fromName} → ${h.toName}</strong>
             <span style="color:#fbbf24; font-weight:800;">−$${h.fare}</span>
           </div>
           <div style="color:#94a3b8; font-size:11px; margin-top:2px;">${h.rule}（已冪等入帳，重整不重複扣款）</div>
@@ -10131,8 +10235,8 @@ setTimeout(() => { if (typeof map !== 'undefined' && map) addYouBike20Layer(); }
 
 
 // ──────────────────────────────────────────
-// 🏙️ 17. 雙北全域 3D 真實建築物框架系統 (Real 3D Building Wireframes & Structural Frames ✕ 60 FPS 引擎)
-// 【落實委託人指示：雙北所有建築物框架做出來 ✕ 涵蓋雙北全域 ✕ 鋼骨結構線框 ✕ 徹底消除卡頓】
+// 🏙️ 17. 雙北全域 3D 真實建築物框架系統 (Real 3D Building Wireframes & Structural Frames × 60 FPS 引擎)
+// 【落實委託人指示：雙北所有建築物框架做出來 × 涵蓋雙北全域 × 鋼骨結構線框 × 徹底消除卡頓】
 // ──────────────────────────────────────────
 
 let is3DBuildingsActive = true;
@@ -10683,7 +10787,7 @@ const SHUANGBEI_REAL_3D_BUILDINGS = [
   // ── 臺北市：大同特區 (TPE-DT) ──
   {
     id: 'bld_qsquare',
-    name: '京站時尚廣場 ✕ 台北轉運站大樓',
+    name: '京站時尚廣場 × 台北轉運站大樓',
     sector: '大同特區 (TPE-DT)',
     lat: 25.0492,
     lon: 121.5185,
@@ -11841,7 +11945,7 @@ function queryVisibleBuildings(bounds, zoom) {
 
 // ──────────────────────────────────────────
 // 3D 建築物框架繪製引擎 (Building Wireframes & Structural Frames)
-// 包含：地基佔地框 ✕ 4垂直鋼柱 ✕ 水平樓層橫樑 ✕ 立面垂直鋼柱 ✕ 頂樓天線尖塔/機房
+// 包含：地基佔地框 × 4垂直鋼柱 × 水平樓層橫樑 × 立面垂直鋼柱 × 頂樓天線尖塔/機房
 // ──────────────────────────────────────────
 function drawBuildingWireframe(ctx, m, b, pxPerMeter, extrusionFactor, wireframeTheme, zoom) {
   const basePt = m.latLngToContainerPoint([b.lat, b.lon]);
@@ -12199,7 +12303,7 @@ function inspect3DBuilding(buildingId) {
     message: `
       <b>📍 所在特區：</b>${b.sector}<br>
       <b>📏 實體建築高度：</b><span style="color:#fde047; font-weight:800; font-size:14px;">${b.heightM} 公尺</span> (地上 ${b.floors} 層)<br>
-      <b>📐 基地佔地規模：</b>面寬約 ${b.widthM}m ✕ 縱深 ${b.depthM}m<br>
+      <b>📐 基地佔地規模：</b>面寬約 ${b.widthM}m × 縱深 ${b.depthM}m<br>
       <b>🏛️ 建築結構與特色：</b>${b.desc}<br><br>
       💡 <b>建築框架天眼視角</b>：本系統落實委託人指示，以真實經緯度與鋼骨立體線框（柱邊線、樓層水平樑、透光立面）呈現全雙北都會天際線，並導入視錐剔除維持 60 FPS！
     `,
@@ -12256,9 +12360,9 @@ function zoomToShuangbeiBusOverview() {
 
 
 // ============================================================
-// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道)
+// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 × 斑馬線 × 捷運出口 × 騎樓步道)
 // ============================================================
-// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 ✕ 斑馬線 ✕ 捷運出口 ✕ 騎樓步道 ✕ 街角家具 ✕ 臨場HUD)
+// 🏙️ 街道放大檢視系統 (Zoom 18–19 街道放大檢視 × 斑馬線 × 捷運出口 × 騎樓步道 × 街角家具 × 臨場HUD)
 // ============================================================
 const STREET_MICRO_DETAILS = {
   // 1. 實體雙向瀝青路面鋪面 (Asphalt Road Surface Beds) - 2D 正上方俯視極致路面結構
@@ -12295,42 +12399,42 @@ const STREET_MICRO_DETAILS = {
   // 2. 行人穿越道 (斑馬線 Zebra Crossings) - 黑白高對比斑馬線紋理 + 警示邊界 + 行人引導
   crossings: [
     // ─── 台北車站特區十字路口斑馬線 (精準落於 20.5x 視窗 [25.0465, 121.5170] 正中央，高對比黑白枕木紋斑馬線 ISSUE-15) ───
-    { id: 'cr_tpe_main_w', name: '忠孝西路一段 ✕ 站前西側行人穿越道 (斑馬線)', p1: [25.04654, 121.51662], p2: [25.04628, 121.51660], width: 6.5, stripes: 12 },
-    { id: 'cr_tpe_main_e', name: '忠孝西路一段 ✕ 站前東側行人穿越道 (斑馬線)', p1: [25.04650, 121.51738], p2: [25.04624, 121.51736], width: 6.5, stripes: 12 },
-    { id: 'cr_tpe_main_s', name: '忠孝西路一段南側 ✕ 站前路口橫向斑馬線', p1: [25.04622, 121.51676], p2: [25.04620, 121.51724], width: 6.0, stripes: 12 },
-    { id: 'cr_zx_ny_w', name: '忠孝西路 ✕ 南陽街口行人穿越道 (西側)', p1: [25.04664, 121.51595], p2: [25.04638, 121.51589], width: 5.5, stripes: 12 },
-    { id: 'cr_zx_ny_s', name: '南陽街北口 ✕ 忠孝西路一段穿越道', p1: [25.04635, 121.51598], p2: [25.04631, 121.51618], width: 5.0, stripes: 10 },
-    { id: 'cr_zx_gq_n', name: '忠孝西路 ✕ 館前路口北側穿越道', p1: [25.04692, 121.51492], p2: [25.04668, 121.51488], width: 5.5, stripes: 14 },
-    { id: 'cr_zx_gq_s', name: '忠孝西路 ✕ 館前路口南側穿越道 (新光三越前)', p1: [25.04670, 121.51480], p2: [25.04666, 121.51525], width: 5.5, stripes: 14 },
-    { id: 'cr_gq_xc_s', name: '館前路 ✕ 許昌街口斑馬線 (壽德大樓前)', p1: [25.0448, 121.5167], p2: [25.0448, 121.5174], width: 5.0, stripes: 9 },
-    { id: 'cr_gq_hk_w', name: '館前路 ✕ 漢口街一段西向斑馬線', p1: [25.0446, 121.5167], p2: [25.0450, 121.5167], width: 4.5, stripes: 8 },
-    { id: 'cr_gq_kf_s', name: '館前路 ✕ 開封街一段橫向斑馬線', p1: [25.0455, 121.5167], p2: [25.0455, 121.5174], width: 5.0, stripes: 9 },
-    { id: 'cr_gq_xy_s', name: '館前路 ✕ 襄陽路口穿越道 (博物館石階大道)', p1: [25.0432, 121.5148], p2: [25.0432, 121.5158], width: 6.0, stripes: 11 },
-    { id: 'cr_zx_cq_n', name: '忠孝西路 ✕ 重慶南路北側穿越道', p1: [25.0467, 121.5132], p2: [25.0467, 121.5142], width: 6.0, stripes: 12 },
-    { id: 'cr_zx_cq_s', name: '忠孝西路 ✕ 重慶南路南側穿越道 (書店街頭)', p1: [25.0460, 121.5132], p2: [25.0460, 121.5142], width: 6.0, stripes: 12 },
-    { id: 'cr_cq_kf_s', name: '重慶南路 ✕ 開封街一段斑馬線', p1: [25.0454, 121.5134], p2: [25.0454, 121.5140], width: 4.5, stripes: 8 },
-    { id: 'cr_cq_hk_s', name: '重慶南路 ✕ 漢口街一段斑馬線', p1: [25.0446, 121.5134], p2: [25.0446, 121.5140], width: 4.5, stripes: 8 },
-    { id: 'cr_zx_gy_n', name: '忠孝西路 ✕ 公園路北側穿越道 (健保大樓旁)', p1: [25.0468, 121.5186], p2: [25.0468, 121.5195], width: 6.0, stripes: 12 },
-    { id: 'cr_zx_gy_s', name: '忠孝西路 ✕ 公園路南側穿越道 (M8 出口前)', p1: [25.0461, 121.5186], p2: [25.0461, 121.5195], width: 6.0, stripes: 12 },
-    { id: 'cr_gy_cd_w', name: '公園路 ✕ 常德街口斑馬線 (台大醫院西址門前)', p1: [25.0435, 121.5188], p2: [25.0435, 121.5194], width: 5.0, stripes: 9 },
-    { id: 'cr_zx_hn_s', name: '忠孝西路 ✕ 懷寧街口斑馬線', p1: [25.0461, 121.5152], p2: [25.0461, 121.5157], width: 4.5, stripes: 7 },
-    { id: 'cr_hn_kf_s', name: '懷寧街 ✕ 開封街一段斑馬線', p1: [25.0454, 121.5152], p2: [25.0454, 121.5157], width: 4.5, stripes: 7 },
-    { id: 'cr_ny_xc_s', name: '南陽街 ✕ 許昌街口 (學生人潮徒步專用跨線)', p1: [25.0448, 121.5178], p2: [25.0448, 121.5184], width: 4.5, stripes: 8 },
-    { id: 'cr_ny_xy_s', name: '南陽街 ✕ 信陽街口跨線', p1: [25.0441, 121.5178], p2: [25.0441, 121.5184], width: 4.5, stripes: 8 },
-    { id: 'cr_zx_ba_s', name: '忠孝西路 ✕ 博愛路口斑馬線 (古蹟北門郵局前)', p1: [25.0462, 121.5115], p2: [25.0462, 121.5123], width: 5.5, stripes: 10 },
+    { id: 'cr_tpe_main_w', name: '忠孝西路一段 × 站前西側行人穿越道 (斑馬線)', p1: [25.04654, 121.51662], p2: [25.04628, 121.51660], width: 6.5, stripes: 12 },
+    { id: 'cr_tpe_main_e', name: '忠孝西路一段 × 站前東側行人穿越道 (斑馬線)', p1: [25.04650, 121.51738], p2: [25.04624, 121.51736], width: 6.5, stripes: 12 },
+    { id: 'cr_tpe_main_s', name: '忠孝西路一段南側 × 站前路口橫向斑馬線', p1: [25.04622, 121.51676], p2: [25.04620, 121.51724], width: 6.0, stripes: 12 },
+    { id: 'cr_zx_ny_w', name: '忠孝西路 × 南陽街口行人穿越道 (西側)', p1: [25.04664, 121.51595], p2: [25.04638, 121.51589], width: 5.5, stripes: 12 },
+    { id: 'cr_zx_ny_s', name: '南陽街北口 × 忠孝西路一段穿越道', p1: [25.04635, 121.51598], p2: [25.04631, 121.51618], width: 5.0, stripes: 10 },
+    { id: 'cr_zx_gq_n', name: '忠孝西路 × 館前路口北側穿越道', p1: [25.04692, 121.51492], p2: [25.04668, 121.51488], width: 5.5, stripes: 14 },
+    { id: 'cr_zx_gq_s', name: '忠孝西路 × 館前路口南側穿越道 (新光三越前)', p1: [25.04670, 121.51480], p2: [25.04666, 121.51525], width: 5.5, stripes: 14 },
+    { id: 'cr_gq_xc_s', name: '館前路 × 許昌街口斑馬線 (壽德大樓前)', p1: [25.0448, 121.5167], p2: [25.0448, 121.5174], width: 5.0, stripes: 9 },
+    { id: 'cr_gq_hk_w', name: '館前路 × 漢口街一段西向斑馬線', p1: [25.0446, 121.5167], p2: [25.0450, 121.5167], width: 4.5, stripes: 8 },
+    { id: 'cr_gq_kf_s', name: '館前路 × 開封街一段橫向斑馬線', p1: [25.0455, 121.5167], p2: [25.0455, 121.5174], width: 5.0, stripes: 9 },
+    { id: 'cr_gq_xy_s', name: '館前路 × 襄陽路口穿越道 (博物館石階大道)', p1: [25.0432, 121.5148], p2: [25.0432, 121.5158], width: 6.0, stripes: 11 },
+    { id: 'cr_zx_cq_n', name: '忠孝西路 × 重慶南路北側穿越道', p1: [25.0467, 121.5132], p2: [25.0467, 121.5142], width: 6.0, stripes: 12 },
+    { id: 'cr_zx_cq_s', name: '忠孝西路 × 重慶南路南側穿越道 (書店街頭)', p1: [25.0460, 121.5132], p2: [25.0460, 121.5142], width: 6.0, stripes: 12 },
+    { id: 'cr_cq_kf_s', name: '重慶南路 × 開封街一段斑馬線', p1: [25.0454, 121.5134], p2: [25.0454, 121.5140], width: 4.5, stripes: 8 },
+    { id: 'cr_cq_hk_s', name: '重慶南路 × 漢口街一段斑馬線', p1: [25.0446, 121.5134], p2: [25.0446, 121.5140], width: 4.5, stripes: 8 },
+    { id: 'cr_zx_gy_n', name: '忠孝西路 × 公園路北側穿越道 (健保大樓旁)', p1: [25.0468, 121.5186], p2: [25.0468, 121.5195], width: 6.0, stripes: 12 },
+    { id: 'cr_zx_gy_s', name: '忠孝西路 × 公園路南側穿越道 (M8 出口前)', p1: [25.0461, 121.5186], p2: [25.0461, 121.5195], width: 6.0, stripes: 12 },
+    { id: 'cr_gy_cd_w', name: '公園路 × 常德街口斑馬線 (台大醫院西址門前)', p1: [25.0435, 121.5188], p2: [25.0435, 121.5194], width: 5.0, stripes: 9 },
+    { id: 'cr_zx_hn_s', name: '忠孝西路 × 懷寧街口斑馬線', p1: [25.0461, 121.5152], p2: [25.0461, 121.5157], width: 4.5, stripes: 7 },
+    { id: 'cr_hn_kf_s', name: '懷寧街 × 開封街一段斑馬線', p1: [25.0454, 121.5152], p2: [25.0454, 121.5157], width: 4.5, stripes: 7 },
+    { id: 'cr_ny_xc_s', name: '南陽街 × 許昌街口 (學生人潮徒步專用跨線)', p1: [25.0448, 121.5178], p2: [25.0448, 121.5184], width: 4.5, stripes: 8 },
+    { id: 'cr_ny_xy_s', name: '南陽街 × 信陽街口跨線', p1: [25.0441, 121.5178], p2: [25.0441, 121.5184], width: 4.5, stripes: 8 },
+    { id: 'cr_zx_ba_s', name: '忠孝西路 × 博愛路口斑馬線 (古蹟北門郵局前)', p1: [25.0462, 121.5115], p2: [25.0462, 121.5123], width: 5.5, stripes: 10 },
 
     // ─── 西門町商圈大斑馬線 (CASE-01 案發區域) ───
-    { id: 'cr_xm_6_zh', name: '成都路 ✕ 中華路一段大穿越道 (捷運西門站 6 號出口前彩虹地景連通線)', p1: [25.0423, 121.5080], p2: [25.0423, 121.5089], width: 7.0, stripes: 16 },
-    { id: 'cr_xm_cd_hz', name: '成都路 ✕ 漢中街口穿越道 (西門町徒步商圈主牌樓入口)', p1: [25.0425, 121.5066], p2: [25.0425, 121.5071], width: 5.5, stripes: 10 },
-    { id: 'cr_xm_cd_km', name: '成都路 ✕ 昆明街口斑馬線 (國賓大戲院轉角)', p1: [25.0425, 121.5048], p2: [25.0425, 121.5053], width: 5.5, stripes: 10 },
-    { id: 'cr_xm_hz_em', name: '漢中街 ✕ 峨眉街徒步交會處斑馬線 (萬年商業大樓/阿宗麵線街角)', p1: [25.0435, 121.5065], p2: [25.0435, 121.5071], width: 5.0, stripes: 9 },
-    { id: 'cr_xm_hz_wc', name: '漢中街 ✕ 武昌街二段徒步十字路口 (西門電影街入口)', p1: [25.0448, 121.5065], p2: [25.0448, 121.5071], width: 5.0, stripes: 9 },
-    { id: 'cr_xm_zh_em', name: '中華路一段 ✕ 峨眉街口穿越道 (鴨肉扁前跨街)', p1: [25.0435, 121.5082], p2: [25.0435, 121.5088], width: 6.0, stripes: 12 },
+    { id: 'cr_xm_6_zh', name: '成都路 × 中華路一段大穿越道 (捷運西門站 6 號出口前彩虹地景連通線)', p1: [25.0423, 121.5080], p2: [25.0423, 121.5089], width: 7.0, stripes: 16 },
+    { id: 'cr_xm_cd_hz', name: '成都路 × 漢中街口穿越道 (西門町徒步商圈主牌樓入口)', p1: [25.0425, 121.5066], p2: [25.0425, 121.5071], width: 5.5, stripes: 10 },
+    { id: 'cr_xm_cd_km', name: '成都路 × 昆明街口斑馬線 (國賓大戲院轉角)', p1: [25.0425, 121.5048], p2: [25.0425, 121.5053], width: 5.5, stripes: 10 },
+    { id: 'cr_xm_hz_em', name: '漢中街 × 峨眉街徒步交會處斑馬線 (萬年商業大樓/阿宗麵線街角)', p1: [25.0435, 121.5065], p2: [25.0435, 121.5071], width: 5.0, stripes: 9 },
+    { id: 'cr_xm_hz_wc', name: '漢中街 × 武昌街二段徒步十字路口 (西門電影街入口)', p1: [25.0448, 121.5065], p2: [25.0448, 121.5071], width: 5.0, stripes: 9 },
+    { id: 'cr_xm_zh_em', name: '中華路一段 × 峨眉街口穿越道 (鴨肉扁前跨街)', p1: [25.0435, 121.5082], p2: [25.0435, 121.5088], width: 6.0, stripes: 12 },
 
     // ─── 建國高架一帶路口斑馬線 (ISSUE-15，座標初值待對照 live 圖磚校準) ───
-    { id: 'cr_jg_zx', name: '忠孝東路三段 ✕ 建國南路口行人穿越道 (建國高架下)', p1: [25.0446, 121.5372], p2: [25.0444, 121.5379], width: 6.0, stripes: 12 },
-    { id: 'cr_jg_sm', name: '市民大道三段 ✕ 建國南路口行人穿越道', p1: [25.0491, 121.5373], p2: [25.0489, 121.5380], width: 6.0, stripes: 12 },
-    { id: 'cr_jg_ra', name: '仁愛路三段 ✕ 建國南路口行人穿越道', p1: [25.0376, 121.5378], p2: [25.0374, 121.5385], width: 6.0, stripes: 12 }
+    { id: 'cr_jg_zx', name: '忠孝東路三段 × 建國南路口行人穿越道 (建國高架下)', p1: [25.0446, 121.5372], p2: [25.0444, 121.5379], width: 6.0, stripes: 12 },
+    { id: 'cr_jg_sm', name: '市民大道三段 × 建國南路口行人穿越道', p1: [25.0491, 121.5373], p2: [25.0489, 121.5380], width: 6.0, stripes: 12 },
+    { id: 'cr_jg_ra', name: '仁愛路三段 × 建國南路口行人穿越道', p1: [25.0376, 121.5378], p2: [25.0374, 121.5385], width: 6.0, stripes: 12 }
   ],
 
   // 3. 車道停止線 (Stop Lines) - 位於斑馬線前緣之實體白色寬幅車輛停止標線 (涵蓋 20.5x 核心視窗 ISSUE-15)
@@ -12353,11 +12457,11 @@ const STREET_MICRO_DETAILS = {
 
   // 4. 路口淨空黃色網狀格 (Yellow Box Junctions / 网狀禁止暫停區)
   yellowBoxes: [
-    { id: 'yb_zx_gq', name: '忠孝西路一段 ✕ 館前路 大十字路口淨空黃網格', bounds: [[25.0462, 121.5164], [25.0468, 121.5176]] },
-    { id: 'yb_zx_cq', name: '忠孝西路一段 ✕ 重慶南路一段 路口淨空黃網格', bounds: [[25.0461, 121.5133], [25.0467, 121.5140]] },
-    { id: 'yb_gq_kf', name: '館前路 ✕ 開封街一段 路口淨空黃網格', bounds: [[25.0453, 121.5167], [25.0457, 121.5173]] },
-    { id: 'yb_cd_zh', name: '成都路 ✕ 中華路一段 西門核心交會淨空黃網格', bounds: [[25.0421, 121.5079], [25.0427, 121.5088]] },
-    { id: 'yb_cd_km', name: '成都路 ✕ 昆明街 路口淨空黃網格', bounds: [[25.0423, 121.5049], [25.0427, 121.5052]] }
+    { id: 'yb_zx_gq', name: '忠孝西路一段 × 館前路 大十字路口淨空黃網格', bounds: [[25.0462, 121.5164], [25.0468, 121.5176]] },
+    { id: 'yb_zx_cq', name: '忠孝西路一段 × 重慶南路一段 路口淨空黃網格', bounds: [[25.0461, 121.5133], [25.0467, 121.5140]] },
+    { id: 'yb_gq_kf', name: '館前路 × 開封街一段 路口淨空黃網格', bounds: [[25.0453, 121.5167], [25.0457, 121.5173]] },
+    { id: 'yb_cd_zh', name: '成都路 × 中華路一段 西門核心交會淨空黃網格', bounds: [[25.0421, 121.5079], [25.0427, 121.5088]] },
+    { id: 'yb_cd_km', name: '成都路 × 昆明街 路口淨空黃網格', bounds: [[25.0423, 121.5049], [25.0427, 121.5052]] }
   ],
 
   // 5. 車道白色導向箭頭 (Pavement Directional Arrows) - 直行、轉向標線
@@ -12385,30 +12489,30 @@ const STREET_MICRO_DETAILS = {
   // 7. 實體地下街與捷運站出入口 (Subway Entrances - 包含西門站 1-6 號出口與北車 M/Z 出口)
   subwayExits: [
     // ─── 台北車站捷運與地下街出口 ───
-    { id: 'exit_z1', name: '🚇 台北地下街 Z1 出口', lat: 25.0465, lon: 121.5166, desc: '館前路北口 ✕ 站前廣場', type: 'escalator', badge: 'Z1' },
+    { id: 'exit_z1', name: '🚇 台北地下街 Z1 出口', lat: 25.0465, lon: 121.5166, desc: '館前路北口 × 站前廣場', type: 'escalator', badge: 'Z1' },
     { id: 'exit_z2', name: '🚇 台北地下街 Z2 出口', lat: 25.0463, lon: 121.5162, desc: '連通站前廣場／館前路', type: 'stairs', badge: 'Z2' },
-    { id: 'exit_z3', name: '🚇 台北地下街 Z3 出口', lat: 25.0465, lon: 121.5158, desc: '懷寧街口 ✕ 重慶南路一段', type: 'stairs', badge: 'Z3' },
+    { id: 'exit_z3', name: '🚇 台北地下街 Z3 出口', lat: 25.0465, lon: 121.5158, desc: '懷寧街口 × 重慶南路一段', type: 'stairs', badge: 'Z3' },
     { id: 'exit_z4', name: '🚇 站前地下街 Z4 出口 (新光三越前)', lat: 25.0459, lon: 121.5169, desc: '新光摩天大樓直達電扶梯門', type: 'escalator', badge: 'Z4' },
     { id: 'exit_z6', name: '🚇 台北地下街 Z6 出口', lat: 25.0460, lon: 121.5153, desc: '重慶南路一段書店街口', type: 'stairs', badge: 'Z6' },
     { id: 'exit_z8', name: '🚇 站前地下街 Z8 出口', lat: 25.0460, lon: 121.5143, desc: '台北郵局／博愛路口', type: 'stairs', badge: 'Z8' },
-    { id: 'exit_z10', name: '🚇 台北地下街 Z10 出口', lat: 25.0461, lon: 121.5128, desc: '重慶南路一段西側 ✕ 北門相機街口', type: 'elevator', badge: 'Z10' },
+    { id: 'exit_z10', name: '🚇 台北地下街 Z10 出口', lat: 25.0461, lon: 121.5128, desc: '重慶南路一段西側 × 北門相機街口', type: 'elevator', badge: 'Z10' },
 
-    { id: 'exit_m1', name: '🚇 捷運台北車站 M1 出口', lat: 25.0475, lon: 121.5172, desc: '市民大道 ✕ 台北轉運站連通道', type: 'escalator', badge: 'M1' },
-    { id: 'exit_m2', name: '🚇 捷運台北車站 M2 出口', lat: 25.0475, lon: 121.5180, desc: '市民大道 ✕ 中山北路一段', type: 'stairs', badge: 'M2' },
-    { id: 'exit_m3', name: '🚇 捷運台北車站 M3 出口 (天成大飯店)', lat: 25.0466, lon: 121.5185, desc: '忠孝西路東側 ✕ 天成飯店直通電梯', type: 'elevator', badge: 'M3' },
+    { id: 'exit_m1', name: '🚇 捷運台北車站 M1 出口', lat: 25.0475, lon: 121.5172, desc: '市民大道 × 台北轉運站連通道', type: 'escalator', badge: 'M1' },
+    { id: 'exit_m2', name: '🚇 捷運台北車站 M2 出口', lat: 25.0475, lon: 121.5180, desc: '市民大道 × 中山北路一段', type: 'stairs', badge: 'M2' },
+    { id: 'exit_m3', name: '🚇 捷運台北車站 M3 出口 (天成大飯店)', lat: 25.0466, lon: 121.5185, desc: '忠孝西路東側 × 天成飯店直通電梯', type: 'elevator', badge: 'M3' },
     { id: 'exit_m4', name: '🚇 捷運台北車站 M4 出口', lat: 25.0468, lon: 121.5178, desc: '台鐵／高鐵東三門地下連通', type: 'escalator', badge: 'M4' },
-    { id: 'exit_m5', name: '🚇 捷運台北車站 M5 出口', lat: 25.0463, lon: 121.5174, desc: '站前廣場 ✕ 忠孝西路中央月台', type: 'stairs', badge: 'M5' },
+    { id: 'exit_m5', name: '🚇 捷運台北車站 M5 出口', lat: 25.0463, lon: 121.5174, desc: '站前廣場 × 忠孝西路中央月台', type: 'stairs', badge: 'M5' },
     { id: 'exit_m6', name: '🚇 捷運台北車站 M6 出口 (凱撒飯店)', lat: 25.0463, lon: 121.5182, desc: '凱撒大飯店／忠孝西路地下街', type: 'escalator', badge: 'M6' },
-    { id: 'exit_m7', name: '🚇 捷運台北車站 M7 出口', lat: 25.0465, lon: 121.5193, desc: '中山南路 ✕ 忠孝西路路口', type: 'stairs', badge: 'M7' },
+    { id: 'exit_m7', name: '🚇 捷運台北車站 M7 出口', lat: 25.0465, lon: 121.5193, desc: '中山南路 × 忠孝西路路口', type: 'stairs', badge: 'M7' },
     { id: 'exit_m8', name: '🚇 捷運台北車站 M8 出口 (公園路)', lat: 25.0462, lon: 121.5190, desc: '中正第一分局／台大醫院方向', type: 'escalator', badge: 'M8' },
 
     // ─── 捷運西門站 1~6 號出口 (CASE-01 西門核心) ───
-    { id: 'exit_xm_1', name: '🚇 捷運西門站 1 號出口 (漢中派出所)', lat: 25.0421, lon: 121.5078, desc: '成都路南側 ✕ 漢中街派出所・西門紅樓廣場', type: 'escalator', badge: 'Exit 1' },
-    { id: 'exit_xm_2', name: '🚇 捷運西門站 2 號出口 (國軍文藝中心)', lat: 25.0415, lon: 121.5085, desc: '中華路一段 ✕ 國軍文藝活動中心', type: 'stairs', badge: 'Exit 2' },
-    { id: 'exit_xm_3', name: '🚇 捷運西門站 3 號出口 (遠東百貨)', lat: 25.0418, lon: 121.5090, desc: '寶慶路 ✕ 遠東百貨寶慶店舊址', type: 'stairs', badge: 'Exit 3' },
-    { id: 'exit_xm_4', name: '🚇 捷運西門站 4 號出口 (衡陽路口)', lat: 25.0427, lon: 121.5091, desc: '衡陽路 ✕ 中華路一段東側', type: 'escalator', badge: 'Exit 4' },
-    { id: 'exit_xm_5', name: '🚇 捷運西門站 5 號出口 (中山堂)', lat: 25.0433, lon: 121.5090, desc: '延平南路 ✕ 市定古蹟中山堂', type: 'stairs', badge: 'Exit 5' },
-    { id: 'exit_xm_6', name: '🚇 捷運西門站 6 號出口 (西門町徒步區)', lat: 25.0423, lon: 121.5083, desc: '西門町徒步區主入口 ✕ 彩虹六號地景・最繁華核心門戶', type: 'escalator', badge: 'Exit 6' }
+    { id: 'exit_xm_1', name: '🚇 捷運西門站 1 號出口 (漢中派出所)', lat: 25.0421, lon: 121.5078, desc: '成都路南側 × 漢中街派出所・西門紅樓廣場', type: 'escalator', badge: 'Exit 1' },
+    { id: 'exit_xm_2', name: '🚇 捷運西門站 2 號出口 (國軍文藝中心)', lat: 25.0415, lon: 121.5085, desc: '中華路一段 × 國軍文藝活動中心', type: 'stairs', badge: 'Exit 2' },
+    { id: 'exit_xm_3', name: '🚇 捷運西門站 3 號出口 (遠東百貨)', lat: 25.0418, lon: 121.5090, desc: '寶慶路 × 遠東百貨寶慶店舊址', type: 'stairs', badge: 'Exit 3' },
+    { id: 'exit_xm_4', name: '🚇 捷運西門站 4 號出口 (衡陽路口)', lat: 25.0427, lon: 121.5091, desc: '衡陽路 × 中華路一段東側', type: 'escalator', badge: 'Exit 4' },
+    { id: 'exit_xm_5', name: '🚇 捷運西門站 5 號出口 (中山堂)', lat: 25.0433, lon: 121.5090, desc: '延平南路 × 市定古蹟中山堂', type: 'stairs', badge: 'Exit 5' },
+    { id: 'exit_xm_6', name: '🚇 捷運西門站 6 號出口 (西門町徒步區)', lat: 25.0423, lon: 121.5083, desc: '西門町徒步區主入口 × 彩虹六號地景・最繁華核心門戶', type: 'escalator', badge: 'Exit 6' }
   ],
 
   // 8. 公車專用道站台與智慧候車亭 (移除橫跨站前之兩條長橘色遮蔽條，改為路側精簡深色標記 ISSUE-14)
@@ -13174,7 +13278,7 @@ function showStreetInvestigationModal(obj) {
         <div class="investigation-title-text">${obj.name}</div>
         <div class="investigation-type-tag">${typeTag}</div>
       </div>
-      <button class="investigation-close-btn" onclick="closeStreetInvestigationModal()">✕</button>
+      <button class="investigation-close-btn" onclick="closeStreetInvestigationModal()">×</button>
     </div>
 
     <div class="investigation-body-section">
@@ -13211,3 +13315,446 @@ function confirmStreetInvestigationAction(id) {
     showNavToast(`📋 已將【${id}】現況線索登錄於都會調查員現場筆記！`);
   }
 }
+
+// =========================================================================
+// 🛣️ v37 #3：正檔專屬「道路／橋梁／地標搜尋」（與 1,036 公車路線搜尋清楚分離）
+// =========================================================================
+const MAIN_ROAD_SEARCH_BASE = [
+  { name: '市民大道', aliases: '市民大道一段 市民大道高架 市民高架', sub: '高架／東西向主幹道・中正／中山／松山', lat: 25.0491, lon: 121.5172, zoom: 16, desc: '貫穿台北車站北側與臺北東西軸線的重要道路與高架走廊。' },
+  { name: '忠孝橋', aliases: '忠孝西路 忠孝橋引道 三重跨河橋', sub: '跨淡水河橋梁・萬華／大同 ⇄ 三重', lat: 25.0492, lon: 121.5034, zoom: 16, desc: '連接臺北市忠孝西路與新北市三重區的重要跨淡水河橋梁。' },
+  { name: '建國高架道路', aliases: '建國高架 建國北路 建國南路', sub: '南北向高架快速道路・中山／大安', lat: 25.0435, lon: 121.5378, zoom: 16, desc: '台北市區南北向主要高架幹道，橋下設有週末花市與停車場。' },
+  { name: '忠孝西路一段', aliases: '北車 忠孝西路 站前', sub: '主要幹道・中正區', lat: 25.0466, lon: 121.5162, zoom: 17, desc: '台北車站南側門戶幹道，串聯捷運 M5/Z2/Z4 出口與多條幹線公車。' },
+  { name: '館前路', aliases: '站前商圈 二二八公園', sub: '主要道路・中正區', lat: 25.0446, lon: 121.5146, zoom: 17, desc: '連接台北車站與國立臺灣博物館之金融與補教街廓。' },
+  { name: '凱達格蘭大道', aliases: '總統府 景福門 凱道', sub: '核心大道・中正區', lat: 25.0401, lon: 121.5142, zoom: 16.5, desc: '總統府前廣場至景福門（東門）東西向寬闊林蔭大道。' },
+  { name: '中興橋', aliases: '成都路 三重', sub: '跨淡水河橋梁・萬華 ⇄ 三重', lat: 25.0444, lon: 121.4978, zoom: 16, desc: '連接西門町成都路與三重重新路之重要跨河橋梁。' },
+  { name: '中正橋', aliases: '重慶南路 永和', sub: '跨新店溪橋梁・中正 ⇄ 永和', lat: 25.0185, lon: 121.5185, zoom: 16, desc: '連接重慶南路三段與永和永和路之跨新店溪橋梁。' },
+  { name: '華江橋', aliases: '和平西路 板橋', sub: '跨大漢溪橋梁・萬華 ⇄ 板橋', lat: 25.0338, lon: 121.4848, zoom: 16, desc: '連接萬華和平西路與板橋文化路之跨河橋梁。' },
+  { name: '臺北橋', aliases: '台北橋 民權西路 三重', sub: '跨淡水河橋梁・大同 ⇄ 三重', lat: 25.0632, lon: 121.5048, zoom: 16, desc: '連接民權西路與三重重新路，著名的機車瀑布跨河大橋。' },
+  { name: '艋舺龍山寺', aliases: '龍山寺 廣州街 萬華', sub: '文化古蹟・實境寶盒第 2 站', lat: 25.0372, lon: 121.4999, zoom: 17, desc: '萬華百年古剎，實境解謎寶盒第 2 站與文化照片預留點。' },
+  { name: '西門紅樓', aliases: '紅樓 西門町 成都路', sub: '歷史建築・實境寶盒第 1 站', lat: 25.0421, lon: 121.5068, zoom: 17, desc: '1908 年落成之八角紅磚市場建築，實境解謎寶盒第 1 站。' },
+  { name: '剝皮寮歷史街區', aliases: '剝皮寮 康定路 廣州街', sub: '歷史街區・實境寶盒第 3 站', lat: 25.0368, lon: 121.5021, zoom: 17, desc: '保存清代街屋與拱廊牌樓之老城街區，實境解謎寶盒第 3 站。' },
+  { name: '艋舺青山宮', aliases: '青山宮 貴陽街', sub: '歷史古廟・實境寶盒第 4 站', lat: 25.0389, lon: 121.4994, zoom: 17, desc: '艋舺三大廟宇之一，實境解謎寶盒第 4 站。' },
+  { name: '迪化街／永樂市場', aliases: '迪化街 永樂市場 大稻埕', sub: '歷史商圈・實境寶盒第 5 站', lat: 25.0545, lon: 121.5101, zoom: 17, desc: '大稻埕布市與南北貨百年街廓，實境解謎寶盒第 5 站。' },
+  { name: '北門（承恩門）', aliases: '北門 承恩門 忠孝西路 延平南路', sub: '國定古蹟・實境寶盒第 6 站', lat: 25.0475, lon: 121.5112, zoom: 17, desc: '臺北府城唯一保留原貌之城門，實境解謎寶盒第 6 站。' }
+];
+
+let lastMainRoadSearchMatches = [];
+
+function buildMainRoadSearchCatalog() {
+  const items = [...MAIN_ROAD_SEARCH_BASE];
+  if (typeof SECTORS_DATA !== 'undefined' && Array.isArray(SECTORS_DATA)) {
+    SECTORS_DATA.forEach(s => {
+      if (s && s.name && s.lat && s.lon) {
+        items.push({ name: s.name, aliases: s.code || '', sub: '41 特區', lat: s.lat, lon: s.lon, zoom: 15.5, desc: s.desc || '雙北都會特區' });
+      }
+    });
+  }
+  if (typeof MRT_DATA !== 'undefined' && Array.isArray(MRT_DATA)) {
+    const seen = new Set();
+    MRT_DATA.forEach(line => {
+      (line.stations || []).forEach(st => {
+        if (!st || !st.name || seen.has(st.name)) return;
+        seen.add(st.name);
+        items.push({ name: `捷運${st.name}站`, aliases: `${st.name} ${st.code || ''}`, sub: `台北捷運・${line.name || ''}`, lat: st.lat, lon: st.lon, zoom: 16.8, desc: `台北捷運 ${st.code || ''} ${st.name}站（點擊地圖站標可進站逐站搭乘）` });
+      });
+    });
+  }
+  if (typeof PHOTO_SPOTS !== 'undefined' && Array.isArray(PHOTO_SPOTS)) {
+    PHOTO_SPOTS.forEach(p => {
+      if (p && p.name && p.lat && p.lon) {
+        items.push({ name: `📷 ${p.name}`, aliases: `${p.name} 照片點`, sub: `文化照片點（照片待補）・${p.sector || ''}`, lat: p.lat, lon: p.lon, zoom: 17.2, desc: p.desc || '文化照片預留點' });
+      }
+    });
+  }
+  return items;
+}
+
+function normMainSearch(s) {
+  return String(s || '').toLowerCase().replace(/臺/g, '台').trim();
+}
+
+function handleMainRoadSearchInput(rawVal) {
+  const box = document.getElementById('mainRoadSearchResults');
+  if (!box) return;
+  const kw = normMainSearch(rawVal);
+  if (!kw) {
+    lastMainRoadSearchMatches = [];
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  const catalog = buildMainRoadSearchCatalog();
+  const matches = catalog.filter(it => {
+    const hay = normMainSearch(`${it.name} ${it.aliases || ''} ${it.sub || ''}`);
+    return hay.includes(kw);
+  }).slice(0, 8);
+  lastMainRoadSearchMatches = matches;
+
+  if (matches.length === 0) {
+    box.innerHTML = '<div class="main-road-result-item" style="color:#94a3b8; cursor:default;">查無符合道路／橋梁／地標（找公車路線請按「🔍 公車檢索」）</div>';
+    box.style.display = 'block';
+    return;
+  }
+  box.innerHTML = matches.map((it, idx) => `
+    <div class="main-road-result-item" onclick="selectMainRoadSearchItem(${idx})">
+      <strong>${it.name}</strong>
+      <small>${it.sub}</small>
+    </div>
+  `).join('');
+  box.style.display = 'block';
+}
+window.handleMainRoadSearchInput = handleMainRoadSearchInput;
+
+function submitMainRoadSearch() {
+  const inp = document.getElementById('mainRoadSearchInput');
+  if (inp) handleMainRoadSearchInput(inp.value);
+  if (lastMainRoadSearchMatches.length > 0) {
+    selectMainRoadSearchItem(0);
+  } else if (typeof showNavToast === 'function') {
+    showNavToast('🛣️ 查無符合道路／橋梁，請嘗試「市民大道」「忠孝橋」「建國高架」「龍山寺」');
+  }
+}
+window.submitMainRoadSearch = submitMainRoadSearch;
+
+function selectMainRoadSearchItem(idx) {
+  const item = lastMainRoadSearchMatches[idx];
+  const box = document.getElementById('mainRoadSearchResults');
+  if (box) box.style.display = 'none';
+  if (!item) return;
+
+  if (map) {
+    map.setView([item.lat, item.lon], item.zoom || 16.2, { animate: true });
+    setTimeout(() => { if (typeof scheduleDeclutter === 'function') scheduleDeclutter(); }, 300);
+  }
+  showMainRoadInfoCard(item);
+}
+window.selectMainRoadSearchItem = selectMainRoadSearchItem;
+
+function showMainRoadInfoCard(item) {
+  const card = document.getElementById('mainRoadInfoCard');
+  if (!card || !item) return;
+  const safeName = String(item.name || '').replace(/'/g, "\\'");
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+      <div>
+        <div style="font-size:13.5px; font-weight:900; color:#38bdf8;">🛣️ ${item.name}</div>
+        <div style="font-size:10.5px; color:#fbbf24; margin-top:2px;">${item.sub || '雙北道路／地標'}</div>
+      </div>
+      <button onclick="closeMainRoadInfoCard()" style="background:rgba(148,163,184,0.2); border:1px solid rgba(148,163,184,0.45); color:#e2e8f0; border-radius:4px; padding:2px 8px; font-size:11px; cursor:pointer;">× 關閉</button>
+    </div>
+    <div style="font-size:11.5px; color:#cbd5e1; margin-top:6px; line-height:1.5;">${item.desc || ''}</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; font-size:10.5px; color:#94a3b8;">
+      <span>座標：${Number(item.lon).toFixed(4)}°E, ${Number(item.lat).toFixed(4)}°N（鏡頭檢視，角色不瞬移）</span>
+      <button onclick="setAsInvestigationTarget(${item.lat}, ${item.lon}, '${safeName}'); closeMainRoadInfoCard();" style="background:#0284c7; color:#fff; border:none; border-radius:5px; padding:4px 10px; font-size:10.5px; font-weight:700; cursor:pointer; white-space:nowrap;">🚶 沿路步行導航</button>
+    </div>
+  `;
+  card.style.display = 'block';
+  if (typeof scheduleDeclutter === 'function') scheduleDeclutter();
+}
+
+function closeMainRoadInfoCard() {
+  const card = document.getElementById('mainRoadInfoCard');
+  if (card) card.style.display = 'none';
+  if (typeof scheduleDeclutter === 'function') scheduleDeclutter();
+}
+window.closeMainRoadInfoCard = closeMainRoadInfoCard;
+
+// =========================================================================
+// 🚇🚌 v36 #3：完整搭乘流程（進站上車 → 逐站移動看目前站／下一站／到站狀態 → 下車不瞬移＋扣款防重複）
+// =========================================================================
+let activeTransitRideState = null;
+
+function getMrtLineStationsForRide(stationName) {
+  if (typeof MRT_DATA === 'undefined' || !Array.isArray(MRT_DATA)) return [];
+  for (const line of MRT_DATA) {
+    const sts = Array.isArray(line.stations) ? line.stations : [];
+    const idx = sts.findIndex(s => s && s.name === stationName);
+    if (idx >= 0) {
+      return { lineName: line.name || '台北捷運', color: line.color || '#0284c7', stations: sts, startIdx: idx };
+    }
+  }
+  return null;
+}
+
+function openMrtRideModal(stationName, stLat, stLon, lineNameHint) {
+  const modal = document.getElementById('transitRideModal');
+  const card = document.getElementById('transitRideCard');
+  if (!modal || !card) return;
+
+  const pPos = (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) ? playerAvatarMarker.getLatLng() : { lat: 25.0465, lng: 121.5170 };
+  const distM = Math.round(calcDistanceKm(pPos.lat, pPos.lng, stLat, stLon) * 1000);
+  const linePack = getMrtLineStationsForRide(stationName);
+  const stations = linePack ? linePack.stations : [{ name: stationName, lat: stLat, lon: stLon, code: 'MRT' }];
+  const startIdx = linePack ? linePack.startIdx : 0;
+  const lineName = linePack ? linePack.lineName : (lineNameHint || '台北捷運');
+
+  activeTransitRideState = {
+    mode: 'mrt',
+    routeName: lineName,
+    stops: stations.map(s => ({ name: s.name, lat: s.lat, lon: s.lon, code: s.code || '' })),
+    boardIdx: startIdx,
+    currentIdx: startIdx,
+    direction: startIdx < stations.length - 1 ? 1 : -1,
+    boarded: false,
+    tripId: null,
+    distToBoardM: distM
+  };
+
+  renderTransitRideModal();
+  modal.style.display = 'flex';
+}
+window.openMrtRideModal = openMrtRideModal;
+
+function openBusRideModal(routeIdOrName) {
+  const modal = document.getElementById('transitRideModal');
+  const card = document.getElementById('transitRideCard');
+  if (!modal || !card) return;
+
+  const cleanKw = String(routeIdOrName || '').replace(/^bus_/, '').trim();
+  const keyRoute = (typeof EBUS_KEY_ROUTES !== 'undefined' && Array.isArray(EBUS_KEY_ROUTES))
+    ? EBUS_KEY_ROUTES.find(x => x.id === routeIdOrName || String(x.name || '').includes(cleanKw))
+    : null;
+
+  let stops = [];
+  let routeLabel = cleanKw || '307';
+  if (keyRoute && Array.isArray(keyRoute.stops) && keyRoute.stops.length >= 2) {
+    stops = keyRoute.stops.map(s => ({ name: s.name, lat: s.lat, lon: s.lon }));
+    routeLabel = keyRoute.name || routeLabel;
+  } else {
+    // 備援站序（含 307 經典雙北走廊真站位）
+    stops = [
+      { name: '撫遠街／南京公寓', lat: 25.0518, lon: 121.5648 },
+      { name: '捷運南京復興站', lat: 25.0522, lon: 121.5442 },
+      { name: '台北車站(忠孝)', lat: 25.0463, lon: 121.5173 },
+      { name: '中華路北站', lat: 25.0452, lon: 121.5084 },
+      { name: '捷運西門站', lat: 25.0423, lon: 121.5082 },
+      { name: '萬華車站', lat: 25.0335, lon: 121.5002 },
+      { name: '中和連城路', lat: 24.9982, lon: 121.4925 },
+      { name: '板橋公車站', lat: 25.0138, lon: 121.4638 }
+    ];
+    routeLabel = routeLabel.includes('公車') ? routeLabel : `${routeLabel} 路公車`;
+  }
+
+  const pPos = (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) ? playerAvatarMarker.getLatLng() : { lat: 25.0465, lng: 121.5170 };
+  let nearestIdx = 0;
+  let minDistM = Infinity;
+  stops.forEach((st, idx) => {
+    const d = Math.round(calcDistanceKm(pPos.lat, pPos.lng, st.lat, st.lon) * 1000);
+    if (d < minDistM) { minDistM = d; nearestIdx = idx; }
+  });
+
+  activeTransitRideState = {
+    mode: 'bus',
+    routeName: routeLabel,
+    stops,
+    boardIdx: nearestIdx,
+    currentIdx: nearestIdx,
+    direction: nearestIdx < stops.length - 1 ? 1 : -1,
+    boarded: false,
+    tripId: null,
+    distToBoardM: minDistM
+  };
+
+  renderTransitRideModal();
+  modal.style.display = 'flex';
+}
+window.openBusRideModal = openBusRideModal;
+
+function renderTransitRideModal() {
+  const card = document.getElementById('transitRideCard');
+  const st = activeTransitRideState;
+  if (!card || !st) return;
+
+  const isMrt = st.mode === 'mrt';
+  const curStop = st.stops[st.currentIdx] || st.stops[0];
+  const nextIdx = st.currentIdx + st.direction;
+  const nextStop = (nextIdx >= 0 && nextIdx < st.stops.length) ? st.stops[nextIdx] : null;
+  const stopsRidden = Math.abs(st.currentIdx - st.boardIdx);
+  const liveInfo = isMrt
+    ? { ok: true, text: '🟡 班距推算（約 3~5 分鐘一班，非即時 GPS）' }
+    : getLiveBusStatusSummaryForRoute(st.routeName);
+  const estFare = isMrt
+    ? Math.min(65, 20 + Math.floor(stopsRidden / 3) * 5)
+    : (stopsRidden >= 5 ? 30 : 15);
+  const boardThresholdM = isMrt ? 250 : 250;
+  const canBoardDirectly = st.distToBoardM <= boardThresholdM;
+
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(56,189,248,0.35); padding-bottom:8px; margin-bottom:10px;">
+      <div>
+        <span style="background:${isMrt ? '#0284c7' : '#059669'}; color:#fff; font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px;">
+          ${isMrt ? '🚇 台北捷運搭乘系統' : '🚌 雙北公車搭乘系統'}
+        </span>
+        <div style="font-size:16px; font-weight:900; color:#f8fafc; margin-top:4px;">${st.routeName}</div>
+      </div>
+      <button onclick="closeTransitRideModal()" style="background:rgba(148,163,184,0.2); border:1px solid #64748b; color:#f8fafc; border-radius:6px; padding:4px 10px; cursor:pointer;">× 關閉</button>
+    </div>
+
+    <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:10px 12px; font-size:12px; color:#cbd5e1; line-height:1.65;">
+      <div>📡 <b>到站動態：</b><span style="color:${liveInfo.ok ? '#4ade80' : '#fbbf24'};">${liveInfo.text}</span></div>
+      <div>📍 <b>${st.boarded ? '目前所在站' : '最近可上車站'}：</b><b style="color:#fde047;">${curStop.name}</b>${!st.boarded ? `（距調查員 ${st.distToBoardM}m，進站門檻 ${boardThresholdM}m）` : ''}</div>
+      <div>➡️ <b>下一站：</b><b style="color:#38bdf8;">${nextStop ? nextStop.name : '已抵達本方向終點站'}</b></div>
+      <div>🎫 <b>搭乘進度：</b>${st.boarded ? `搭乘中（已過 ${stopsRidden} 站｜預估車資 $${estFare}，下車結算扣共用生活金，重整不重複扣款）` : '尚未刷卡上車'}</div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+      ${!st.boarded ? `
+        <button onclick="boardTransitRide(false)" style="flex:1; background:${canBoardDirectly ? '#059669' : '#0284c7'}; color:#fff; border:none; border-radius:6px; padding:8px 12px; font-size:12px; font-weight:800; cursor:pointer;">
+          ${canBoardDirectly ? (isMrt ? '🚇 刷卡進站上車' : '🚌 刷卡上車搭乘') : `🚶 先步行前往「${curStop.name}」站牌（不瞬移）`}
+        </button>
+        ${!canBoardDirectly ? `
+          <button onclick="boardTransitRide(true)" style="background:#334155; color:#fde68a; border:1px solid #f59e0b; border-radius:6px; padding:8px 10px; font-size:11px; font-weight:700; cursor:pointer;">
+            🧪 模擬已走到站牌並刷卡上車
+          </button>
+        ` : ''}
+      ` : `
+        <button onclick="flipTransitRideDirection()" style="background:#334155; color:#e2e8f0; border:1px solid #64748b; border-radius:6px; padding:8px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">
+          🔄 切換方向
+        </button>
+        <button onclick="advanceTransitRideStop()" ${!nextStop ? 'disabled' : ''} style="flex:1; background:${nextStop ? '#0284c7' : '#475569'}; color:#fff; border:none; border-radius:6px; padding:8px 12px; font-size:12px; font-weight:800; cursor:${nextStop ? 'pointer' : 'not-allowed'};">
+          ⏭️ 往前搭一站（→ ${nextStop ? nextStop.name : '終點'}）
+        </button>
+        <button onclick="alightTransitRide()" style="background:#d97706; color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:12px; font-weight:900; cursor:pointer;">
+          🔔 在「${curStop.name}」下車結算 ($${estFare})
+        </button>
+      `}
+    </div>
+  `;
+}
+
+function boardTransitRide(allowRemoteDemo) {
+  const st = activeTransitRideState;
+  if (!st) return;
+  const curStop = st.stops[st.currentIdx];
+  if (st.distToBoardM > 250 && !allowRemoteDemo) {
+    closeTransitRideModal();
+    if (typeof setAsInvestigationTarget === 'function') {
+      setAsInvestigationTarget(curStop.lat, curStop.lon, curStop.name);
+    }
+    showNavToast(`🚶 距離「${curStop.name}」尚有 ${st.distToBoardM}m，已設為沿路步行目標（嚴禁瞬移）`);
+    return;
+  }
+  st.boarded = true;
+  st.tripId = (typeof startTransitTrip === 'function')
+    ? startTransitTrip(st.mode, st.routeName, curStop.name)
+    : `ride_${Date.now()}`;
+  // 角色位置對齊上車站點（站口附近）
+  if (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) {
+    playerAvatarMarker.setLatLng([curStop.lat, curStop.lon]);
+    if (playerSenseCircle) playerSenseCircle.setLatLng([curStop.lat, curStop.lon]);
+    if (map) map.panTo([curStop.lat, curStop.lon], { animate: true });
+  }
+  showNavToast(`${st.mode === 'mrt' ? '🚇 已刷卡進站' : '🚌 已刷卡上車'}：【${st.routeName}】${curStop.name}`);
+  renderTransitRideModal();
+}
+window.boardTransitRide = boardTransitRide;
+
+function flipTransitRideDirection() {
+  if (!activeTransitRideState) return;
+  activeTransitRideState.direction *= -1;
+  renderTransitRideModal();
+}
+window.flipTransitRideDirection = flipTransitRideDirection;
+
+function advanceTransitRideStop() {
+  const st = activeTransitRideState;
+  if (!st || !st.boarded) return;
+  const nextIdx = st.currentIdx + st.direction;
+  if (nextIdx < 0 || nextIdx >= st.stops.length) return;
+  st.currentIdx = nextIdx;
+  const curStop = st.stops[st.currentIdx];
+  if (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) {
+    playerAvatarMarker.setLatLng([curStop.lat, curStop.lon]);
+    if (playerSenseCircle) playerSenseCircle.setLatLng([curStop.lat, curStop.lon]);
+    if (map) map.panTo([curStop.lat, curStop.lon], { animate: true });
+  }
+  renderTransitRideModal();
+}
+window.advanceTransitRideStop = advanceTransitRideStop;
+
+function alightTransitRide() {
+  const st = activeTransitRideState;
+  if (!st || !st.boarded) return;
+  const curStop = st.stops[st.currentIdx];
+  const stopsRidden = Math.abs(st.currentIdx - st.boardIdx);
+  const segments = st.mode === 'bus' ? (stopsRidden >= 5 ? 2 : 1) : 1;
+  const mrtFare = st.mode === 'mrt' ? Math.min(65, 20 + Math.floor(stopsRidden / 3) * 5) : undefined;
+
+  if (typeof finishTransitTrip === 'function' && st.tripId) {
+    finishTransitTrip(st.tripId, {
+      toStop: curStop.name,
+      segments,
+      fixedFare: mrtFare
+    });
+  }
+  // 下車位置精確落在該站旁（絕不瞬移到別處）
+  if (typeof playerAvatarMarker !== 'undefined' && playerAvatarMarker) {
+    playerAvatarMarker.setLatLng([curStop.lat + 0.00008, curStop.lon + 0.00008]);
+    if (playerSenseCircle) playerSenseCircle.setLatLng([curStop.lat + 0.00008, curStop.lon + 0.00008]);
+    if (map) map.setView([curStop.lat, curStop.lon], Math.max(map.getZoom(), 16.5), { animate: true });
+  }
+  showNavToast(`🔔 已於【${curStop.name}】下車完成扣款，角色安全落點於站牌旁！`);
+  activeTransitRideState = null;
+  closeTransitRideModal();
+}
+window.alightTransitRide = alightTransitRide;
+
+function closeTransitRideModal() {
+  const modal = document.getElementById('transitRideModal');
+  if (modal) modal.style.display = 'none';
+}
+window.closeTransitRideModal = closeTransitRideModal;
+
+// =========================================================================
+// 🧩 v36 #4：《把臺灣「袋」著走》六站實境解謎寶盒入口說明彈窗
+// =========================================================================
+const PUZZLE_BOX_STATIONS_6 = [
+  { num: 1, name: '西門紅樓', district: '萬華區', lat: 25.0421, lon: 121.5068, what: '1908 年落成的八角紅磚市場古蹟', how: '觀察紅樓正門八角形建築立面與磚紋線索，配對寶盒第 1 關卡片解開密碼。' },
+  { num: 2, name: '龍山寺', district: '萬華區', lat: 25.0372, lon: 121.4999, what: '清乾隆年間創建之艋舺信仰中心', how: '從三川殿龍柱與石獅建築特色找線索，搭配地圖文化照片點（照片待補）比對。' },
+  { num: 3, name: '剝皮寮歷史街區', district: '萬華區', lat: 25.0368, lon: 121.5021, what: '清代老街格局與紅磚拱廊牌樓', how: '走訪康定路與廣州街口騎樓，依寶盒街景透視卡找出隱藏編號。' },
+  { num: 4, name: '青山宮', district: '萬華區', lat: 25.0389, lon: 121.4994, what: '艋舺三大廟宇之一（靈安尊王）', how: '辨識廟埕交趾陶與牌匾典故，串聯老城歷史動線完成第 4 站打卡。' },
+  { num: 5, name: '迪化街／永樂市場', district: '大同區', lat: 25.0545, lon: 121.5101, what: '大稻埕布市、中藥與南北貨百年街廓', how: '利用寶盒氣味／布料對應卡走讀永樂市場與洋樓立面，破解第 5 站謎題。' },
+  { num: 6, name: '北門（承恩門）', district: '中正區', lat: 25.0475, lon: 121.5112, what: '臺北府城唯一保留清代原貌的城門', how: '站在北門廣場對照清代城門甕城方位與最終寶盒拼圖，完成六站實境破案！' }
+];
+
+function openPuzzleBoxModal() {
+  const modal = document.getElementById('puzzleBoxModal');
+  const card = document.getElementById('puzzleBoxCard');
+  if (!modal || !card) return;
+
+  const rowsHtml = PUZZLE_BOX_STATIONS_6.map(s => `
+    <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.32); border-radius:8px; padding:9px 11px; margin-bottom:7px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong style="color:#fbcfe8; font-size:13px;">第 ${s.num} 站｜${s.name} <span style="font-size:10px; color:#94a3b8; font-weight:600;">(${s.district})</span></strong>
+        <button onclick="closePuzzleBoxModal(); if(map){map.setView([${s.lat}, ${s.lon}], 17, {animate:true});} showMainRoadInfoCard({name:'第 ${s.num} 站・${s.name}', sub:'實境解謎寶盒站點', lat:${s.lat}, lon:${s.lon}, desc:'${s.how}'});" style="background:#be185d; color:#fff; border:none; border-radius:5px; padding:3px 9px; font-size:10px; font-weight:800; cursor:pointer;">📍 地圖檢視</button>
+      </div>
+      <div style="font-size:11px; color:#fde68a; margin-top:3px;">🏛️ 地點簡介：${s.what}</div>
+      <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">🧩 怎麼玩：${s.how}</div>
+    </div>
+  `).join('');
+
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(244,114,182,0.4); padding-bottom:8px; margin-bottom:10px;">
+      <div>
+        <div style="font-size:11px; color:#f472b6; font-weight:800;">《把臺灣「袋」著走—雙北城市線上和實境解謎》</div>
+        <div style="font-size:16px; font-weight:900; color:#fff; margin-top:2px;">🧩 實境解謎寶盒・六大老城站點攻略</div>
+      </div>
+      <button onclick="closePuzzleBoxModal()" style="background:rgba(148,163,184,0.2); border:1px solid #64748b; color:#f8fafc; border-radius:6px; padding:4px 10px; cursor:pointer;">× 關閉</button>
+    </div>
+    <div style="font-size:11.5px; color:#e2e8f0; margin-bottom:10px; line-height:1.55;">
+      本專題結合<b>「線上雙北地圖偵探」</b>與<b>「實體解謎寶盒」</b>：玩家帶著實體題卡與道具袋實地走訪萬華—大稻埕—北門六站，或先在線上地圖步行暖身認路（嚴禁瞬移、可搭捷運與公車轉乘）。
+    </div>
+    <div style="max-height:54vh; overflow-y:auto; padding-right:4px;">
+      ${rowsHtml}
+    </div>
+  `;
+  modal.style.display = 'flex';
+}
+window.openPuzzleBoxModal = openPuzzleBoxModal;
+
+function closePuzzleBoxModal() {
+  const modal = document.getElementById('puzzleBoxModal');
+  if (modal) modal.style.display = 'none';
+}
+window.closePuzzleBoxModal = closePuzzleBoxModal;
+

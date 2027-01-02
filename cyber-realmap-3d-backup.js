@@ -5,10 +5,12 @@
 'use strict';
 
 const QP = new URLSearchParams(location.search);
+const IS_DEV_MODE = QP.get('dev') === '1';
+const DEFAULT_BROWSE_ONLY = QP.get('browse') === '1' || QP.get('walk') === '0';
 const HOME = {
   center: [parseFloat(QP.get('lon')) || 121.5170, parseFloat(QP.get('lat')) || 25.0468],
-  zoom: parseFloat(QP.get('z')) || 15.5,
-  pitch: QP.get('pitch') !== null ? parseFloat(QP.get('pitch')) : 45,
+  zoom: parseFloat(QP.get('z')) || (DEFAULT_BROWSE_ONLY ? 15.5 : 16.4),
+  pitch: QP.get('pitch') !== null ? parseFloat(QP.get('pitch')) : (DEFAULT_BROWSE_ONLY ? 45 : 48),
   bearing: 0
 };
 
@@ -17,6 +19,7 @@ const CASES = (typeof ALL_50_CASES !== 'undefined' && Array.isArray(ALL_50_CASES
 const STORES = (typeof REAL_WORLD_STORES !== 'undefined' && Array.isArray(REAL_WORLD_STORES)) ? REAL_WORLD_STORES : [];
 const SECTORS = (typeof SHUANGBEI_41_SECTORS !== 'undefined' && Array.isArray(SHUANGBEI_41_SECTORS)) ? SHUANGBEI_41_SECTORS : [];
 const MRT = (typeof SHUANGBEI_MRT_NETWORK !== 'undefined' && Array.isArray(SHUANGBEI_MRT_NETWORK)) ? SHUANGBEI_MRT_NETWORK : [];
+const BUS_ROUTES = (typeof SHUANGBEI_EBUS_KEY_ROUTES !== 'undefined' && Array.isArray(SHUANGBEI_EBUS_KEY_ROUTES)) ? SHUANGBEI_EBUS_KEY_ROUTES : [];
 const TRA = (typeof SHUANGBEI_TRA_NETWORK !== 'undefined' && SHUANGBEI_TRA_NETWORK) ? SHUANGBEI_TRA_NETWORK : null;
 const THSR = (typeof SHUANGBEI_THSR_NETWORK !== 'undefined' && SHUANGBEI_THSR_NETWORK) ? SHUANGBEI_THSR_NETWORK : null;
 
@@ -180,10 +183,10 @@ function styleFor(c) {
         ],
         layout: { visibility: 'none', 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': '#fef08a',
-          'line-opacity': 0.22,
-          'line-blur': 1.4,
-          'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, 1.4, 14, 2.2, 16, 3.8, 17, 5.2, 19, 8.5]
+          'line-color': '#fde047',
+          'line-opacity': 0.72,
+          'line-blur': 0.35,
+          'line-width': ['interpolate', ['exponential', 1.45], ['zoom'], 12, 0.9, 14, 1.3, 16, 1.8, 17, 2.2, 19, 3.0]
         }
       },
       // 晴天找蔭：建築影（v29 再加深冷靛藍高對比度，讓找蔭路線一眼與建物側面及日照路面區分）
@@ -219,9 +222,9 @@ function styleFor(c) {
         paint: { 'fill-extrusion-color': c.building, 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.96, 'fill-extrusion-vertical-gradient': true }
       },
       { id: 'building-line', type: 'line', source: 'merged', 'source-layer': 'building', minzoom: 16.5, paint: { 'line-color': c.buildingLine, 'line-width': 0.5, 'line-opacity': 0.6 } },
-      // 夜間路燈點位與暖亮光暈
-      { id: 'lamp-glow', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 8, 17, 13, 19, 20], 'circle-color': '#fde68a', 'circle-opacity': 0.44, 'circle-blur': 0.95 } },
-      { id: 'lamp', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 2.4, 18, 4.0], 'circle-color': c.lamp, 'circle-opacity': 0.96, 'circle-blur': 0.25 } },
+      // 夜間路燈點位與細緻暖亮光暈（v37 #4 收斂避免覆蓋整條車道）
+      { id: 'lamp-glow', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 4, 17, 6.5, 19, 9.5], 'circle-color': '#fde68a', 'circle-opacity': 0.30, 'circle-blur': 0.85 } },
+      { id: 'lamp', type: 'circle', source: 'merged', 'source-layer': 'street_lamp', minzoom: 14.2, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.2, 2.0, 18, 3.2], 'circle-color': c.lamp, 'circle-opacity': 0.94, 'circle-blur': 0.2 } },
       // 選用細節圖層（YouBike／公車站／停車場／公廁，預設 OFF）
       { id: 'youbike-dot', type: 'circle', source: 'merged', 'source-layer': 'youbike', minzoom: 15.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 4, 'circle-color': '#f2c200', 'circle-stroke-color': '#7a6200', 'circle-stroke-width': 1.2 } },
       { id: 'bus-stop-dot', type: 'circle', source: 'merged', 'source-layer': 'bus_stop', minzoom: 15.5, layout: { visibility: 'none' }, paint: { 'circle-radius': 3.8, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } },
@@ -261,11 +264,12 @@ let night = false, is3d = true, walking = false, ghostMode = false;
 let coolMode = 'normal', routePicking = false, routePts = [];
 let measureActive = false, measurePts = [];
 let selectedBrand = 'all', currentModalCase = null, activeNav = null, nearbyStore = null;
-let backpack = { money: 200, tokens: 0, items: [] };
-let player = null, playerPos = [121.5170, 25.0468], keys = {}, joyVec = [0, 0];
+let backpack = { version: 1, money: 200, tokens: 0, items: [], transitLedger: {} };
+let player = null, playerPos = [...HOME.center], savedWalkPos = null, keys = {}, joyVec = [0, 0];
 let toastTimer = null;
+let lastValidBldgCount = null, styleSwitching = false, activeRide3d = null;
 
-const extraVis = { crowds: true, streetMicro: true, rail: true, bike: false, youbike: false, busStops: false, parking: false, toilet: false, stops36: false, special: false };
+const extraVis = { crowds: true, streetMicro: true, rail: true, bike: false, youbike: false, busStops: false, parking: false, toilet: false, stops36: false, special: true };
 let terrainOn = false, rainOn = false, rainRaf = null, rainDrops = [], camRotDir = 0;
 let miniMap = null, miniReady = false, miniLastKey = '';
 const simCrowd = { timer: null, npcs: [], vehs: [], phase: 1 };
@@ -424,7 +428,7 @@ function addGameLayers() {
   add('micro-crossings', fc(MICRO_CROSSINGS.map(seg => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: seg }, properties: {} }))));
   add('micro-exits', fc(MICRO_EXITS.map(e => pt(e.lon, e.lat, { label: e.label }))));
   add('stops36-src', fc(STOPS_36.map(s => pt(s.c[0], s.c[1], { label: s.label, name: s.name }))));
-  add('special-src', fc(PHOTO_SPOTS_LIST.filter(p => p.lat && p.lon).map(p => pt(p.lon, p.lat, { name: p.name, desc: p.desc || '' }))));
+  add('special-src', fc(PHOTO_SPOTS_LIST.filter(p => p.lat && p.lon).map(p => pt(p.lon, p.lat, { id: p.id || p.name, name: p.name, sector: p.sector || '', desc: p.desc || '', photo: p.photo || '' }))));
   add('crowd-npcs', fc([]));
   add('crowd-vehs', fc([]));
 
@@ -480,7 +484,20 @@ function addGameLayers() {
   L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 15.5, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 11.5, 'text-pitch-alignment': 'viewport', 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false, 'symbol-sort-key': 4 }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
   L({ id: 'stops36-dot', type: 'circle', source: 'stops36-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 7, 'circle-color': '#dc2626', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
   L({ id: 'stops36-lbl', type: 'symbol', source: 'stops36-src', layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 9.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-  L({ id: 'special-dot', type: 'circle', source: 'special-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 6, 'circle-color': '#f59e0b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
+  L({ id: 'special-dot', type: 'circle', source: 'special-src', paint: { 'circle-radius': 7.5, 'circle-color': '#d97706', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.2 } });
+  L({
+    id: 'special-lbl', type: 'symbol', source: 'special-src', minzoom: 12.5,
+    layout: {
+      'text-field': ['concat', '📷 ', ['get', 'name'], '（照片待補）'],
+      'text-size': 11,
+      'text-offset': [0, 1.15],
+      'text-anchor': 'top',
+      'text-padding': 12,
+      'text-allow-overlap': false,
+      'symbol-sort-key': 3
+    },
+    paint: { 'text-color': '#92400e', 'text-halo-color': '#fff', 'text-halo-width': 2 }
+  });
 
   // #15（v35）：人車圖層插入於 building-3d 之前，讓 3D 建物正確遮擋路人與車輛，不再浮在屋頂
   const beforeBuildingId = map.getLayer('building-3d') ? 'building-3d' : undefined;
@@ -610,7 +627,7 @@ function applyToggles() {
   setVis(['toilet-label'], extraVis.toilet);
   setVis(['micro-cross-line', 'micro-exit-dot', 'micro-exit-lbl'], extraVis.streetMicro);
   setVis(['stops36-dot', 'stops36-lbl'], extraVis.stops36);
-  setVis(['special-dot'], extraVis.special);
+  setVis(['special-dot', 'special-lbl'], extraVis.special);
   setVis(['crowd-npcs-icon', 'crowd-vehs-icon'], extraVis.crowds);
   if (!extraVis.crowds && simCrowd.timer) { clearInterval(simCrowd.timer); simCrowd.timer = null; }
   else if (extraVis.crowds && !simCrowd.timer && map.getSource('crowd-npcs')) startCrowd();
@@ -670,24 +687,26 @@ function normalizeBackpackItems(rawItems) {
 function loadBackpack() {
   const cfg = (typeof WALLET_CONFIG !== 'undefined' && WALLET_CONFIG) ? WALLET_CONFIG : { startingMoney: 200, startingTokens: 0 };
   const defMoney = cfg.startingMoney ?? 200;
-  backpack = { version: 1, money: defMoney, tokens: cfg.startingTokens ?? 0, items: [], questionnaireDone: false };
+  backpack = { version: 1, money: defMoney, tokens: cfg.startingTokens ?? 0, items: [], questionnaireDone: false, transitLedger: {}, activeTrip: null };
   try {
     const raw = localStorage.getItem(BACKPACK_KEY);
     if (raw) {
       const p = JSON.parse(raw);
       if (p && typeof p === 'object') {
         const items = normalizeBackpackItems(p.items);
-        // 完整保留使用者已購道具與實際餘額，絕不清掉既有道具或誤覆寫已花金額
+        // 完整保留使用者已購道具、實際餘額與乘車扣款帳本（v35 B7 冪等防重扣）
         const money = (typeof p.money === 'number' && p.money >= 0) ? p.money : defMoney;
         const tokens = (typeof p.tokens === 'number' && p.tokens >= 0) ? p.tokens : 0;
         backpack = {
+          ...p,
           version: 1,
           money,
           tokens,
           items,
-          questionnaireDone: !!p.questionnaireDone
+          questionnaireDone: !!p.questionnaireDone,
+          transitLedger: (p.transitLedger && typeof p.transitLedger === 'object') ? p.transitLedger : {},
+          activeTrip: p.activeTrip || null
         };
-        // 若舊存檔缺少 version:1，升級補寫讓正檔與副檔立即雙向同步（不改動餘額與道具）
         if (p.version !== 1) {
           try { localStorage.setItem(BACKPACK_KEY, JSON.stringify(backpack)); } catch (_) {}
         }
@@ -901,8 +920,13 @@ function updateSun() {
 function setNight(on) {
   if (night === on) { applyToggles(); updateSun(); return; }
   night = on;
+  styleSwitching = true;
   document.getElementById('btnNight').setAttribute('aria-pressed', String(night));
   document.body.classList.toggle('night', night);
+  const bldgEl = document.getElementById('hud3dBldgCount');
+  if (bldgEl && lastValidBldgCount != null) {
+    bldgEl.textContent = `🏢 可視 ${lastValidBldgCount} 棟`;
+  }
   const c = map.getCenter(), z = map.getZoom(), p = map.getPitch(), b = map.getBearing();
   map.setStyle(styleFor(night ? NIGHT : DAY), { diff: false });
   map.once('style.load', () => {
@@ -910,17 +934,46 @@ function setNight(on) {
     addGameLayers();
     updateSun();
     if (terrainOn) try { map.setTerrain({ source: 'terrain-dem', exaggeration: 1.4 }); } catch (_) {}
+    const finishRecount = () => {
+      styleSwitching = false;
+      updateLiveHud3d(true);
+    };
+    map.once('idle', finishRecount);
+    setTimeout(() => updateLiveHud3d(true), 350);
+    setTimeout(finishRecount, 950);
   });
   syncMinimapTheme();
 }
 
 function exitWalkMode() {
+  if (Array.isArray(playerPos) && playerPos.length === 2) {
+    savedWalkPos = [...playerPos];
+  }
   walking = false;
   walkOriginPos = null;
   joyVec = [0, 0];
   Object.keys(keys).forEach(k => { keys[k] = false; });
+  // v37 #5：退出步行時同步清除幽靈狀態、殘留提示與底部資訊卡
+  if (ghostMode) {
+    ghostMode = false;
+    const btnGhost = document.getElementById('btnGhost');
+    if (btnGhost) btnGhost.setAttribute('aria-pressed', 'false');
+    const devBanner = document.getElementById('devGhostBanner3d');
+    if (devBanner) devBanner.hidden = true;
+    if (typeof playerEl !== 'undefined' && playerEl) playerEl.classList.remove('ghost');
+  }
+  const toastEl = document.getElementById('toast');
+  if (toastEl) toastEl.classList.remove('show');
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  const infoEl = document.getElementById('info');
+  if (infoEl) infoEl.style.display = 'none';
+
   const btnWalk = document.getElementById('btnWalk');
-  if (btnWalk) btnWalk.setAttribute('aria-pressed', 'false');
+  if (btnWalk) {
+    btnWalk.setAttribute('aria-pressed', 'false');
+    btnWalk.innerHTML = '<b>步行</b>遊戲';
+    btnWalk.title = '切換回步行遊戲模式（一步一步走、建築擋路、不瞬移）';
+  }
   const walkHud = document.getElementById('walkHud');
   if (walkHud) walkHud.style.display = 'none';
   const joyEl = document.getElementById('joy');
@@ -1033,7 +1086,7 @@ function updateMeasure() {
     : '量距離：點擊地圖新增量測點（0 m）';
 }
 
-// ── 搜尋索引（案件／門市／捷運／台鐵高鐵／41 特區／v30 高架橋・跨河橋梁・主要道路） ──
+// ── 搜尋索引（案件／門市／公車路線／捷運／台鐵高鐵／照片點／41 特區／v30 高架橋・跨河橋梁・主要道路） ──
 const MAJOR_ROADS_AND_BRIDGES = [
   // 高架快速道路與國道高架
   { name: '建國高架道路', aliases: '建國快速道路 建國南北路高架 建國高架', sub: '高架快速道路・大安／中山區', lon: 121.5372, lat: 25.0445, zoom: 16.4, pitch: 56, body: '貫穿台北市中心的南北向立體高架快速道路，於市民大道交會雙層立體交流道。' },
@@ -1082,12 +1135,45 @@ function normSearchStr(s) {
 }
 
 const INDEX = [
+  // v36 #3：將雙北核心公車路線（307、299、265、656、99 等）納入搜尋索引，搜 307 直接找到公車與停靠站
+  ...BUS_ROUTES.map(r => {
+    const stops = Array.isArray(r.stops) ? r.stops : [];
+    const midStop = stops.find(s => /台北車站|西門/.test(s.name)) || stops[Math.floor(stops.length / 2)] || stops[0];
+    const numMatch = String(r.name || '').match(/^([0-9A-Za-z]+)/);
+    const shortNum = numMatch ? numMatch[1] : String(r.id || '').replace(/^bus_/, '');
+    return {
+      kind: 'bus',
+      id: r.id,
+      routeNum: shortNum,
+      name: `🚌 公車 ${r.name}`,
+      aliases: `${shortNum} ${shortNum}路 ${shortNum}公車 ${r.headsign || ''} ${stops.map(s => s.name).join(' ')}`,
+      sub: `公車路線・${r.headsign || r.category || '雙北公車'}（${stops.length} 站・點擊上車搭乘）`,
+      lon: midStop ? midStop.lon : 121.5175,
+      lat: midStop ? midStop.lat : 25.0463,
+      zoom: 16.2,
+      pitch: 48,
+      body: `${r.operator || '雙北公車'}｜票價：${r.fare || '一段票 ($15)'}｜班距：${r.interval || '依時刻表'}｜靜態體驗版無即時車機連線，可逐站搭乘體驗。`
+    };
+  }),
+  ...PHOTO_SPOTS_LIST.map(p => ({
+    kind: 'photo',
+    id: p.id || p.name,
+    name: `📷 ${p.name}（照片點）`,
+    aliases: `${p.name} 照片點 照片 ${p.sector || ''}`,
+    sub: `照片點・${p.sector || '雙北'}（照片待補）`,
+    lon: p.lon,
+    lat: p.lat,
+    zoom: 16.6,
+    pitch: 48,
+    body: p.desc || '照片待補（非載入失敗），尚待 Alan 實拍後上架。',
+    photo: p.photo || ''
+  })),
   ...MAJOR_ROADS_AND_BRIDGES.map(r => ({ kind: 'road', id: r.name, name: r.name, aliases: r.aliases || '', sub: r.sub, lon: r.lon, lat: r.lat, zoom: r.zoom || 16.2, pitch: r.pitch || 54, body: r.body || r.sub })),
   ...CASES.map(c => ({ kind: 'case', id: c.id, name: `${c.id} ${c.title}`, sub: `案件・${c.district || ''}`, lon: c.lon, lat: c.lat, body: c.location || '' })),
-  ...STORES.map(s => ({ kind: 'store', id: s.id || s.name, name: s.name, sub: `門市・${s.addr || ''}`, lon: s.lon, lat: s.lat, body: s.addr || '' })),
-  ...allMrtStations.map(s => ({ kind: 'station', id: s.code || s.name, name: `${s.code || ''} ${s.name}`.trim(), sub: '台北捷運站', lon: s.lon, lat: s.lat, body: '台北捷運站' })),
-  ...(TRA && Array.isArray(TRA.stations) ? TRA.stations.map(s => ({ kind: 'station', id: s.id || s.name, name: s.name, sub: '臺鐵車站', lon: s.lon, lat: s.lat, body: '臺鐵車站' })) : []),
-  ...(THSR && Array.isArray(THSR.stations) ? THSR.stations.map(s => ({ kind: 'station', id: s.id || s.name, name: s.name, sub: '高鐵車站', lon: s.lon, lat: s.lat, body: '高鐵車站' })) : []),
+  ...STORES.map(s => ({ kind: 'store', id: s.id || s.name, name: s.name, sub: `地點・${s.addr || ''}`, lon: s.lon, lat: s.lat, body: s.addr || '' })),
+  ...allMrtStations.map(s => ({ kind: 'station', id: s.code || s.name, stationName: s.name, name: `${s.code || ''} ${s.name}`.trim(), aliases: `${s.name} 捷運${s.name}站 ${s.name}站 ${s.code || ''}`, sub: '台北捷運站（可進站逐站搭乘）', lon: s.lon, lat: s.lat, body: '台北捷運站・距離 200m 內可進站逐站搭乘。' })),
+  ...(TRA && Array.isArray(TRA.stations) ? TRA.stations.map(s => ({ kind: 'station', id: s.id || s.name, stationName: s.name, name: s.name, sub: '臺鐵車站', lon: s.lon, lat: s.lat, body: '臺鐵車站' })) : []),
+  ...(THSR && Array.isArray(THSR.stations) ? THSR.stations.map(s => ({ kind: 'station', id: s.id || s.name, stationName: s.name, name: s.name, sub: '高鐵車站', lon: s.lon, lat: s.lat, body: '高鐵車站' })) : []),
   ...SECTORS.map(s => ({ kind: 'sector', id: s.id, name: s.name, sub: '特區', lon: s.lon, lat: s.lat, body: s.desc || '' }))
 ].filter(x => x.lat && x.lon);
 
@@ -1399,8 +1485,8 @@ function toggleRainFx() {
 let walkOriginPos = null;
 function checkNearbyStore() {
   const banner = document.getElementById('nearbyBanner');
-  // 剛進步行模式時不自動彈出購買條，等玩家真的走動 ≥ 10 公尺才提示附近門市
-  if (!walking || (walkOriginPos && haversine(walkOriginPos, playerPos) < 10)) { banner.hidden = true; return; }
+  // 剛進步行模式時不自動彈出購買條，等玩家真的走動 ≥ 10 公尺才提示附近門市；開發者幽靈巡航絕不觸發
+  if (!walking || ghostMode || (walkOriginPos && haversine(walkOriginPos, playerPos) < 10)) { banner.hidden = true; return; }
   let best = null, minD = 45;
   for (const s of STORES) {
     if (!s.lat || !s.lon || s.brand === 'transport' || s.brand === 'landmark') continue;
@@ -1415,6 +1501,223 @@ function checkNearbyStore() {
     banner.hidden = true;
   }
 }
+
+// ── 🧩 實境解謎寶盒六站（v36 #4） ──
+const PUZZLE_BOX_STATIONS_3D = [
+  { num: 1, name: '西門紅樓', district: '萬華區', lon: 121.5069, lat: 25.0421, desc: '八角樓與十字樓百年古蹟，實境解謎第一站。' },
+  { num: 2, name: '龍山寺', district: '萬華區', lon: 121.4999, lat: 25.0372, desc: '艋舺信仰中心與青草巷老街，實境解謎第二站。' },
+  { num: 3, name: '剝皮寮', district: '萬華區', lon: 121.5021, lat: 25.0369, desc: '清代街屋與拱廊建築群，實境解謎第三站。' },
+  { num: 4, name: '青山宮', district: '萬華區', lon: 121.4996, lat: 25.0389, desc: '艋舺靈安尊王百年廟宇，實境解謎第四站。' },
+  { num: 5, name: '迪化街／永樂市場', district: '大同區', lon: 121.5096, lat: 25.0545, desc: '大稻埕南北貨、中藥與布業中心，實境解謎第五站。' },
+  { num: 6, name: '北門（承恩門）', district: '中正區', lon: 121.5112, lat: 25.0477, desc: '台北府城保存最完整的城門古蹟，實境解謎第六站。' }
+];
+
+function openPuzzleBox3d() {
+  const body = document.getElementById('puzzleBoxBody3d');
+  if (body) {
+    body.innerHTML = PUZZLE_BOX_STATIONS_3D.map(s => `
+      <div class="puzzle-station-card">
+        <div>
+          <strong>第 ${s.num} 站｜${escapeHtml(s.name)}（${escapeHtml(s.district)}）</strong>
+          <small>${escapeHtml(s.desc)}</small>
+        </div>
+        <button type="button" class="chip active-chip" onclick="window.__navFromPuzzleBox3d('${escapeHtml(s.name)}',${s.lon},${s.lat})">設為導航</button>
+      </div>
+    `).join('') + '<p style="font-size:12px;color:#5f6368;margin:8px 0 0;">玩法說明：本實境解謎寶盒結合線上雙北實景地圖與實體謎題卡片，玩家須依序走訪六大老城站點（一步一步走、不瞬移）蒐集線索。</p>';
+  }
+  const modal = document.getElementById('puzzleBoxModal3d');
+  if (modal) modal.hidden = false;
+}
+window.openPuzzleBox3d = openPuzzleBox3d;
+window.__navFromPuzzleBox3d = (name, lon, lat) => {
+  const modal = document.getElementById('puzzleBoxModal3d');
+  if (modal) modal.hidden = true;
+  setNav(`寶盒站點：${name}`, lon, lat);
+  if (!walking) map.flyTo({ center: [lon, lat], zoom: 16.4, pitch: is3d ? 50 : 0, duration: 850 });
+};
+
+// ── 🚇 捷運／🚌 公車逐站搭乘系統（v36 #3 + v35 B7 共用防重複扣款帳本） ──
+function chargeTransitFareOnce3d(tripId, fare, label) {
+  if (!backpack.transitLedger || typeof backpack.transitLedger !== 'object') backpack.transitLedger = {};
+  if (backpack.transitLedger[tripId]) return { ok: true, alreadyCharged: true };
+  if (backpack.money < fare) return { ok: false, reason: `餘額不足（需 $${fare}，目前 $${backpack.money}）` };
+  backpack.money -= fare;
+  backpack.transitLedger[tripId] = { fare, label, at: Date.now() };
+  saveBackpack();
+  return { ok: true, alreadyCharged: false };
+}
+
+function getAllMrtLineStopsForStation(stationName) {
+  const clean = String(stationName || '').replace(/^捷運/, '').replace(/站$/, '').trim();
+  for (const line of MRT) {
+    const groups = Array.isArray(line.branches) && line.branches.length ? line.branches.map(b => b.stations || []) : [line.stations || []];
+    for (const sts of groups) {
+      const idx = sts.findIndex(s => s && (s.name === stationName || s.name === clean || String(s.name).includes(clean)));
+      if (idx >= 0) {
+        return {
+          lineName: line.name || '台北捷運',
+          color: line.color || '#1a73e8',
+          stops: sts.filter(s => s && s.lat && s.lon).map(s => ({ name: s.name, code: s.code || '', lat: s.lat, lon: s.lon })),
+          startIdx: idx
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function renderTransitRideModal3d() {
+  const r = activeRide3d;
+  if (!r) return;
+  const badge = document.getElementById('transitRideBadge3d');
+  const title = document.getElementById('transitRideTitle3d');
+  const sub = document.getElementById('transitRideSub3d');
+  const body = document.getElementById('transitRideBody3d');
+  const foot = document.getElementById('transitRideFoot3d');
+  const curStop = r.stops[r.currentIdx];
+  const nextStop = r.stops[r.currentIdx + r.dir] || r.stops[r.currentIdx - r.dir] || null;
+  const refPos = walking ? playerPos : [map.getCenter().lng, map.getCenter().lat];
+  const distM = Math.round(haversine(refPos, [curStop.lon, curStop.lat]));
+  const canBoard = distM <= r.thresholdM;
+
+  if (badge) badge.textContent = r.mode === 'mrt' ? `🚇 ${r.lineName}` : `🚌 ${r.lineName}`;
+  if (title) title.textContent = r.boarded ? `搭乘中｜目前站：${curStop.name}` : `進站／候車：${curStop.name}`;
+  if (sub) {
+    sub.textContent = r.boarded
+      ? `票價已於進站／上車時扣款 $${r.fare}（防重複扣款）｜目前餘額 $${backpack.money}`
+      : `搭乘門檻：距站點 ${r.thresholdM} m 內可上車（目前距此站約 ${distM} m）｜票價 $${r.fare}｜餘額 $${backpack.money}`;
+  }
+
+  let statusHtml = '';
+  if (r.mode === 'bus') {
+    statusHtml = `<div style="font-size:12px;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:7px 10px;margin-bottom:8px;">⚠️ 靜態體驗版無即時車機連線，到站時間依班距參考（${escapeHtml(r.interval || '尖峰 3-8 分')}），非即時動態。</div>`;
+  }
+  if (r.boarded) {
+    statusHtml += `<div style="font-size:13px;background:#e8f0fe;border:1px solid #c6dafc;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#174ea6;">
+      <div><strong>目前停靠站：</strong>${escapeHtml(curStop.code ? curStop.code + ' ' : '')}${escapeHtml(curStop.name)}</div>
+      <div><strong>下一站：</strong>${nextStop ? escapeHtml((nextStop.code ? nextStop.code + ' ' : '') + nextStop.name) : '已達終點站，可切換方向或下車'}</div>
+    </div>`;
+  } else if (!canBoard) {
+    statusHtml += `<div style="font-size:12.5px;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:8px 10px;margin-bottom:8px;color:#991b1b;">
+      距離本站約 <strong>${distM} m</strong>（須步行至 <strong>${r.thresholdM} m 內</strong>才能進站上車，不瞬移）。可先點下方「設為導航」步行前往。
+    </div>`;
+  }
+
+  const listHtml = `<div class="transit-stop-list">${r.stops.map((s, idx) => {
+    const isCur = idx === r.currentIdx;
+    const label = s.code ? `${s.code} ${s.name}` : s.name;
+    return `<div class="transit-stop-item${isCur ? ' current' : ''}">
+      <span>${isCur ? '📍 ' : ''}${escapeHtml(label)}</span>
+      <small>${isCur ? (r.boarded ? '目前所在' : '上車站') : (idx === r.currentIdx + r.dir ? '下一站' : '')}</small>
+    </div>`;
+  }).join('')}</div>`;
+
+  if (body) body.innerHTML = statusHtml + listHtml;
+
+  if (foot) {
+    if (!r.boarded) {
+      foot.innerHTML = `
+        ${canBoard ? `<button type="button" class="chip active-chip" onclick="window.__boardTransit3d()">${r.mode === 'mrt' ? '🚇 刷卡進站搭乘' : '🚌 上車搭乘'}（-$${r.fare}）</button>` : `<button type="button" class="chip active-chip" onclick="window.__navToTransitStop3d()">步行導航至此站</button>`}
+        <button type="button" class="chip" onclick="window.__closeTransitRide3d()">關閉</button>
+      `;
+    } else {
+      const canPrev = r.currentIdx > 0;
+      const canNext = r.currentIdx < r.stops.length - 1;
+      foot.innerHTML = `
+        ${canPrev ? `<button type="button" class="chip" onclick="window.__stepTransit3d(-1)">← 上一站（${escapeHtml(r.stops[r.currentIdx - 1].name)}）</button>` : ''}
+        ${canNext ? `<button type="button" class="chip active-chip" onclick="window.__stepTransit3d(1)">下一站（${escapeHtml(r.stops[r.currentIdx + 1].name)}）→</button>` : ''}
+        <button type="button" class="chip" style="background:#dc2626;color:#fff;border-color:#dc2626;" onclick="window.__alightTransit3d()">在【${escapeHtml(curStop.name)}】下車</button>
+      `;
+    }
+  }
+  const modal = document.getElementById('transitRideModal3d');
+  if (modal) modal.hidden = false;
+}
+
+window.openMrtRide3d = (stationName) => {
+  const info = getAllMrtLineStopsForStation(stationName);
+  if (!info || !info.stops.length) { showToast('找不到該捷運站路線資料'); return; }
+  const tripId = `mrt3d_${Date.now()}_${info.stops[info.startIdx].name}`;
+  activeRide3d = {
+    mode: 'mrt',
+    tripId,
+    lineName: info.lineName,
+    fare: 20,
+    thresholdM: 200,
+    stops: info.stops,
+    currentIdx: info.startIdx,
+    dir: info.startIdx < info.stops.length - 1 ? 1 : -1,
+    boarded: false
+  };
+  renderTransitRideModal3d();
+};
+
+window.openBusRide3d = (routeId) => {
+  const route = BUS_ROUTES.find(r => r.id === routeId) || BUS_ROUTES.find(r => String(r.name).includes(String(routeId)));
+  if (!route || !Array.isArray(route.stops) || !route.stops.length) { showToast('找不到該公車路線站點'); return; }
+  const refPos = walking ? playerPos : [map.getCenter().lng, map.getCenter().lat];
+  let bestIdx = 0, bestD = Infinity;
+  route.stops.forEach((s, idx) => {
+    const d = haversine(refPos, [s.lon, s.lat]);
+    if (d < bestD) { bestD = d; bestIdx = idx; }
+  });
+  activeRide3d = {
+    mode: 'bus',
+    tripId: `bus3d_${Date.now()}_${route.id}`,
+    lineName: route.name,
+    interval: route.interval,
+    fare: 15,
+    thresholdM: 100,
+    stops: route.stops.map(s => ({ name: s.name, code: '', lat: s.lat, lon: s.lon })),
+    currentIdx: bestIdx,
+    dir: bestIdx < route.stops.length - 1 ? 1 : -1,
+    boarded: false
+  };
+  renderTransitRideModal3d();
+};
+
+window.__navToTransitStop3d = () => {
+  if (!activeRide3d) return;
+  const s = activeRide3d.stops[activeRide3d.currentIdx];
+  document.getElementById('transitRideModal3d').hidden = true;
+  setNav(s.name, s.lon, s.lat);
+};
+window.__boardTransit3d = () => {
+  if (!activeRide3d) return;
+  const res = chargeTransitFareOnce3d(activeRide3d.tripId, activeRide3d.fare, `${activeRide3d.lineName} ${activeRide3d.stops[activeRide3d.currentIdx].name}`);
+  if (!res.ok) { showToast(res.reason || '餘額不足'); return; }
+  activeRide3d.boarded = true;
+  showToast(`已上車！扣款 $${activeRide3d.fare}（餘額 $${backpack.money}）`);
+  renderTransitRideModal3d();
+};
+window.__stepTransit3d = (delta) => {
+  if (!activeRide3d || !activeRide3d.boarded) return;
+  const nextIdx = activeRide3d.currentIdx + delta;
+  if (nextIdx < 0 || nextIdx >= activeRide3d.stops.length) return;
+  activeRide3d.dir = delta > 0 ? 1 : -1;
+  activeRide3d.currentIdx = nextIdx;
+  const s = activeRide3d.stops[nextIdx];
+  playerPos = [s.lon, s.lat];
+  savedWalkPos = [...playerPos];
+  if (player) player.setLngLat(playerPos);
+  map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 16.6), duration: 480 });
+  renderTransitRideModal3d();
+};
+window.__alightTransit3d = () => {
+  if (!activeRide3d) return;
+  const s = activeRide3d.stops[activeRide3d.currentIdx];
+  playerPos = [s.lon, s.lat];
+  savedWalkPos = [...playerPos];
+  walkOriginPos = [...playerPos];
+  if (player) player.setLngLat(playerPos);
+  map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 17.0), duration: 480 });
+  document.getElementById('transitRideModal3d').hidden = true;
+  showToast(`已在【${s.name}】下車出站（不重複扣款・餘額 $${backpack.money}）`);
+  activeRide3d = null;
+};
+window.__closeTransitRide3d = () => {
+  document.getElementById('transitRideModal3d').hidden = true;
+};
 
 function normKey(e) {
   return ({
@@ -1468,6 +1771,7 @@ function tick(t) {
       const hudEl = document.getElementById('walkHud');
       if (moved) {
         playerPos = moved;
+        savedWalkPos = [...playerPos];
         player.setLngLat(playerPos);
         map.setCenter(playerPos);
         updateNav();
@@ -1493,11 +1797,72 @@ function tick(t) {
   requestAnimationFrame(tick);
 }
 
+// ── 步行遊戲模式啟動（v36 #2：預設即啟動步行遊戲；切換瀏覽再切回步行保留原位置、不瞬移、不自動跳商店） ──
+function findSafeWalkSpawn(pos) {
+  const isBlocked = (p) => {
+    if (window.Viaduct3D && (window.Viaduct3D.hitsPier(p[0], p[1]) || window.Viaduct3D.hitsRampBarrier(p[0], p[1]))) return true;
+    if (map.getLayer('building-hit')) {
+      const px = map.project(p);
+      if (map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0) return true;
+    }
+    return false;
+  };
+  if (!isBlocked(pos)) return pos;
+  for (let rM = 4; rM <= 24; rM += 4) {
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2;
+      const cand = [pos[0] + Math.cos(ang) * rM / 100000, pos[1] + Math.sin(ang) * rM / 111000];
+      if (!isBlocked(cand)) return cand;
+    }
+  }
+  return pos;
+}
+
+function enterWalkMode(isBoot = false) {
+  walking = true;
+  const btnWalk = document.getElementById('btnWalk');
+  if (btnWalk) {
+    btnWalk.setAttribute('aria-pressed', 'true');
+    btnWalk.innerHTML = '<b>步行中</b>切瀏覽';
+    btnWalk.title = '目前為步行遊戲模式；點此切換為瀏覽全圖（僅看地圖、不瞬移進度）';
+  }
+  document.getElementById('walkHud').style.display = 'block';
+  document.getElementById('joy').style.display = 'block';
+  map.stop();
+  const basePos = savedWalkPos ? [...savedWalkPos] : [...HOME.center];
+  playerPos = isBoot ? basePos : findSafeWalkSpawn(basePos);
+  savedWalkPos = [...playerPos];
+  walkOriginPos = [...playerPos];
+  document.getElementById('nearbyBanner').hidden = true;
+  if (!player) player = new maplibregl.Marker({ element: playerEl }).setLngLat(playerPos).addTo(map);
+  player.setLngLat(playerPos);
+  const under = window.Viaduct3D ? window.Viaduct3D.isUnderViaduct(playerPos[0], playerPos[1]) : null;
+  playerEl.classList.toggle('under-viaduct', !!under);
+  const hudEl = document.getElementById('walkHud');
+  if (hudEl) {
+    hudEl.textContent = under
+      ? `橋下通行中：${under.name}（橋面約 ${under.deckZ.toFixed(1)}m）・橋墩會擋路・Q/E 轉方向`
+      : 'WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向';
+  }
+  if (isBoot) {
+    if (map.getZoom() < 16.2) map.jumpTo({ center: playerPos, zoom: 16.4, pitch: 48 });
+  } else {
+    map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 16.4), pitch: 48, duration: 480 });
+  }
+}
+
 // ── 事件綁定 ──
 function bindUI() {
   loadBackpack();
   const d = new Date();
   document.getElementById('datePick').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // v36 #1：僅在 ?dev=1 時顯示開發者幽靈巡航按鈕，一般遊玩完全隱藏
+  const btnGhostEl = document.getElementById('btnGhost');
+  if (btnGhostEl) btnGhostEl.hidden = !IS_DEV_MODE;
+
+  const btnPuzzle = document.getElementById('btnOpenPuzzleBox3d');
+  if (btnPuzzle) btnPuzzle.onclick = openPuzzleBox3d;
 
   for (const id of ['chipCases', 'chipStores', 'chipTransit', 'chipPoi']) {
     document.getElementById(id).onclick = e => {
@@ -1546,62 +1911,31 @@ function bindUI() {
   document.getElementById('btnEnterNearby').onclick = () => openShop();
   document.getElementById('btnClearNav').onclick = clearNav;
 
-  // 步行遊戲模式（v30 #7：永遠從目前地圖中心啟動，絕不傳送回台北車站；若落點剛好在橋墩或建築內僅於 25m 內微調至鄰近空地避免卡住）
-  function findSafeWalkSpawn(pos) {
-    const isBlocked = (p) => {
-      if (window.Viaduct3D && (window.Viaduct3D.hitsPier(p[0], p[1]) || window.Viaduct3D.hitsRampBarrier(p[0], p[1]))) return true;
-      if (map.getLayer('building-hit')) {
-        const px = map.project(p);
-        if (map.queryRenderedFeatures([[px.x - 4, px.y - 4], [px.x + 4, px.y + 4]], { layers: ['building-hit'] }).length > 0) return true;
-      }
-      return false;
-    };
-    if (!isBlocked(pos)) return pos;
-    for (let rM = 4; rM <= 24; rM += 4) {
-      for (let k = 0; k < 8; k++) {
-        const ang = (k / 8) * Math.PI * 2;
-        const cand = [pos[0] + Math.cos(ang) * rM / 100000, pos[1] + Math.sin(ang) * rM / 111000];
-        if (!isBlocked(cand)) return cand;
-      }
-    }
-    return pos;
-  }
-
-  document.getElementById('btnWalk').onclick = e => {
+  document.getElementById('btnWalk').onclick = () => {
     if (walking) {
       exitWalkMode();
+      showToast('已切為瀏覽全圖（僅看地圖，不瞬移進度）');
       return;
     }
-    walking = true;
-    e.currentTarget.setAttribute('aria-pressed', 'true');
-    document.getElementById('walkHud').style.display = 'block';
-    document.getElementById('joy').style.display = 'block';
-    map.stop();
-    const cur = map.getCenter();
-    playerPos = findSafeWalkSpawn([cur.lng, cur.lat]);
-    walkOriginPos = [...playerPos];
-    document.getElementById('nearbyBanner').hidden = true;
-    if (!player) player = new maplibregl.Marker({ element: playerEl }).setLngLat(playerPos).addTo(map);
-    player.setLngLat(playerPos);
-    const under = window.Viaduct3D ? window.Viaduct3D.isUnderViaduct(playerPos[0], playerPos[1]) : null;
-    playerEl.classList.toggle('under-viaduct', !!under);
-    const hudEl = document.getElementById('walkHud');
-    if (hudEl) {
-      hudEl.textContent = under
-        ? `橋下通行中：${under.name}（橋面約 ${under.deckZ.toFixed(1)}m）・橋墩會擋路・Q/E 轉方向`
-        : 'WASD / 方向鍵步行・建築與橋墩會擋路・橋下可通行・Q/E 轉方向';
-    }
-    map.easeTo({ center: playerPos, zoom: Math.max(map.getZoom(), 17.2), pitch: 52, duration: 480 });
+    enterWalkMode(false);
   };
 
-  // 幽靈穿牆(G)、3D 地形、下雨特效、小地圖、右下 360° 旋轉盤
+  // v36 #1：開發者幽靈巡航（僅 ?dev=1 可啟動，正常遊玩完全禁用）
   const toggleGhost = () => {
+    if (!IS_DEV_MODE) return;
     ghostMode = !ghostMode;
-    document.getElementById('btnGhost').setAttribute('aria-pressed', String(ghostMode));
+    if (btnGhostEl) btnGhostEl.setAttribute('aria-pressed', String(ghostMode));
+    const devBanner = document.getElementById('devGhostBanner3d');
+    if (devBanner) devBanner.hidden = !ghostMode;
     playerEl.classList.toggle('ghost', ghostMode);
-    showToast(ghostMode ? '幽靈穿牆模式 ON（按 G 關閉）' : '已切回實體步行（建築擋路）');
+    if (ghostMode) {
+      document.getElementById('nearbyBanner').hidden = true;
+      showToast('🛠️ 開發者幽靈巡航 ON（非正常玩法・不觸發任何解鎖）');
+    } else {
+      showToast('已關閉開發者幽靈巡航（恢復實體步行）');
+    }
   };
-  document.getElementById('btnGhost').onclick = toggleGhost;
+  if (btnGhostEl) btnGhostEl.onclick = toggleGhost;
   document.getElementById('btnTerrain').onclick = e => {
     terrainOn = !terrainOn;
     e.currentTarget.setAttribute('aria-pressed', String(terrainOn));
@@ -1658,7 +1992,7 @@ function bindUI() {
   document.getElementById('btnMeasureClear').onclick = () => { measurePts = []; updateMeasure(); };
   document.getElementById('btnMeasureDone').onclick = () => setMeasure(false);
 
-  // 搜尋框（v30 #6：支援道路／高架橋／跨河橋名、臺↔台容錯，並支援按 Enter 直接定位）
+  // 搜尋框（支援公車路線 307、道路／高架橋／跨河橋名、車站、照片點、案件、臺↔台容錯，並支援按 Enter 直接定位）
   const q = document.getElementById('q'), results = document.getElementById('results');
   const queryIndex = (rawVal) => {
     const v = normSearchStr(rawVal);
@@ -1668,11 +2002,13 @@ function bindUI() {
       const nName = normSearchStr(x.name);
       const nAlias = normSearchStr(x.aliases || '');
       const nSub = normSearchStr(x.sub || '');
+      const nNum = normSearchStr(x.routeNum || '');
       let score = 0;
-      if (nName === v) score = 100;
+      if (nNum && nNum === v) score = 120;
+      else if (nName === v) score = 100;
       else if (nName.startsWith(v)) score = 80;
       else if (nName.includes(v)) score = 60;
-      else if (nAlias.includes(v)) score = 50;
+      else if (nAlias.includes(v)) score = 55;
       else if (nSub.includes(v)) score = 30;
       if (score > 0) scored.push({ x, score });
     }
@@ -1685,6 +2021,29 @@ function bindUI() {
     // v34 #12：搜尋點開案件僅開啟卷宗視窗，不自動設定導航目標（由玩家於彈窗內自行點選「設為導航目標」）
     if (x.kind === 'case') {
       openCaseModal(x.id);
+      return;
+    }
+    if (x.kind === 'bus') {
+      showInfo(x.name, x.body, `
+        <button type="button" class="chip active-chip" onclick="window.openBusRide3d('${escapeHtml(x.id)}')">🚌 上車搭乘（逐站）</button>
+        <button type="button" class="chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>
+      `);
+      if (!walking) map.flyTo({ center: [x.lon, x.lat], zoom: 16.0, pitch: is3d ? 48 : 0, duration: 800 });
+      return;
+    }
+    if (x.kind === 'photo') {
+      showInfo(x.name, `📷 照片待補（非載入失敗）｜${x.body}（尚待 Alan 實拍並確認景點後上架）`, `
+        <button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>
+      `);
+      if (!walking) map.flyTo({ center: [x.lon, x.lat], zoom: 16.6, pitch: is3d ? 48 : 0, duration: 800 });
+      return;
+    }
+    if (x.kind === 'station' && x.stationName && getAllMrtLineStopsForStation(x.stationName)) {
+      showInfo(x.name, x.body, `
+        <button type="button" class="chip active-chip" onclick="window.openMrtRide3d('${escapeHtml(x.stationName)}')">🚇 進站搭捷運（逐站）</button>
+        <button type="button" class="chip" onclick="window.setNav('${escapeHtml(x.name)}',${x.lon},${x.lat})">設為導航</button>
+      `);
+      if (!walking) map.flyTo({ center: [x.lon, x.lat], zoom: 16.4, pitch: is3d ? 48 : 0, duration: 800 });
       return;
     }
     if (walking) {
@@ -1747,11 +2106,15 @@ function bindUI() {
 
   // 彈窗按鈕
   const closeModals = () => {
-    document.getElementById('caseModal').hidden = true;
-    document.getElementById('bagModal').hidden = true;
-    document.getElementById('shopModal').hidden = true;
+    ['caseModal', 'bagModal', 'shopModal', 'puzzleBoxModal3d', 'transitRideModal3d'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
   };
-  ['btnCloseCaseModal', 'btnCaseCloseFoot', 'btnCloseBagModal', 'btnCloseShopModal'].forEach(id => { document.getElementById(id).onclick = closeModals; });
+  ['btnCloseCaseModal', 'btnCaseCloseFoot', 'btnCloseBagModal', 'btnCloseShopModal', 'btnClosePuzzleBox3d', 'btnPuzzleBoxCloseFoot3d', 'btnCloseTransitRide3d'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = closeModals;
+  });
   document.getElementById('btnCaseNav').onclick = () => {
     if (!currentModalCase) return;
     setNav(`${currentModalCase.id} ${currentModalCase.title}`, currentModalCase.lon, currentModalCase.lat);
@@ -1764,12 +2127,17 @@ function bindUI() {
     closeModals();
   };
 
-  // 鍵盤與搖桿
+  // 鍵盤與搖桿（v36 #1：一般遊玩按 G 不啟動幽靈模式，僅 ?dev=1 可用）
   addEventListener('keydown', e => {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key === 'Escape') { closeModals(); document.getElementById('info').style.display = 'none'; return; }
     const k = normKey(e);
-    if (k === 'g') { e.preventDefault(); toggleGhost(); return; }
+    if (k === 'g') {
+      if (!IS_DEV_MODE) return;
+      e.preventDefault();
+      toggleGhost();
+      return;
+    }
     keys[k] = true;
   });
   addEventListener('keyup', e => { keys[normKey(e)] = false; if (e.key) keys[e.key.toLowerCase()] = false; });
@@ -1832,7 +2200,9 @@ function checkTilesReady() {
     const hasR = map.getLayer('road') && map.queryRenderedFeatures({ layers: ['road'] }).length > 0;
     if (hasB || hasR) {
       tilesBootReady = true;
-      document.getElementById('loading').style.display = 'none';
+      const el = document.getElementById('loading');
+      if (el) el.style.display = 'none';
+      updateLiveHud3d(true);
     }
   } catch (_) {}
 }
@@ -1842,8 +2212,9 @@ function retryPmtilesWithFreshCache() {
   retriedPmtiles = true;
   pmtilesBustSuffix = PMTILES_VER + '-' + Date.now();
   const el = document.getElementById('loading');
-  el.style.display = 'block';
-  el.textContent = '圖磚快取更新中，正在自動重抓…';
+  const txt = document.getElementById('loadingText');
+  if (el) el.style.display = 'flex';
+  if (txt) txt.textContent = '圖磚快取更新中，正在自動重抓…';
   const c = map.getCenter(), z = map.getZoom(), p = map.getPitch(), b = map.getBearing();
   map.setStyle(styleFor(night ? NIGHT : DAY), { diff: false });
   map.once('style.load', () => {
@@ -1864,7 +2235,8 @@ function syncMapPadding() {
 }
 window.addEventListener('resize', syncMapPadding);
 
-// v34 #7：副檔即時 HUD 狀態列（台北時間／模擬車隊與高架車輛數／可視 3D 建物數）
+// v34 #7 + v37 #7 & #8：副檔即時 HUD 狀態列（初載入未就緒標示「載入中」不顯示 0；切換夜間／模式不歸 0；節流避免頻繁 queryRenderedFeatures 卡頓）
+let _lastBldgQueryAt = 0;
 function updateLiveHud3d(includeMapQuery = false) {
   const clockEl = document.getElementById('hud3dClock');
   if (clockEl) {
@@ -1884,21 +2256,42 @@ function updateLiveHud3d(includeMapQuery = false) {
     const streetVehs = Array.isArray(simCrowd.vehs) ? simCrowd.vehs.length : 0;
     const viaductVehs = (window.Viaduct3D && Array.isArray(window.Viaduct3D.vehicles)) ? window.Viaduct3D.vehicles.length : 0;
     const totalVehs = streetVehs + viaductVehs;
-    busEl.textContent = `🚌 模擬車隊 ${totalVehs} 輛`;
-    busEl.title = `街道模擬車輛 ${streetVehs} 輛 ＋ 高架橋 3D 車流 ${viaductVehs} 輛（靜態頁無 eBus 即時後端）`;
+    if (!tilesBootReady && totalVehs === 0) {
+      busEl.textContent = '🚌 車隊載入中';
+    } else {
+      busEl.textContent = `🚌 模擬車隊 ${totalVehs} 輛`;
+      busEl.title = `街道模擬車輛 ${streetVehs} 輛 ＋ 高架橋 3D 車流 ${viaductVehs} 輛（靜態頁無 eBus 即時後端）`;
+    }
   }
   if (includeMapQuery) {
     const bldgEl = document.getElementById('hud3dBldgCount');
-    if (bldgEl && map && map.getLayer && map.getLayer('building-3d')) {
-      try {
-        const feats = map.queryRenderedFeatures({ layers: ['building-3d'] });
-        const seen = new Set();
-        for (let i = 0; i < feats.length; i++) {
-          const id = feats[i].id != null ? feats[i].id : (feats[i].properties && feats[i].properties.id) || i;
-          seen.add(id);
-        }
-        bldgEl.textContent = `🏢 可視 ${seen.size} 棟`;
-      } catch (_) {}
+    if (bldgEl) {
+      if (!tilesBootReady) {
+        bldgEl.textContent = '🏢 建物載入中';
+        return;
+      }
+      const nowTs = Date.now();
+      if (nowTs - _lastBldgQueryAt < 650 && lastValidBldgCount != null) return;
+      _lastBldgQueryAt = nowTs;
+      if (map && map.getLayer && map.getLayer('building-3d')) {
+        try {
+          const feats = map.queryRenderedFeatures({ layers: ['building-3d'] });
+          const seen = new Set();
+          for (let i = 0; i < feats.length; i++) {
+            const id = feats[i].id != null ? feats[i].id : (feats[i].properties && feats[i].properties.id) || i;
+            seen.add(id);
+          }
+          if (seen.size > 0) {
+            lastValidBldgCount = seen.size;
+            bldgEl.textContent = `🏢 可視 ${seen.size} 棟`;
+          } else if (styleSwitching || (map.getZoom() >= 13 && lastValidBldgCount != null)) {
+            // v37 #7：切換日夜樣式或圖磚重建瞬間保留上次有效棟數，絕不誤歸 0
+            bldgEl.textContent = `🏢 可視 ${lastValidBldgCount} 棟`;
+          } else if (map.getZoom() < 13) {
+            bldgEl.textContent = '🏢 放大可見建物';
+          }
+        } catch (_) {}
+      }
     }
   }
 }
@@ -1908,7 +2301,6 @@ setInterval(() => updateLiveHud3d(false), 1000);
 map.on('load', () => {
   addGameLayers();
   checkTilesReady();
-  initMinimap();
   syncMapPadding();
   const mode = QP.get('mode');
   if (QP.get('hour')) document.getElementById('hour').value = QP.get('hour');
@@ -1917,7 +2309,12 @@ map.on('load', () => {
   else updateSun();
   if (QP.get('night') === '1' && coolMode !== 'night') document.getElementById('btnNight').click();
   if (QP.get('stores') === '1') document.getElementById('chipStores').click();
-  if (QP.get('walk') === '1') document.getElementById('btnWalk').click();
+  // v36 #2：預設即進入步行遊戲模式（都會調查員出現、街道層級、搖桿＋WASD、建築擋路），除非明確傳入 ?browse=1 或 ?walk=0
+  if (!DEFAULT_BROWSE_ONLY) {
+    enterWalkMode(true);
+  } else {
+    exitWalkMode();
+  }
   const r = QP.get('route');
   if (r) {
     const n = r.split(',').map(Number);
@@ -1927,12 +2324,12 @@ map.on('load', () => {
       map.once('idle', computeRoute);
     }
   }
-  updateLiveHud3d(true);
+  setTimeout(initMinimap, 900);
   setTimeout(() => { if (!tilesBootReady) retryPmtilesWithFreshCache(); }, 6500);
 });
 
 map.on('idle', () => { checkTilesReady(); updateLiveHud3d(true); });
-map.on('sourcedata', e => { if (e && e.sourceId === 'merged' && e.isSourceLoaded) checkTilesReady(); });
+map.on('sourcedata', e => { if (!tilesBootReady && e && e.sourceId === 'merged' && e.isSourceLoaded) checkTilesReady(); });
 
 map.on('error', e => {
   const msg = (e && e.error && e.error.message) ? e.error.message : '';
@@ -1980,9 +2377,23 @@ map.on('click', 'station-dot', e => {
   if (routePicking || measureActive) return;
   const p = e.features[0].properties;
   const [lon, lat] = e.features[0].geometry.coordinates;
-  showInfo(`${p.code} ${p.name}`, '台北捷運站', `<button type="button" class="chip" onclick="window.setNav('${escapeHtml(p.name)}',${lon},${lat})">設為導航</button>`);
+  showInfo(`${p.code} ${p.name}`, '台北捷運站・距離 200m 內可進站逐站搭乘（不瞬移）。', `
+    <button type="button" class="chip active-chip" onclick="window.openMrtRide3d('${escapeHtml(p.name)}')">🚇 進站搭捷運（逐站）</button>
+    <button type="button" class="chip" onclick="window.setNav('${escapeHtml(p.name)}',${lon},${lat})">設為導航</button>
+  `);
 });
-for (const id of ['case-pin', 'store-dot', 'station-dot']) {
+const onPhotoSpotClick = e => {
+  if (routePicking || measureActive) return;
+  const p = e.features[0].properties;
+  const [lon, lat] = e.features[0].geometry.coordinates;
+  showInfo(`📷 ${p.name}（照片點）`, `📷 照片待補（非載入失敗）｜${p.desc || ''}（尚待 Alan 實拍並確認景點後上架）`, `
+    <button type="button" class="chip active-chip" onclick="window.setNav('${escapeHtml(p.name)}',${lon},${lat})">設為導航</button>
+  `);
+};
+map.on('click', 'special-dot', onPhotoSpotClick);
+map.on('click', 'special-lbl', onPhotoSpotClick);
+
+for (const id of ['case-pin', 'store-dot', 'station-dot', 'special-dot', 'special-lbl']) {
   map.on('mouseenter', id, () => { if (!routePicking && !measureActive) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', id, () => { if (!routePicking && !measureActive) map.getCanvas().style.cursor = ''; });
 }
