@@ -6,7 +6,7 @@
   <title>《把臺灣「袋」著走》雙北專業 3D 地圖 — 晴天找蔭・雨天騎樓・夜間亮路（副檔）</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css';">
-  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20261231-v29">
+  <link rel="stylesheet" href="cyber-realmap-3d-backup.css?v=20270102-v34b">
 </head>
 <body>
   <div id="map"></div>
@@ -17,13 +17,23 @@
   <section id="searchCard" class="card">
     <div class="card-head">
       <div>
-        <h1>雙北地圖</h1>
+        <div class="title-row">
+          <h1>雙北地圖</h1>
+          <span class="ver-badge" id="map3dVersionBadge" title="第三十四版修正（2027-01-02）">v34 · 2027-01-02</span>
+        </div>
         <div class="sub">臺北市・新北市｜真實道路與建築（OpenStreetMap）</div>
       </div>
       <div class="head-links">
         <a href="cases.html" target="_blank" class="mini-link" title="50 宗案件全集">50案</a>
         <a href="cyber-realmap.html" class="mini-link" title="切換至正檔 2D 地圖">正檔</a>
       </div>
+    </div>
+
+    <!-- 副檔即時 HUD 狀態列（台北時間／車隊公車數／可視 3D 建物數） -->
+    <div class="hud-live-strip" id="hudLiveStrip3d" aria-label="即時狀態">
+      <span id="hud3dClock">🕒 --:--:--</span>
+      <span id="hud3dBusCount" title="副檔為靜態模擬車隊與高架車流（無本機 eBus 即時後端）">🚌 模擬車隊 -- 輛</span>
+      <span id="hud3dBldgCount">🏢 可視 -- 棟</span>
     </div>
 
     <input id="q" type="search" placeholder="搜尋道路、高架橋、案件、門市、車站、特區" autocomplete="off">
@@ -200,7 +210,7 @@
   <script src="vendor/maplibre/maplibre-gl.js" onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js';"></script>
   <script src="vendor/pmtiles/pmtiles.js" onerror="this.onerror=null;this.src='https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';"></script>
   <script src="assets/three.min.js"></script>
-  <script src="viaduct-3d.js?v=20261231-v29"></script>
-  <script src="cyber-realmap-3d-backup.js?v=20261231-v29"></script>
+  <script src="viaduct-3d.js?v=20270102-v34b"></script>
+  <script src="cyber-realmap-3d-backup.js?v=20270102-v34b"></script>
 </body>
 </html>
