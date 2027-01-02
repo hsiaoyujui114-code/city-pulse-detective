@@ -4659,8 +4659,9 @@ function updateLiveTransitHUD(data) {
 
   const busEl = document.getElementById('hudLiveBusCount');
   if (busEl) {
-    const suffix = isBusStale ? '官方GPS(過期)' : '雙北 eBus GPS';
-    busEl.innerText = simCount > 0 ? `${offCount} 輛 (${suffix}) ＋ ${simCount} 模擬` : `${offCount} 輛 (${suffix})`;
+    const suffix = isBusStale ? '過期' : 'eBus';
+    busEl.innerText = simCount > 0 ? `${offCount}+${simCount} 輛` : `${offCount} 輛 (${suffix})`;
+    busEl.title = simCount > 0 ? `${offCount} 輛 (${suffix}) ＋ ${simCount} 模擬` : `${offCount} 輛 (${suffix})`;
   }
 
   const rawMrt = data.activeMrtCount || (Array.isArray(liveMrtTrainsData) ? liveMrtTrainsData.length : 0);
@@ -4671,16 +4672,25 @@ function updateLiveTransitHUD(data) {
       ? Math.round(smoothedMrtTrainCount * 0.7 + rawMrt * 0.3)
       : rawMrt;
     hasMrtCountReading = true;
-    if (mrtEl) mrtEl.innerText = `${smoothedMrtTrainCount} 列 (TDX看板排程推算)`;
+    if (mrtEl) {
+      mrtEl.innerText = `${smoothedMrtTrainCount} 列 (排程推算)`;
+      mrtEl.title = `${smoothedMrtTrainCount} 列 (TDX看板排程推算)`;
+    }
   } else if (mrtEl) {
-    mrtEl.innerText = `— 列 (資料取得中)`;
+    mrtEl.innerText = `— 列 (取得中)`;
   }
 
   const traEl = document.getElementById('hudLiveTraCount');
-  if (traEl) traEl.innerText = `${data.activeTraCount || 0} 列 (台鐵即時看板)`;
+  if (traEl) {
+    traEl.innerText = `${data.activeTraCount || 0} 列 (即時)`;
+    traEl.title = `${data.activeTraCount || 0} 列 (台鐵即時看板)`;
+  }
 
   const thsrEl = document.getElementById('hudLiveThsrCount');
-  if (thsrEl) thsrEl.innerText = `${data.activeThsrCount || 0} 列 (高鐵營運時刻表)`;
+  if (thsrEl) {
+    thsrEl.innerText = `${data.activeThsrCount || 0} 列 (時刻)`;
+    thsrEl.title = `${data.activeThsrCount || 0} 列 (高鐵營運時刻表)`;
+  }
 
   const syncEl = document.getElementById('hudLiveSyncTime');
   if (syncEl) {
@@ -4688,14 +4698,10 @@ function updateLiveTransitHUD(data) {
     const mrtFresh = !isSourceStale('trtc', 60000) || !isSourceStale('tymc', 60000);
     const traFresh = !isSourceStale('tra', 60000);
     const thsrFresh = !isSourceStale('thsr', 15 * 60 * 1000);
-
-    const busDot = busFresh ? '<span style="color:#4ade80;">🟢公車</span>' : '<span style="color:#fbbf24;">🟡公車(過期)</span>';
-    const mrtDot = mrtFresh ? '<span style="color:#4ade80;">🟢捷運</span>' : '<span style="color:#fbbf24;">🟡捷運(過期)</span>';
-    const traDot = traFresh ? '<span style="color:#4ade80;">🟢台鐵</span>' : '<span style="color:#fbbf24;">🟡台鐵(過期)</span>';
-    const thsrDot = thsrFresh ? '<span style="color:#4ade80;">🟢高鐵</span>' : '<span style="color:#fbbf24;">🟡高鐵(過期)</span>';
-
+    const allFresh = busFresh && mrtFresh && traFresh && thsrFresh;
     const timeStr = lastLiveSuccessTimeStr || data.taiwanTime || '即時';
-    syncEl.innerHTML = `${busDot} ${mrtDot} ${traDot} ${thsrDot} <span style="color:#cbd5e1; font-size:10px;">${timeStr} (10s)</span>`;
+    syncEl.innerHTML = `<span style="color:${allFresh ? '#4ade80' : '#fbbf24'};">${allFresh ? '🟢' : '🟡'} 即時 ${timeStr}</span>`;
+    syncEl.title = `公車:${busFresh ? '正常' : '過期'} 捷運:${mrtFresh ? '正常' : '過期'} 台鐵:${traFresh ? '正常' : '過期'} 高鐵:${thsrFresh ? '正常' : '過期'} (${timeStr})`;
   }
 
   // 同步更新頂部雙北四軌即時出入境廣播跑馬燈
@@ -7122,13 +7128,14 @@ function scheduleDeclutter() {
 function declutterVisibleMapMarkers() {
   if (!map || !map.getBounds) return;
   const zoom = map.getZoom();
+  const isOverview = zoom < 13.8;
   document.body.classList.toggle('overview-compact-pins', zoom < 14.2);
   const vw = window.innerWidth || 1440;
   const vh = window.innerHeight || 900;
   const occupied = [];
 
-  // 0. 保留頂部導航／篩選列、左右面板與底欄範圍，避免地圖標籤半顆壓進面板或螢幕邊緣
-  const reserveUiEl = (sel, pad = 6) => {
+  // 0. 保留頂部導航／篩選列、左右面板、羅盤與底欄範圍（加大防裁切邊距），杜絕標籤半顆壓進面板或螢幕邊緣
+  const reserveUiEl = (sel, pad = 10) => {
     const el = document.querySelector(sel);
     if (!el) return;
     const cs = getComputedStyle(el);
@@ -7138,95 +7145,153 @@ function declutterVisibleMapMarkers() {
       occupied.push({ x1: r.left - pad, y1: r.top - pad, x2: r.right + pad, y2: r.bottom + pad });
     }
   };
-  reserveUiEl('.holo-top-bar', 4);
-  reserveUiEl('#casesTopStrip', 4);
-  reserveUiEl('#storeFilterStrip', 4);
-  reserveUiEl('#transitTickerBar', 4);
-  reserveUiEl('#leftTelemetryPanel', 10);
-  reserveUiEl('#rightTacticalPanel', 10);
-  reserveUiEl('.bottom-hint-bar', 8);
-  reserveUiEl('.player-avatar-marker', 10);
+  reserveUiEl('.holo-top-bar', 8);
+  reserveUiEl('#casesTopStrip', 8);
+  reserveUiEl('#storeFilterStrip', 8);
+  reserveUiEl('#transitTickerBar', 8);
+  reserveUiEl('#leftTelemetryPanel', 18);
+  reserveUiEl('#rightTacticalPanel', 18);
+  reserveUiEl('#compassRoseHud', 14);
+  reserveUiEl('#busFilterActivePill', 10);
+  reserveUiEl('.bottom-hint-bar', 12);
+  reserveUiEl('.leaflet-control-zoom', 14);
+  reserveUiEl('#mapVersionBadge', 12);
+  reserveUiEl('.player-avatar-marker', 26);
 
-  const fitsRect = (r, padX = 8, padY = 6, reserveAlways = false) => {
-    if (!r || r.width <= 0 || r.height <= 0) return true;
-    if (r.right < 6 || r.left > vw - 6 || r.bottom < 6 || r.top > vh - 6) return false;
+  const hitsOccupied = (r, padX = 8, padY = 6) => {
+    if (!r || r.width <= 0 || r.height <= 0) return false;
+    // 嚴格防螢幕四邊半截裁切
+    if (r.left < 10 || r.right > vw - 10 || r.top < 10 || r.bottom > vh - 10) return true;
     const x1 = r.left - padX, y1 = r.top - padY, x2 = r.right + padX, y2 = r.bottom + padY;
-    let collides = false;
     for (let i = 0; i < occupied.length; i++) {
       const o = occupied[i];
-      if (!(x2 < o.x1 || x1 > o.x2 || y2 < o.y1 || y1 > o.y2)) {
-        collides = true;
-        break;
-      }
+      if (!(x2 < o.x1 || x1 > o.x2 || y2 < o.y1 || y1 > o.y2)) return true;
     }
+    return false;
+  };
+
+  const fitsRect = (r, padX = 10, padY = 7, reserveAlways = false) => {
+    if (!r || r.width <= 0 || r.height <= 0) return true;
+    const collides = hitsOccupied(r, padX, padY);
     if (!collides || reserveAlways) {
-      occupied.push({ x1, y1, x2, y2 });
+      occupied.push({ x1: r.left - padX, y1: r.top - padY, x2: r.right + padX, y2: r.bottom + padY });
     }
     return !collides;
   };
 
-  // 1. 最高優先：50 宗 CASE 標記（紅點永遠可點，但 CASE 標籤嚴格避讓不再互相堆疊！）
+  const setDeclutterHidden = (el, hidden) => {
+    if (!el) return;
+    el.classList.toggle('declutter-hidden', !!hidden);
+    el.style.display = hidden ? 'none' : '';
+    el.style.visibility = '';
+  };
+
+  // 1. 最高優先：50 宗 CASE 標記（優先保留重點案，若與左右面板或同區重疊則 .declutter-hidden 徹底隱藏）
   if (casesLayerGroup && map.hasLayer(casesLayerGroup)) {
-    casesLayerGroup.eachLayer(m => {
+    const caseLayers = [];
+    casesLayerGroup.eachLayer(m => caseLayers.push(m));
+    caseLayers.sort((a, b) => {
+      const az = (a.options && a.options.zIndexOffset) || 0;
+      const bz = (b.options && b.options.zIndexOffset) || 0;
+      return bz - az;
+    });
+    const dotPadX = isOverview ? 16 : 8;
+    const dotPadY = isOverview ? 12 : 7;
+    const lblPadX = isOverview ? 18 : 10;
+    const lblPadY = isOverview ? 12 : 7;
+    caseLayers.forEach(m => {
       const el = m.getElement ? m.getElement() : null;
       if (!el) return;
+      setDeclutterHidden(el, false);
       el.style.opacity = '1';
       el.style.pointerEvents = 'auto';
       const dot = el.querySelector('.crime-beacon-marker') || el;
       const lbl = el.querySelector('.crime-beacon-label');
       const dr = dot.getBoundingClientRect();
-      fitsRect(dr, 7, 7, true);
+      const dotOk = fitsRect(dr, dotPadX, dotPadY, false);
+      if (!dotOk) {
+        setDeclutterHidden(el, true);
+        return;
+      }
       if (lbl) {
         lbl.style.display = '';
         const lr = lbl.getBoundingClientRect();
-        const ok = fitsRect(lr, 8, 6, false);
+        const ok = fitsRect(lr, lblPadX, lblPadY, false);
         lbl.style.display = ok ? '' : 'none';
       }
     });
   }
 
-  // 2. 捷運、台鐵、高鐵、轉運站與興建中站名牌（轉乘樞紐優先保留，碰撞即隱藏文字牌保留圓點）
+  // 2. 捷運、台鐵、高鐵、轉運站與興建中站名牌（使用 .declutter-hidden 徹底隱藏碰撞項）
   const stationWraps = Array.from(document.querySelectorAll('.transit-pin-wrap, .coach-hub-pin-wrap, .uc-pin-wrap'));
-  stationWraps.sort((a, b) => (b.classList.contains('is-hub') ? 1 : 0) - (a.classList.contains('is-hub') ? 1 : 0));
+  stationWraps.sort((a, b) => {
+    const score = (el) => {
+      if (el.classList.contains('is-tpe-main-station')) return 4;
+      if (el.classList.contains('is-hub')) return 3;
+      if (el.querySelector('.pin-thsr-vector, .pin-tra-vector')) return 2;
+      if (el.classList.contains('coach-hub-pin-wrap')) return 1;
+      return 0;
+    };
+    return score(b) - score(a);
+  });
   stationWraps.forEach(wrap => {
-    const pill = wrap.querySelector('.pin-mrt-vector, .pin-tra-vector, .pin-thsr-vector, .transit-label-pill') || wrap;
-    pill.style.visibility = 'visible';
-    pill.style.pointerEvents = '';
-    const r = pill.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 10, 7, false);
-    if (!ok) {
-      pill.style.visibility = 'hidden';
-      pill.style.pointerEvents = 'none';
+    const isMajor = wrap.classList.contains('is-hub') || wrap.classList.contains('is-tpe-main-station') || !!wrap.querySelector('.pin-thsr-vector');
+    const pill = wrap.querySelector('.pin-mrt-vector, .pin-tra-vector, .pin-thsr-vector, .transit-label-pill');
+    if (pill) {
+      pill.style.visibility = '';
+      pill.style.pointerEvents = '';
     }
+    if (isOverview && !isMajor) {
+      setDeclutterHidden(wrap, true);
+      return;
+    }
+    setDeclutterHidden(wrap, false);
+    wrap.style.pointerEvents = '';
+    const r = pill ? pill.getBoundingClientRect() : wrap.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect();
+    const box = (r.width >= wr.width && r.height >= wr.height) ? r : wr;
+    if (!box.width || !box.height) return;
+    const ok = fitsRect(box, isOverview ? 16 : 11, isOverview ? 12 : 8, false);
+    if (!ok) setDeclutterHidden(wrap, true);
   });
 
-  // 3. 線上列車與公車動態膠囊
+  // 3. 線上列車與公車動態膠囊（全景時收斂僅保留不碰撞之重點車輛，縮放近了全面顯示）
   document.querySelectorAll('.mrt-train-div-icon, .bus-fleet-div-icon').forEach(el => {
-    el.style.visibility = 'visible';
-    el.style.pointerEvents = '';
+    if (zoom < 13.4) {
+      setDeclutterHidden(el, true);
+      return;
+    }
+    setDeclutterHidden(el, false);
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 9, 6, false);
-    if (!ok) {
-      el.style.visibility = 'hidden';
-      el.style.pointerEvents = 'none';
-    }
+    const ok = fitsRect(r, 12, 8, false);
+    if (!ok) setDeclutterHidden(el, true);
   });
 
-  // 4. 道路徽章、街道標籤、公園標籤、3D 建築標籤與微觀牌匾（嚴格避讓）
-  document.querySelectorAll(
-    '.road-badge-wrap, .park-badge-wrap, .building-3d-div-icon, .street-name-tooltip, .box-junction-tooltip, .micro-vector-plaque-wrap, .photo-spot-div-icon, .venue-div-icon, .construction-status-icon, .subway-exit-marker'
-  ).forEach(el => {
-    el.style.visibility = 'visible';
-    el.style.pointerEvents = '';
+  // 4. 商圈群聚、道路徽章、公園標籤、3D 建築標籤、歷史／微觀牌匾（依縮放分層 + 嚴格避讓）
+  document.querySelectorAll('.store-cluster-div-icon').forEach(el => {
+    setDeclutterHidden(el, false);
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    const ok = fitsRect(r, 10, 7, false);
-    if (!ok) {
-      el.style.visibility = 'hidden';
-      el.style.pointerEvents = 'none';
+    const ok = fitsRect(r, 14, 10, false);
+    if (!ok) setDeclutterHidden(el, true);
+  });
+
+  document.querySelectorAll(
+    '.road-badge-wrap, .park-badge-wrap, .building-3d-div-icon, .building-glow-icon, .street-name-tooltip, .box-junction-tooltip, .micro-vector-plaque-wrap, .photo-spot-div-icon, .venue-div-icon, .construction-status-icon, .subway-exit-marker, .historic-div-icon, .history-div-icon, .walk-badge-div, .doorplate-marker, .bus-shelter-marker, .cvs-marker'
+  ).forEach(el => {
+    if (isOverview && !el.classList.contains('is-primary-road')) {
+      setDeclutterHidden(el, true);
+      return;
     }
+    setDeclutterHidden(el, false);
+    const inner = el.firstElementChild;
+    const r = inner ? inner.getBoundingClientRect() : el.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const box = (r.width >= er.width && r.height >= er.height) ? r : er;
+    if (!box.width || !box.height) return;
+    const ok = fitsRect(box, isOverview ? 18 : 12, isOverview ? 12 : 8, false);
+    if (!ok) setDeclutterHidden(el, true);
   });
 
   // 5. 門市與地點標記（zoom >= 15.0 時依視窗空間避讓）
@@ -7239,7 +7304,7 @@ function declutterVisibleMapMarkers() {
         el.style.display = '';
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) return;
-        const ok = fitsRect(r, 5, 5, false);
+        const ok = fitsRect(r, 6, 6, false);
         el.style.display = ok ? '' : 'none';
       });
     });
@@ -7257,7 +7322,8 @@ function updateVisibleStoreCountHUD(showStores) {
   if (currentStoreFilter === 'cases') {
     const bounds = map.getBounds();
     const inViewCases = CASES_DATA.filter(c => bounds.contains([c.lat, c.lon])).length;
-    countEl.innerText = `畫面內 ${inViewCases} 案（共 ${CASES_DATA.length} 案）`;
+    countEl.innerText = `${inViewCases} / ${CASES_DATA.length} 案`;
+    countEl.title = `畫面內 ${inViewCases} 案（共 ${CASES_DATA.length} 案）`;
     return;
   }
 
@@ -7274,9 +7340,11 @@ function updateVisibleStoreCountHUD(showStores) {
   const matched = STORES_DATA.filter(s => isTargetBrand(s.brand));
   const inView = matched.filter(s => typeof s.lat === 'number' && typeof s.lon === 'number' && bounds.contains([s.lat, s.lon])).length;
   if (!showStores) {
-    countEl.innerText = `畫面內 ${inView} 筆（放大至 15x 顯示／共 ${matched.length} 筆）`;
+    countEl.innerText = `${inView}/${matched.length} 筆 (≥15x展開)`;
+    countEl.title = `畫面內 ${inView} 筆（放大至 15x 顯示／共 ${matched.length} 筆）`;
   } else {
-    countEl.innerText = `畫面內 ${inView} 筆（共 ${matched.length} 筆）`;
+    countEl.innerText = `${inView} / ${matched.length} 筆`;
+    countEl.title = `畫面內 ${inView} 筆（共 ${matched.length} 筆）`;
   }
 }
 
@@ -7699,9 +7767,6 @@ function renderCasesTopStrip() {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.case-chip-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      showSectorLoading('案 ' + c.num + ' 現場');
-      map.stop();
-      map.setView([c.lat, c.lon], 16.5, { animate: false });
       openCaseBriefModal(c.id);
     });
     wrap.appendChild(btn);
@@ -7940,16 +8005,21 @@ function setupTelemetryListeners() {
     const needsHonestFallback = syncEl && /偵測|抓取|同步中/.test(syncEl.innerText || '');
     if (needsHonestFallback) {
       if (IS_STATIC_HOST || !isLastTransitFromLiveServer) {
-        syncEl.innerHTML = '<span style="color:#38bdf8;">公開靜態版（單人＋模擬市民；真同步需本機 server）</span>';
+        syncEl.innerHTML = '<span style="color:#38bdf8;">靜態模擬版（單人）</span>';
+        syncEl.title = '公開靜態版（單人＋模擬市民；真同步需本機 server）';
       }
-      if (busEl && /載入中|同步中/.test(busEl.innerText)) busEl.innerText = '模擬車隊運行（需本機 server 接即時）';
-      if (mrtEl && /載入中|同步中/.test(mrtEl.innerText)) mrtEl.innerText = '時刻表推算模式';
-      if (traEl && /載入中|同步中/.test(traEl.innerText)) traEl.innerText = '時刻表推算模式';
-      if (thsrEl && /載入中|同步中/.test(thsrEl.innerText)) thsrEl.innerText = '時刻表推算模式';
+      if (busEl && /載入中|同步中/.test(busEl.innerText)) {
+        busEl.innerText = '模擬車隊（靜態）';
+        busEl.title = '模擬車隊運行（需本機 server 接即時）';
+      }
+      if (mrtEl && /載入中|同步中/.test(mrtEl.innerText)) mrtEl.innerText = '時刻表推算';
+      if (traEl && /載入中|同步中/.test(traEl.innerText)) traEl.innerText = '時刻表推算';
+      if (thsrEl && /載入中|同步中/.test(thsrEl.innerText)) thsrEl.innerText = '時刻表推算';
     }
     updateVisibleStoreCountHUD(map.getZoom() >= 15.0);
     declutterVisibleMapMarkers();
   }, 1600);
+  window.addEventListener('resize', () => scheduleDeclutter());
 }
 
 // #4：桌機＋手機皆可單鍵收合左右面板與上方篩選列，讓地圖成為畫面主角
@@ -10858,7 +10928,10 @@ function init3DBuildingsLayer() {
 
       // 更新 HUD 狀態
       const hud = document.getElementById('hud3DBuildingCount');
-      if (hud) hud.innerText = `${visibleBuildings.length} 棟框架可視 (60 FPS)`;
+      if (hud) {
+        hud.innerText = `${visibleBuildings.length} 棟 (60 FPS)`;
+        hud.title = `${visibleBuildings.length} 棟框架可視 (60 FPS)`;
+      }
 
       // 投影參數：依據縮放級別計算米轉像素比例
       const metersPerPixel = (40075016.686 * Math.cos(25 * Math.PI / 180)) / Math.pow(2, zoom + 8);

@@ -145,58 +145,54 @@
   
 
   <!-- 左側即時遙測 HUD 面板 (Left Telemetry Panel) -->
-  <aside class="left-telemetry-panel" id="leftTelemetryPanel" style="top:194px;">
+  <aside class="left-telemetry-panel" id="leftTelemetryPanel" style="top:186px;">
     <div class="panel-header">
       <span>🛰️ 遙測 HUD（正檔）</span>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:6px;">
         <span style="color:#4ade80;">READY</span>
         <button class="panel-collapse-btn" onclick="toggleSinglePanel('left')" title="收合左側面板">&times;</button>
       </div>
     </div>
     
     <div class="telemetry-row">
-      <span class="telemetry-label">經度 LON (E):</span>
-      <span class="telemetry-val" id="hudLon">121.51700°</span>
+      <span class="telemetry-label">座標 LON/LAT:</span>
+      <span class="telemetry-val"><span id="hudLon">121.51700°</span>, <span id="hudLat">25.04500°</span></span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">緯度 LAT (N):</span>
-      <span class="telemetry-val" id="hudLat">25.04500°</span>
-    </div>
-    <div class="telemetry-row">
-      <span class="telemetry-label">地圖縮放 ZOOM:</span>
+      <span class="telemetry-label">縮放 ZOOM:</span>
       <span class="telemetry-val highlight" id="hudZoom">13.0x</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">圖資來源 SOURCE:</span>
-      <span class="telemetry-val highlight" id="hudSource">OpenStreetMap 標準街道圖</span>
+      <span class="telemetry-label">圖資 SOURCE:</span>
+      <span class="telemetry-val highlight" id="hudSource">OSM 街道圖</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">可視地點數 PLACES:</span>
+      <span class="telemetry-label">可視地點:</span>
       <span class="telemetry-val highlight" id="hudStoreCount">計算中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">公車狀態 BUS:</span>
+      <span class="telemetry-label">公車 BUS:</span>
       <span class="telemetry-val highlight" id="hudLiveBusCount" style="color:#22c55e;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">捷運列車 MRT:</span>
+      <span class="telemetry-label">捷運 MRT:</span>
       <span class="telemetry-val highlight" id="hudLiveMrtCount" style="color:#38bdf8;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">臺鐵列車 TRA:</span>
+      <span class="telemetry-label">臺鐵 TRA:</span>
       <span class="telemetry-val highlight" id="hudLiveTraCount" style="color:#60a5fa;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">高鐵列車 THSR:</span>
+      <span class="telemetry-label">高鐵 THSR:</span>
       <span class="telemetry-val highlight" id="hudLiveThsrCount" style="color:#f97316;">載入中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">3D 建物可視負載:</span>
+      <span class="telemetry-label">可視棟數:</span>
       <span class="telemetry-val highlight" id="hud3DBuildingCount" style="color:#38bdf8;">計算中…</span>
     </div>
     <div class="telemetry-row">
-      <span class="telemetry-label">同步模式 SYNC:</span>
-      <span class="telemetry-val" id="hudLiveSyncTime" style="color:#a7f3d0; font-size:10px;">偵測執行環境…</span>
+      <span class="telemetry-label">同步 SYNC:</span>
+      <span class="telemetry-val" id="hudLiveSyncTime" style="color:#a7f3d0; font-size:10px;">偵測中…</span>
     </div>
 
     <!-- 特區探測器 -->
@@ -207,212 +203,141 @@
   </aside>
 
   <!-- 右側戰術圖層控制與工具箱 (Right Tactical Control Panel) -->
-  <aside class="right-tactical-panel" id="rightTacticalPanel" style="top:194px;">
-    <div class="panel-header">
+  <aside class="right-tactical-panel" id="rightTacticalPanel" style="top:186px;">
+    <div class="panel-header" style="margin-bottom:6px; padding-bottom:4px; flex-shrink:0;">
       <span>⚙️ 圖層與底圖（正檔）</span>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:6px;">
         <span id="rightPanelBaseBadge">OSM</span>
         <button class="panel-collapse-btn" onclick="toggleSinglePanel('right')" title="收合右側面板">&times;</button>
       </div>
     </div>
 
-    <div style="font-size:11px; color:#38bdf8; font-weight:800; margin-bottom:4px;">🗺️ 底圖切換（OpenStreetMap／Esri 衛星）：</div>
-    <select id="tileSelect" onchange="switchBaseLayer(this.value)" style="width:100%; background:rgba(30,41,59,0.95); border:1px solid #00f0ff; color:#fff; padding:6px 8px; border-radius:5px; font-size:11.5px; margin-bottom:10px; outline:none; cursor:pointer;">
-      <option value="osm" selected>🌐 OpenStreetMap 標準街道（預設）</option>
-      <option value="esri_street">🗺️ Esri 街道全景圖（高對比路名）</option>
-      <option value="satellite">🛰️ Esri 真實高空衛星影像</option>
-      <option value="dark">🌙 夜間暗黑街道圖</option>
-    </select>
-
-    <div style="font-size:10px; color:#34d399; font-weight:800; margin:8px 0 4px 0;">🚊 雙北大眾運輸四軌與實時交通圖層:</div>
-    <div class="tool-btn-grid">
-      <!-- 依委託人指示：已徹底刪除「點擊公車出現第幾站、即將到哪一站」之巴視達導航面板功能 -->
-
-      <!-- 🌟 雙北全域 3D 真實建築物系統 (60FPS 視錐剔除 ✕ 空間網格 ✕ LOD 批次合併) -->
-      <button class="tactical-tool-btn active" id="btnToggle3DBuildings" onclick="toggle3DBuildingsLayer()">
-        <span>🏙️ 雙北全域 3D 建築 (60FPS)</span>
-        <span style="color:#38bdf8;">霓虹 ON</span>
-      </button>
-
-      <!-- 🌟 老街親臨感應圈 (Fog of War) -->
-      <button class="tactical-tool-btn active" id="btnToggleFogOfWar" onclick="toggleFogOfWar()">
-        <span>🌫️ 老街親臨感應 (100m)</span>
-        <span style="color:#f59e0b;">FOG ON</span>
-      </button>
-
-      <!-- 🌟 百年文史時空圖層 (1935 昭和鐵道 ✕ 現代捷運) -->
-      <button class="tactical-tool-btn" id="btnToggleHistory1935" onclick="toggleHistorical1935Layer()">
-        <span>📜 1935 昭和鐵道百年文史</span>
-        <span style="color:#94a3b8;">OFF</span>
-      </button>
-
-      <!-- 🌟 曼哈頓人行折角示意線 (禁止瞬移・曼哈頓街廓折角示意) -->
-      <button class="tactical-tool-btn active" id="btnToggleWalkNav" onclick="toggleWalkNavFlowline()">
-        <span>🚶 曼哈頓人行折角示意線</span>
-        <span style="color:#00f0ff;">ACTIVE</span>
-      </button>
-
-      <!-- 🌟 即時交通音場 (北捷進站音樂/高鐵/鳴笛) -->
-      <button class="tactical-tool-btn active" id="btnToggleAudio" onclick="toggleAudioFx()">
-        <span>🔊 交通進站音場 (北捷/高鐵)</span>
-        <span style="color:#22c55e;">AUDIO ON</span>
-      </button>
-
-      <!-- 🌟 大眾運輸即時同步 (車機停則停、到站則到站) -->
-      <button class="tactical-tool-btn active" id="btnLiveTransitSync" onclick="toggleTransitLiveSync()">
-        <span>📡 大眾運輸即時同步 (TDX/eBus)</span>
-        <span style="color:#22c55e;">LIVE ON</span>
-      </button>
-
-      <!-- 🌟 地圖介面極致簡化 (預設啟用重要站名與路牌 LOD 視距分層，按鈕可隨時切換) -->
-      <button class="tactical-tool-btn active" id="btnToggleStationLabels" onclick="toggleStationLabels()">
-        <span>🏷️ 捷運站名標籤</span>
-        <span style="color:#22c55e;">ON</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleRoadNames" onclick="toggleRoadNames()">
-        <span>🛣️ 道路名稱標牌</span>
-        <span style="color:#22c55e;">ON</span>
-      </button>
-
-      <!-- 🌟 施工狀態即時同步 (真實世界停止施工則遊戲跟著停止施工) -->
-      <button class="tactical-tool-btn active" id="btnToggleConstructionSync" onclick="toggleConstructionSync()">
-        <span>🚧 施工狀態即時同步</span>
-        <span style="color:#06b6d4;">SYNC ON</span>
-      </button>
-
-      <!-- 🌟 視野限制與局部導航 (防止一次放太大，專注周遭認路) -->
-      <button class="tactical-tool-btn" id="btnToggleFoV" onclick="toggleLocalFoV()">
-        <span>🌐 全區總覽 (解鎖宏觀視角)</span>
-        <span style="color:#94a3b8;">UNLOCKED</span>
-      </button>
-
-      <!-- 🌟 生活圈聚光暗角 (預設關閉，保持全域地圖 100% 明亮透徹) -->
-      <button class="tactical-tool-btn" id="btnToggleSpotlight" onclick="toggleSpotlight()">
-        <span>🎯 生活圈聚光暗角</span>
-        <span style="color:#94a3b8;">OFF</span>
-      </button>
-
-      <button class="tactical-tool-btn active" id="btnToggleThsr" onclick="toggleThsrLayer()">
-        <span>🚅 台灣高鐵 (THSR)</span>
-        <span style="color:#ea580c;">ON</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleTra" onclick="toggleTraLayer()">
-        <span>🚆 臺灣鐵路 (TRA 28站全線)</span>
-        <span style="color:#38bdf8;">ON</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleMrt" onclick="toggleMrtLayer()">
-        <span>🚇 台北捷運 (9大路線無異常線)</span>
-        <span style="color:#00f0ff;">ON</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleMrtTrains" onclick="toggleMrtTrainsLayer()">
-        <span>🚄 捷運班距推算列車 (平滑加減速)</span>
-        <span style="color:#38bdf8;">ACTIVE</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleUnderConstruction" onclick="toggleUnderConstructionLayer()">
-        <span>🚧 興建中捷運 (三鶯/萬大線)</span>
-        <span style="color:#06b6d4;">ON</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleBus" onclick="toggleBusLayer()">
-        <span>🚌 大臺北公車 (eBus)</span>
-        <span style="color:#4ade80;">ON</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnShuangbeiBusOverview" onclick="zoomToShuangbeiBusOverview()" title="一鍵俯瞰雙北全境奔馳公車" style="background:rgba(2,132,199,0.3); border-color:#38bdf8;">
-        <span>🎯 雙北公車全覽</span><span style="color:#38bdf8; font-size:10px;">ALL</span>
-      </button>
-      <!-- 🌟 專注過濾鍵 (快捷鍵 F：關閉其餘公車，只剩下我選擇的公車) -->
-      <button class="tactical-tool-btn" id="btnToggleBusFilter" onclick="toggleBusFilterOnlySelected()" title="過濾鍵（快捷鍵 F）：關閉全雙北其餘公車，僅保留我選擇的公車">
-        <span>🎯 專注過濾鍵 (按 F)</span>
-        <span id="busFilterStatusTag" style="color:#94a3b8;">ALL</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleBusFleet" onclick="toggleBusFleetLayer()">
-        <span>🚍 公車連續巡航車隊</span>
-        <span style="color:#f59e0b;">DISPATCH</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleCoachHubs" onclick="toggleCoachHubsLayer()">
-        <span>🏢 長途客運轉運站 (京站/市府)</span>
-        <span style="color:#f59e0b;">ON</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnOpenEBusNavigator" onclick="toggleEBusNavigator()">
-        <span>🔍 搜尋 1,036 條公車</span>
-        <span style="color:#f59e0b;">OPEN</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnToggleStreets" onclick="toggleStreetsLayer()">
-        <span>🛣️ 雙北真實街道高光</span>
-        <span style="color:#94a3b8;">OFF</span>
-      </button>
-      <button class="tactical-tool-btn active" id="btnToggleParks" onclick="toggleParksLayer()">
-        <span>🌲 雙北真實公園綠地</span>
-        <span style="color:#10b981;">ON</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnRadarScan" onclick="triggerRadarScan()">
-        <span>📡 全息雷達掃描</span>
-        <span style="color:#94a3b8;">STANDBY</span>
-      </button>
-            <!-- 🌟 2D 超微觀街道俯視與幽靈巡航控制組 -->
-      <button class="tactical-tool-btn" id="btnToggleGhostMode" onclick="toggleGhostMode()" title="👻 幽靈天眼自由巡航模式 (按 G)：4倍極速飛行、無視地形障礙、全城俯瞰穿梭" style="border-color:#c084fc;">
-        <span id="tagGhostModeIcon">👻</span>
-        <span id="tagGhostModeText" style="color:#e9d5ff;">幽靈天眼(G)</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnToggle2DStreetLock" onclick="toggle2DStreetLockMode()" title="一鍵鎖定/解除 2D 街道微觀俯視視角（鎖定時禁止放大縮小）" style="border-color:#f59e0b;">
-        <span id="tag2DStreetLockIcon">🔓</span>
-        <span id="tag2DStreetLockText">自由縮放</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnTopDownStreetView" onclick="setStreetTopDownView(19)" title="街道放大檢視（OpenStreetMap 最高 19x 街廓與捷運出入口）" style="background:rgba(245,158,11,0.2); border-color:#fbbf24;">
-        <span>🔍 街道放大檢視</span>
-        <span style="color:#fbbf24; font-size:10px;">19x 街廓</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnShuangbeiFullView" onclick="setStreetTopDownView(14.0)" title="雙北宏觀全景 (Zoom 14)">
-        <span>🌐 雙北全景</span>
-        <span style="color:#38bdf8; font-size:10px;">14x</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnFocusPlayer" onclick="togglePlayerFocusMode()" title="🎯 街廓親臨模式 (按 Z)：放大檢視街廓（圖磚原生 18x，18x 以上為放大顯示），鏡頭自動跟隨人物與周遭街道">
-        <span>🎯 街廓放大檢視 (按 Z)</span>
-        <span style="color:#00f0ff;">18x 原生圖磚</span>
-      </button>
-      <button class="tactical-tool-btn" id="btnFitBounds" onclick="resetShuangbeiBounds()">
-        <span>🔭 雙北全景居中</span>
-        <span style="color:#38bdf8;">RESET</span>
-      </button>
+    <div class="right-panel-top-fixed">
+      <div style="font-size:10.5px; color:#38bdf8; font-weight:800; margin-bottom:3px;">🗺️ 底圖（OpenStreetMap／Esri 衛星）：</div>
+      <select id="tileSelect" onchange="switchBaseLayer(this.value)" style="width:100%; background:rgba(30,41,59,0.95); border:1px solid #00f0ff; color:#fff; padding:4px 7px; border-radius:5px; font-size:11px; margin-bottom:6px; outline:none; cursor:pointer;">
+        <option value="osm" selected>🌐 OpenStreetMap 標準街道（預設）</option>
+        <option value="esri_street">🗺️ Esri 街道全景圖（高對比路名）</option>
+        <option value="satellite">🛰️ Esri 真實高空衛星影像</option>
+        <option value="dark">🌙 夜間暗黑街道圖</option>
+      </select>
     </div>
 
-    <!-- 品牌標記圖例 (Legend) -->
-    <div style="margin-top:12px; border-top:1px solid rgba(0,240,255,0.2); padding-top:8px; font-size:10px; color:#94a3b8;">
-      <div style="margin-bottom:4px; font-weight:800; color:#38bdf8;">📍 大眾運輸與地點圖例（資料共 377 筆）：</div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#059669; border:1px solid #6ee7b7;"></span>
-        <span>🌲 雙北公園綠地 (41 行政特區)</span>
+    <div class="right-panel-scroll-layers">
+      <div style="font-size:10px; color:#34d399; font-weight:800; margin:0 0 4px 0;">🚊 四軌交通與圖層切換（可捲動）：</div>
+      <div class="tool-btn-grid tool-btn-grid-compact">
+        <button class="tactical-tool-btn active" id="btnToggle3DBuildings" onclick="toggle3DBuildingsLayer()" title="雙北全域 3D 建築 (60FPS)">
+          <span>🏙️ 3D 建築</span><span style="color:#38bdf8;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleFogOfWar" onclick="toggleFogOfWar()" title="老街親臨感應 (100m)">
+          <span>🌫️ 感應圈</span><span style="color:#f59e0b;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleMrt" onclick="toggleMrtLayer()" title="台北捷運 (9大路線)">
+          <span>🚇 台北捷運</span><span style="color:#00f0ff;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleBus" onclick="toggleBusLayer()" title="大臺北公車 (eBus)">
+          <span>🚌 雙北公車</span><span style="color:#4ade80;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleTra" onclick="toggleTraLayer()" title="臺灣鐵路 (TRA 28站)">
+          <span>🚆 臺灣鐵路</span><span style="color:#38bdf8;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleThsr" onclick="toggleThsrLayer()" title="台灣高鐵 (THSR)">
+          <span>🚅 台灣高鐵</span><span style="color:#ea580c;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleStationLabels" onclick="toggleStationLabels()" title="捷運站名標籤">
+          <span>🏷️ 捷運站名</span><span style="color:#22c55e;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleRoadNames" onclick="toggleRoadNames()" title="道路名稱標牌">
+          <span>🛣️ 道路標牌</span><span style="color:#22c55e;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleParks" onclick="toggleParksLayer()" title="雙北真實公園綠地">
+          <span>🌲 公園綠地</span><span style="color:#10b981;">ON</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnOpenEBusNavigator" onclick="toggleEBusNavigator()" title="搜尋 1,036 條公車">
+          <span>🔍 公車檢索</span><span style="color:#f59e0b;">OPEN</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleMrtTrains" onclick="toggleMrtTrainsLayer()" title="捷運班距推算列車">
+          <span>🚄 捷運列車</span><span style="color:#38bdf8;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleBusFleet" onclick="toggleBusFleetLayer()" title="公車連續巡航車隊">
+          <span>🚍 公車車隊</span><span style="color:#f59e0b;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleUnderConstruction" onclick="toggleUnderConstructionLayer()" title="興建中捷運 (三鶯/萬大線)">
+          <span>🚧 興建捷運</span><span style="color:#06b6d4;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleCoachHubs" onclick="toggleCoachHubsLayer()" title="長途客運轉運站">
+          <span>🏢 轉運站</span><span style="color:#f59e0b;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleWalkNav" onclick="toggleWalkNavFlowline()" title="曼哈頓人行折角示意線">
+          <span>🚶 人行折角</span><span style="color:#00f0ff;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleAudio" onclick="toggleAudioFx()" title="即時交通音場">
+          <span>🔊 交通音場</span><span style="color:#22c55e;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnLiveTransitSync" onclick="toggleTransitLiveSync()" title="大眾運輸即時同步">
+          <span>📡 即時同步</span><span style="color:#22c55e;">ON</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleConstructionSync" onclick="toggleConstructionSync()" title="施工狀態即時同步">
+          <span>🚧 施工同步</span><span style="color:#06b6d4;">ON</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleHistory1935" onclick="toggleHistorical1935Layer()" title="1935 昭和鐵道百年文史">
+          <span>📜 1935鐵道</span><span style="color:#94a3b8;">OFF</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleStreets" onclick="toggleStreetsLayer()" title="雙北真實街道高光">
+          <span>🛣️ 街道高光</span><span style="color:#94a3b8;">OFF</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnShuangbeiBusOverview" onclick="zoomToShuangbeiBusOverview()" title="一鍵俯瞰雙北全境奔馳公車" style="background:rgba(2,132,199,0.28); border-color:#38bdf8;">
+          <span>🎯 公車全覽</span><span style="color:#38bdf8;">ALL</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleBusFilter" onclick="toggleBusFilterOnlySelected()" title="過濾鍵（按 F）">
+          <span>🎯 公車過濾</span><span id="busFilterStatusTag" style="color:#94a3b8;">ALL</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleGhostMode" onclick="toggleGhostMode()" title="幽靈天眼自由巡航 (按 G)" style="border-color:#c084fc;">
+          <span id="tagGhostModeIcon">👻</span><span id="tagGhostModeText" style="color:#e9d5ff;">天眼(G)</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggle2DStreetLock" onclick="toggle2DStreetLockMode()" title="鎖定/解除自由縮放" style="border-color:#f59e0b;">
+          <span id="tag2DStreetLockIcon">🔓</span><span id="tag2DStreetLockText">自由縮放</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleFoV" onclick="toggleLocalFoV()" title="全區總覽/局部視野">
+          <span>🌐 視野解鎖</span><span style="color:#94a3b8;">OPEN</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnToggleSpotlight" onclick="toggleSpotlight()" title="生活圈聚光暗角">
+          <span>🎯 聚光暗角</span><span style="color:#94a3b8;">OFF</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnRadarScan" onclick="triggerRadarScan()" title="全息雷達掃描" style="grid-column:span 2;">
+          <span>📡 全息雷達掃描</span><span style="color:#94a3b8;">STANDBY</span>
+        </button>
       </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#ea580c; border:1px solid #fdba74;"></span>
-        <span>🚅 台灣高鐵 (南港/台北/板橋 特等站)</span>
+    </div>
+
+    <!-- 底部固定區：圖例 + 快速視角按鈕（1280×720 無需捲動直接可見） -->
+    <div class="right-panel-bottom-fixed" id="rightPanelLegendAndActions">
+      <div class="compact-legend-box">
+        <div class="compact-legend-title">📍 交通與地點圖例（共 377 筆）</div>
+        <div class="compact-legend-grid">
+          <div class="legend-item"><span class="lg-sq" style="background:#059669; border-color:#6ee7b7;"></span><span>🌲 41區公園</span></div>
+          <div class="legend-item"><span class="lg-sq" style="background:#ea580c; border-color:#fdba74;"></span><span>🚅 高鐵站</span></div>
+          <div class="legend-item"><span class="lg-sq" style="background:#0284c7; border-color:#7dd3fc;"></span><span>🚆 臺鐵 28 站</span></div>
+          <div class="legend-item"><span class="lg-ln" style="background:#0070bd;"></span><span>🚇 北捷 9 線</span></div>
+          <div class="legend-item"><span class="lg-ln" style="background:#10b981;"></span><span>🚌 雙北公車</span></div>
+          <div class="legend-item"><span class="lg-sq" style="background:#f97316; border-color:#fff;"></span><span>🚍 動態車隊</span></div>
+          <div class="legend-item"><span class="lg-sq" style="background:#254F9B; border-color:#C20016;"></span><span>🛒 賣場超市</span></div>
+          <div class="legend-item"><span class="lg-dot" style="background:#ea580c;"></span><span>🏪 超商／市場</span></div>
+        </div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#0284c7; border:1px solid #7dd3fc;"></span>
-        <span>🚆 臺灣鐵路 (縱貫線北段・宜蘭線・平溪/深澳 28大站)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:3px; background:#0070bd; box-shadow:0 0 4px #0070bd;"></span>
-        <span>🚇 台北捷運 9 大路線 (板南/紅/綠/橘/文湖/環狀/機捷/輕軌)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#0284c7; border:1px solid #fff;"></span>
-        <span>🚄 捷運時刻／看板推算列車 (非真實車機GPS)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:3px; background:#10b981; box-shadow:0 0 4px #10b981;"></span>
-        <span>🚌 大臺北公車 (ebus.gov.taipei 1,036條官方路線)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:10px; height:10px; border-radius:2px; background:#f97316; border:1px solid #fff;"></span>
-        <span>🚍 連續派發動態公車車隊 (656、307、99、299、承德幹線等)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-        <span style="display:inline-block; width:12px; height:12px; border-radius:3px; background:#254F9B; border:1px solid #C20016;"></span>
-        <span>萬家福大賣場旗艦 / 樂家康生鮮超市 (放大顯示)</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:#ea580c;"></span>
-        <span>7-11 / 全家便利超商 / 傳統市場夜市</span>
+
+      <div class="right-panel-quick-actions">
+        <button class="tactical-tool-btn" id="btnTopDownStreetView" onclick="setStreetTopDownView(19)" title="街道放大檢視（OpenStreetMap 最高 19x 街廓）" style="background:rgba(245,158,11,0.2); border-color:#fbbf24;">
+          <span>🔍 19x 街廓</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnShuangbeiFullView" onclick="setStreetTopDownView(14.0)" title="雙北宏觀全景 (Zoom 14)">
+          <span>🌐 14x 全景</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnFocusPlayer" onclick="togglePlayerFocusMode()" title="街廓放大檢視 (按 Z)">
+          <span>🎯 放大(Z)</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnFitBounds" onclick="resetShuangbeiBounds()" title="雙北全景居中重置">
+          <span>🔭 居中重置</span>
+        </button>
       </div>
     </div>
   </aside>
@@ -473,6 +398,9 @@
       <!-- 由 JS 動態注入 -->
     </div>
   </div>
+
+  <!-- 版本標籤（左下固定、零遮擋） -->
+  <div class="version-pill" id="mapVersionBadge" title="第三十四版修正（2027-01-02）">v34 · 2027-01-02</div>
 
   <!-- 底部操作提示 (Bottom Hint Bar - 精簡單行避免與街景提示列重疊裁切) -->
   <div class="bottom-hint-bar">

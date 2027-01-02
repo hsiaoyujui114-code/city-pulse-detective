@@ -13,23 +13,25 @@
   const CELL_SIZE_M = 1400; // 1.4 km spatial chunk grid for mobile-friendly culling
   const PIER_HASH_DEG = 0.0005; // ~55m collision hash cell
 
-  // Low-saturation architectural concrete palettes (no flashy/neon patterns)
+  // High-clarity architectural concrete palettes (crisp separation between deck top, box-girder fascia, piers & river footings)
   const PALETTE_DAY = {
-    deckTop: 0x7c8490,
-    deckSide: 0x525a66,
-    guardrail: 0x9ea7b4,
-    pier: 0x6b7380,
-    pierCap: 0x5f6875,
+    deckTop: 0x8a93a0,
+    deckSide: 0x3b4452,
+    guardrail: 0xbac3cf,
+    pier: 0x949fae,
+    pierCap: 0x768190,
+    pierFoot: 0xaab4c2,
     laneMark: 0xf8fafc,
     shadowColor: 0x0d1e33,
-    shadowOpacity: 0.62
+    shadowOpacity: 0.66
   };
   const PALETTE_NIGHT = {
     deckTop: 0x525d6d,
-    deckSide: 0x394352,
-    guardrail: 0x7c8a9e,
-    pier: 0x475264,
-    pierCap: 0x3f495a,
+    deckSide: 0x2f3846,
+    guardrail: 0x8695aa,
+    pier: 0x5d6a7e,
+    pierCap: 0x4c586b,
+    pierFoot: 0x67758a,
     laneMark: 0xa3b1c2,
     shadowColor: 0x0a1420,
     shadowOpacity: 0.0
@@ -127,7 +129,7 @@
       this.is3d = true;
       this.shadowDirX = -1.1;
       this.shadowDirY = -1.3;
-      this.shadowOpacity = 0.62;
+      this.shadowOpacity = 0.66;
 
       // Elevated 3D Traffic
       this.trafficGroup = null;
@@ -174,11 +176,11 @@
       return `${Math.floor(lon / PIER_HASH_DEG)},${Math.floor(lat / PIER_HASH_DEG)}`;
     }
 
-    async loadData(url) {
+    async loadData(url, attempt = 0) {
       if (this.loaded || this.loading) return;
       this.loading = true;
       try {
-        const resp = await fetch(url || 'data/viaducts-shuangbei.json?v=20261231-v29');
+        const resp = await fetch(url || 'data/viaducts-shuangbei.json?v=20270102-v34');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const json = await resp.json();
         this.initProjection();
@@ -191,6 +193,9 @@
       } catch (err) {
         this.loading = false;
         console.warn('[Viaduct3D] Failed to load OSM viaduct data:', err);
+        if (attempt < 1) {
+          setTimeout(() => this.loadData(url, attempt + 1), 800);
+        }
       }
     }
 
@@ -204,6 +209,7 @@
         0, 0, 0.001, 0.14,
         0, 0, 0, 1
       );
+      this.shadowRoot.matrixWorld.copy(m);
       this.shadowRoot.matrixWorldNeedsUpdate = true;
     }
 
@@ -220,14 +226,14 @@
       this._updateShadowMatrix();
       this.shadowScene.add(this.shadowRoot);
 
-      // Clean architectural daylight + night lighting
-      this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x64748b, 0.72);
+      // Clean architectural daylight + night lighting (crisp side-to-top contrast for box girders & piers)
+      this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x475569, 0.72);
       this.scene.add(this.hemiLight);
-      this.dirLight = new THREE.DirectionalLight(0xfffcf0, 0.48);
-      this.dirLight.position.set(160, -140, 280);
+      this.dirLight = new THREE.DirectionalLight(0xfffcf0, 0.62);
+      this.dirLight.position.set(160, -140, 260);
       this.scene.add(this.dirLight);
-      this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.22);
-      this.fillLight.position.set(-140, 120, 130);
+      this.fillLight = new THREE.DirectionalLight(0xdbeafe, 0.24);
+      this.fillLight.position.set(-140, 120, 120);
       this.scene.add(this.fillLight);
 
       this.materials = {
@@ -235,6 +241,8 @@
         deckSide: new THREE.MeshLambertMaterial({ color: PALETTE_DAY.deckSide, side: THREE.DoubleSide }),
         guardrail: new THREE.MeshLambertMaterial({ color: PALETTE_DAY.guardrail, side: THREE.DoubleSide }),
         pier: new THREE.MeshLambertMaterial({ color: PALETTE_DAY.pier, side: THREE.DoubleSide }),
+        pierCap: new THREE.MeshLambertMaterial({ color: PALETTE_DAY.pierCap, side: THREE.DoubleSide }),
+        pierFoot: new THREE.MeshLambertMaterial({ color: PALETTE_DAY.pierFoot, side: THREE.DoubleSide }),
         laneMark: new THREE.MeshBasicMaterial({ color: PALETTE_DAY.laneMark, side: THREE.DoubleSide }),
         lampPole: new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide })
       };
@@ -280,7 +288,7 @@
       this._ensureThreeObjects();
       const THREE = global.THREE;
 
-      const chunkBuilders = new Map(); // cellKey -> { cx, cy, deckTop, deckSide, guardrail, pier, laneMark, lamp, shadow }
+      const chunkBuilders = new Map(); // cellKey -> { cx, cy, deckTop, deckSide, guardrail, pier, pierCap, pierFoot, laneMark, lamp, shadow }
       const getChunkB = (x, y) => {
         const cx = Math.floor(x / CELL_SIZE_M);
         const cy = Math.floor(y / CELL_SIZE_M);
@@ -293,6 +301,8 @@
             deckSide: createGeomBuilder(),
             guardrail: createGeomBuilder(),
             pier: createGeomBuilder(),
+            pierCap: createGeomBuilder(),
+            pierFoot: createGeomBuilder(),
             laneMark: createGeomBuilder(),
             lamp: createGeomBuilder(),
             shadow: createGeomBuilder()
@@ -305,7 +315,7 @@
       // Deduplicate piers so crossing viaducts don't stack columns on the exact same spot
       const pierDedup = new Map();
       const canPlacePier = (x, y, minDistM) => {
-        const gx = Math.floor(x / 18), gy = Math.floor(y / 18);
+        const gx = Math.floor(x / 16), gy = Math.floor(y / 16);
         for (let dx = -1; dx <= 1; dx++) {
           for (let dy = -1; dy <= 1; dy++) {
             const list = pierDedup.get(`${gx + dx},${gy + dy}`);
@@ -348,8 +358,9 @@
         const halfW = w * 0.5;
         const isRiver = seg.k === 'river';
         const isRamp = seg.k === 'ramp';
-        const baseThick = isRamp ? 1.35 : (isRiver ? 2.2 : 1.85);
-        const railW = 0.42;
+        // v34 #4：加厚橋面箱梁側壁厚度（建國／市民／忠孝橋一眼辨識立體橋體與層次）
+        const baseThick = isRamp ? 1.65 : (isRiver ? 2.85 : 2.35);
+        const railW = 0.45;
 
         // Compute smoothed vertex tangents & right-hand perpendiculars
         const n = ptsLocal.length;
@@ -431,8 +442,8 @@
           const zA = Math.max(0.18, a.z);
           const zB = Math.max(0.18, b.z);
           // Girder thickness tapers smoothly to ground near touchdown so nothing clips below z=0
-          const thA = Math.min(baseThick, Math.max(0.16, zA * 0.72));
-          const thB = Math.min(baseThick, Math.max(0.16, zB * 0.72));
+          const thA = Math.min(baseThick, Math.max(0.18, zA * 0.72));
+          const thB = Math.min(baseThick, Math.max(0.18, zB * 0.72));
           const zbA = Math.max(0.02, zA - thA);
           const zbB = Math.max(0.02, zB - thB);
 
@@ -443,7 +454,7 @@
           const bRx = b.x + rB[0] * halfW, bRy = b.y + rB[1] * halfW;
 
           // Slightly inset box-girder soffit underside (realistic cantilevered concrete deck)
-          const botW = Math.max(halfW * 0.72, halfW - 0.65);
+          const botW = Math.max(halfW * 0.76, halfW - 0.55);
           const aBLx = a.x - rA[0] * botW, aBLy = a.y - rA[1] * botW;
           const aBRx = a.x + rA[0] * botW, aBRy = a.y + rA[1] * botW;
           const bBLx = b.x - rB[0] * botW, bBLy = b.y - rB[1] * botW;
@@ -452,7 +463,7 @@
           // 1. Deck road surface
           pushQuad(cb.deckTop, aLx, aLy, zA, aRx, aRy, zA, bRx, bRy, zB, bLx, bLy, zB);
 
-          // 2. Shadow ribbon (uses exact deck top (x,y,z) so vertex shader projects accurate ground shadow!)
+          // 2. Shadow ribbon (crisp lightweight deck silhouette projected along exact building sun vector)
           if (zA >= 1.0 || zB >= 1.0) {
             pushQuad(cb.shadow, aLx, aLy, zA, aRx, aRy, zA, bRx, bRy, zB, bLx, bLy, zB);
           }
@@ -462,9 +473,9 @@
           pushQuad(cb.deckSide, bRx, bRy, zB, aRx, aRy, zA, aBRx, aBRy, zbA, bBRx, bBRy, zbB);
           pushQuad(cb.deckSide, aBRx, aBRy, zbA, aBLx, aBLy, zbA, bBLx, bBLy, zbB, bBRx, bBRy, zbB);
 
-          // 4. Low concrete guardrails / parapet walls on BOTH sides (height ~1.05m, tapers near ground)
-          const railHA = Math.min(1.05, Math.max(0.32, zA * 0.25 + 0.3));
-          const railHB = Math.min(1.05, Math.max(0.32, zB * 0.25 + 0.3));
+          // 4. Low concrete guardrails / parapet walls on BOTH sides (height ~1.15m, tapers near ground)
+          const railHA = Math.min(1.15, Math.max(0.35, zA * 0.25 + 0.32));
+          const railHB = Math.min(1.15, Math.max(0.35, zB * 0.25 + 0.32));
           const inW = Math.max(0.5, halfW - railW);
 
           // Left parapet
@@ -501,39 +512,53 @@
           }
         }
 
-        // 6. Concrete Piers (spaced cleanly along elevated portions, NEVER blocking whole road/river)
-        const pierSpacing = isRiver ? 62 : 38;
-        const startD = Math.min(pierSpacing * 0.45, totalLen * 0.35);
-        for (let d = startD; d < totalLen - 10; d += pierSpacing) {
+        // 6. Concrete Piers (v34 #4：加密橋墩節奏、強化帽梁與河中承台墩座，確保建國高架與忠孝橋跨河橋墩清晰可見)
+        const pierSpacing = isRiver ? 44 : 28;
+        const startD = Math.min(pierSpacing * 0.4, totalLen * 0.3);
+        for (let d = startD; d < totalLen - 8; d += pierSpacing) {
           const sp = this._sampleSegAtDist(segRec, d);
           if (!sp) continue;
-          const th = Math.min(baseThick, Math.max(0.16, sp.z * 0.72));
+          const th = Math.min(baseThick, Math.max(0.18, sp.z * 0.72));
           const deckBot = sp.z - th;
-          if (deckBot < 2.2) continue; // Low ramp approaches don't need piers
-          if (!canPlacePier(sp.x, sp.y, isRiver ? 28 : 16)) continue;
+          if (deckBot < 2.0) continue; // Low ramp approaches don't need piers
+          if (!canPlacePier(sp.x, sp.y, isRiver ? 18 : 11)) continue;
 
           const rx = -sp.ty, ry = sp.tx;
           const pcb = getChunkB(sp.x, sp.y);
-          const capH = 1.05;
+          const capH = isRiver ? 1.55 : 1.3;
           const capZ0 = Math.max(1.2, deckBot - capH);
-          const capHalfW = Math.min(halfW * 0.76, halfW - 0.6);
+          const capHalfW = Math.min(halfW * 0.92, halfW - 0.35);
 
           // Hammerhead / bent cap beam directly under girder soffit
-          addOrientedBox(pcb.pier, sp.x, sp.y, sp.tx, sp.ty, rx, ry, 1.05, capHalfW, capZ0, deckBot + 0.18);
+          addOrientedBox(pcb.pierCap, sp.x, sp.y, sp.tx, sp.ty, rx, ry, isRiver ? 1.55 : 1.3, capHalfW, capZ0, deckBot + 0.25);
 
-          const twinCols = w >= 12.2;
-          const colOffsets = twinCols ? [-halfW * 0.34, halfW * 0.34] : [0];
-          const colR = twinCols ? 0.85 : 0.98;
+          const twinCols = isRiver || w >= 10.5;
+          const colOffsets = twinCols ? [-halfW * 0.38, halfW * 0.38] : [0];
+          const colR = isRiver ? 1.45 : (twinCols ? 1.15 : 1.28);
+
+          // River bridge cutwater footing / plinth rising cleanly out of the river water
+          if (isRiver) {
+            const footHalfW = Math.max(Math.abs(colOffsets[colOffsets.length - 1]) + colR + 1.1, halfW * 0.72);
+            addOrientedBox(pcb.pierFoot, sp.x, sp.y, sp.tx, sp.ty, rx, ry, 2.8, footHalfW, -0.5, 2.4);
+          }
 
           for (const off of colOffsets) {
             const px = sp.x + rx * off;
             const py = sp.y + ry * off;
-            // Column extends solidly from -0.3m (anchored in ground) up into cap beam!
-            addOctagonColumn(pcb.pier, px, py, colR, -0.3, capZ0 + 0.25);
+            // Ground pedestal base on land viaducts so pier base is unmistakably anchored
+            if (!isRiver) {
+              addOctagonColumn(pcb.pierFoot, px, py, colR * 1.32, -0.3, 1.15);
+            }
+            // Column extends solidly from footing up into cap beam
+            addOctagonColumn(pcb.pier, px, py, colR, -0.3, capZ0 + 0.3);
+            // Lightweight 2-quad crossed pier shadow rib (connects pier base z=0 to deck shadow at 1/7th GPU cost!)
+            const sr = colR * 1.1;
+            pushQuad(pcb.shadow, px - sr, py, 0, px + sr, py, 0, px + sr, py, sp.z, px - sr, py, sp.z);
+            pushQuad(pcb.shadow, px, py - sr, 0, px, py + sr, 0, px, py + sr, sp.z, px, py - sr, sp.z);
 
             // Register column footprint in O(1) walking collision hash!
             const [pLon, pLat] = this.localToLngLat(px, py);
-            const pierEntry = { lon: pLon, lat: pLat, x: px, y: py, r: colR + 1.15, zTop: sp.z, name: segRec.name };
+            const pierEntry = { lon: pLon, lat: pLat, x: px, y: py, r: colR + 0.95, zTop: sp.z, name: segRec.name };
             this.piers.push(pierEntry);
             const hk = this.hashCellKey(pLon, pLat);
             if (!this.pierHash.has(hk)) this.pierHash.set(hk, []);
@@ -570,7 +595,9 @@
           group.add(mesh);
           return mesh;
         };
+        addM(cb.pierFoot, this.materials.pierFoot, 1, 'pierFoot');
         addM(cb.pier, this.materials.pier, 2, 'pier');
+        addM(cb.pierCap, this.materials.pierCap, 2, 'pierCap');
         addM(cb.deckSide, this.materials.deckSide, 3, 'deckSide');
         addM(cb.deckTop, this.materials.deckTop, 4, 'deckTop');
         addM(cb.guardrail, this.materials.guardrail, 5, 'guardrail');
@@ -767,11 +794,13 @@
         this.materials.deckSide.color.setHex(pal.deckSide);
         this.materials.guardrail.color.setHex(pal.guardrail);
         this.materials.pier.color.setHex(pal.pier);
+        if (this.materials.pierCap) this.materials.pierCap.color.setHex(pal.pierCap);
+        if (this.materials.pierFoot) this.materials.pierFoot.color.setHex(pal.pierFoot);
         this.materials.laneMark.color.setHex(pal.laneMark);
       }
       if (this.hemiLight && this.dirLight) {
         this.hemiLight.intensity = this.night ? 0.56 : 0.72;
-        this.dirLight.intensity = this.night ? 0.38 : 0.48;
+        this.dirLight.intensity = this.night ? 0.42 : 0.62;
       }
 
       // Sync viaduct ground shadow vector & opacity identically with building shadows
@@ -781,7 +810,7 @@
         const factor = sunAltDeg > 1 ? Math.min(3.5, 1 / Math.tan(sunAltDeg * Math.PI / 180)) : 3.5;
         this.shadowDirX = Math.sin(brg) * factor;
         this.shadowDirY = -Math.cos(brg) * factor;
-        this.shadowOpacity = sunAltDeg <= 1 ? 0.50 : Math.min(0.68, 0.58 + sunAltDeg / 260);
+        this.shadowOpacity = sunAltDeg <= 1 ? 0.54 : Math.min(0.70, 0.60 + sunAltDeg / 260);
       }
       this._updateShadowMatrix();
       if (this.shadowMat) {
@@ -843,8 +872,11 @@
             self._updateVehicles(dt);
           }
           self._renderScene(self.scene, args);
-          if (showVehs && !document.hidden && self.map) {
-            self.map.triggerRepaint();
+          if (showVehs && !document.hidden && self.map && !self._repaintTimer) {
+            self._repaintTimer = setTimeout(() => {
+              self._repaintTimer = null;
+              if (self.map && !document.hidden) self.map.triggerRepaint();
+            }, 65);
           }
         }
       };

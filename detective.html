@@ -164,7 +164,7 @@
     <div>
       <h1 style="font-size:18px; color:var(--cyan); margin-bottom:2px;">🕵️ 雙北都會調查員・偵探核心獨立測試台</h1>
       <div style="font-size:12px; color:var(--text-dim);">
-        《雙北漫遊：都會行蹤》獨立研究專題 ✕ 108 課綱自然科學鑑識 ✕ 大眾運輸通勤脈動 ✕ 三軌背包
+        《雙北漫遊：都會行蹤》獨立研究專題 × 108 課綱自然科學鑑識 × 大眾運輸通勤脈動 × 三軌背包
       </div>
     </div>
     <div id="investigatorStatus" style="display:flex; gap:8px; flex-wrap:wrap; font-size:12px;"></div>
@@ -303,18 +303,22 @@
     <div class="panel">
       <!-- 三軌背包 -->
       <div class="panel-title">
-        <span>🎒 三軌背包 (生活 ✕ 器材 ✕ 物證)</span>
+        <span>🎒 三軌背包 (生活 × 器材 × 物證)</span>
+      </div>
+      <div id="sharedWalletSummary" class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-color:rgba(16,185,129,0.55); background:rgba(6,78,59,0.28); font-size:12px;">
+        <span>💰 錢包：<strong id="wbWalletMoney" style="color:#6ee7b7;">$200</strong> ｜ 🪙 代幣：<strong id="wbWalletTokens" style="color:#fde047;">0</strong></span>
+        <span id="wbWalletCount" style="color:#94a3b8; font-size:11px;">隨身道具 0 件（與入口頁／正副檔同步）</span>
       </div>
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchTrackTab('supplies')">軌道一：生活道具</button>
-        <button class="tab-btn" onclick="switchTrackTab('tools')">軌道二：鑑識器材</button>
-        <button class="tab-btn" onclick="switchTrackTab('evidences')">軌道三：案件物證</button>
+        <button class="tab-btn active" onclick="switchTrackTab('supplies', this)">軌道一：生活道具</button>
+        <button class="tab-btn" onclick="switchTrackTab('tools', this)">軌道二：鑑識器材</button>
+        <button class="tab-btn" onclick="switchTrackTab('evidences', this)">軌道三：案件物證</button>
       </div>
-      <div id="inventoryTrackContent" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto;"></div>
+      <div id="inventoryTrackContent" style="display:flex; flex-direction:column; gap:6px; max-height:185px; overflow-y:auto;"></div>
 
       <!-- 道具三軌取得測試面板 -->
       <div class="panel-title" style="margin-top:6px;">
-        <span>🛒 道具三軌取得中心 (購買 ✕ 借用 ✕ 彩蛋)</span>
+        <span>🛒 道具三軌取得中心 (購買 × 借用 × 彩蛋)</span>
       </div>
       <div style="display:flex; gap:6px;">
         <button onclick="buyToolTest()" style="flex:1; background:#0284c7; font-size:11px;">💰 門市購買 (85折)</button>
@@ -324,7 +328,7 @@
 
       <!-- 物理通勤與防瞬移攔截 -->
       <div class="panel-title" style="margin-top:6px;">
-        <span>🚶 雙北真實通勤 (實體步行 ✕ 大眾運輸 ✕ 嚴禁瞬移)</span>
+        <span>🚶 雙北真實通勤 (實體步行 × 大眾運輸 × 嚴禁瞬移)</span>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
         <button onclick="walkToLocation()" style="background:#0284c7; font-size:11px;">步行 300m</button>
@@ -384,11 +388,14 @@
     </div>
   </div>
 
+  <script src="shared-data.js"></script>
   <script>
+    const SHARED_BACKPACK_KEY = 'DETECTIVE_BACKPACK_V1';
     let currentCaseId = 'case_01';
     let currentNpcId = 'suspect_01_wu';
     let activeTrackTab = 'supplies';
     let cachedInventory = null;
+    let sharedBackpackState = { version: 1, money: 200, tokens: 0, items: [], questionnaireDone: false };
     let safeMosaicEnabled = true;
     let currentCaseMode = 'demo';
     let cachedDemoCases = [];
@@ -396,7 +403,39 @@
     let currentActiveCaseDetail = null;
     let activeStoryTab = 'cause';
 
+    function loadSharedWorkbenchBackpack() {
+      const cfg = (typeof WALLET_CONFIG !== 'undefined' && WALLET_CONFIG) ? WALLET_CONFIG : { startingMoney: 200, startingTokens: 0 };
+      const defMoney = (typeof cfg.startingMoney === 'number') ? cfg.startingMoney : 200;
+      const defTokens = (typeof cfg.startingTokens === 'number') ? cfg.startingTokens : 0;
+      const state = { version: 1, money: defMoney, tokens: defTokens, items: [], questionnaireDone: false };
+      try {
+        const raw = localStorage.getItem(SHARED_BACKPACK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (typeof parsed.money === 'number' && parsed.money >= 0) state.money = parsed.money;
+            if (typeof parsed.tokens === 'number' && parsed.tokens >= 0) state.tokens = parsed.tokens;
+            if (Array.isArray(parsed.items)) state.items = parsed.items.filter(x => x && x.name);
+            state.questionnaireDone = !!parsed.questionnaireDone;
+          }
+        }
+      } catch (_) {}
+      sharedBackpackState = state;
+      const totalQty = state.items.reduce((acc, it) => acc + (typeof it.qty === 'number' && it.qty > 0 ? it.qty : 1), 0);
+      const moneyEl = document.getElementById('wbWalletMoney');
+      const tokEl = document.getElementById('wbWalletTokens');
+      const cntEl = document.getElementById('wbWalletCount');
+      if (moneyEl) moneyEl.textContent = `$${state.money}`;
+      if (tokEl) tokEl.textContent = `${state.tokens}`;
+      if (cntEl) cntEl.textContent = `隨身道具 ${totalQty} 件（與入口頁／正副檔同步）`;
+      renderInventoryTrack();
+    }
+    window.addEventListener('storage', (e) => {
+      if (e && e.key === SHARED_BACKPACK_KEY) loadSharedWorkbenchBackpack();
+    });
+
     async function loadStatus() {
+      loadSharedWorkbenchBackpack();
       try {
         const res = await fetch('/api/detective/status');
         const data = await res.json();
@@ -408,9 +447,9 @@
         document.getElementById('investigatorStatus').innerHTML = `
           <span class="badge" style="background:#0284c7;">稱謂：${inv.roleTitle}</span>
           <span class="badge" style="background:#475569;">體力：${inv.stamina}</span>
-          <span class="badge" style="background:#059669;">悠遊卡：${inv.easyCard}</span>
+          <span class="badge" style="background:#059669;">錢包：$${sharedBackpackState.money}</span>
           <span class="badge" style="background:#10b981;">TPASS：${inv.tpassActive ? '暢行中' : '未開通'}</span>
-          <span class="badge" style="background:#d97706;">綠色積分：${inv.ecoPoints} pt</span>
+          <span class="badge" style="background:#d97706;">代幣：${sharedBackpackState.tokens}</span>
           <span class="badge" style="background:#8b5cf6;">特產收藏：${data.souvenirs.length} 件</span>
         `;
 
@@ -425,31 +464,67 @@
           selEv.innerHTML += `<option value="${e.id}">${e.name} ${e.examined ? '✅[已化驗]' : '⏳[待驗]'}</option>`;
         });
       } catch (err) {
-        console.error('loadStatus error:', err);
+        // 靜態頁面模式（無私服 API 時仍完整顯示共用錢包與背包）
+        const statusEl = document.getElementById('investigatorStatus');
+        if (statusEl) {
+          statusEl.innerHTML = `
+            <span class="badge" style="background:#0284c7;">模式：靜態同步工作台</span>
+            <span class="badge" style="background:#059669;">錢包：$${sharedBackpackState.money}</span>
+            <span class="badge" style="background:#d97706;">代幣：${sharedBackpackState.tokens}</span>
+            <span class="badge" style="background:#0ea5e9;">背包道具：${sharedBackpackState.items.length} 種</span>
+          `;
+        }
+        renderInventoryTrack();
       }
     }
 
-    function switchTrackTab(tab) {
+    function switchTrackTab(tab, btnEl) {
       activeTrackTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      event.target.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      else if (typeof event !== 'undefined' && event && event.target) event.target.classList.add('active');
       renderInventoryTrack();
     }
 
     function renderInventoryTrack() {
-      if (!cachedInventory) return;
       const wrap = document.getElementById('inventoryTrackContent');
+      if (!wrap) return;
       wrap.innerHTML = '';
 
-      const items = cachedInventory[activeTrackTab] || [];
-      if (items.length === 0) {
-        wrap.innerHTML = '<div style="font-size:11px; color:#94a3b8;">此軌道目前無道具。</div>';
+      const serverItems = (cachedInventory && Array.isArray(cachedInventory[activeTrackTab])) ? cachedInventory[activeTrackTab] : [];
+      const sharedItems = (sharedBackpackState.items || []).filter(it => {
+        const isEvidence = it.kind === 'evidence';
+        const isTool = it.kind === 'tool' || /放大鏡|loupe|magnifier|燈|試紙|卡尺|鏡|儀|器材/i.test(`${it.id || ''} ${it.name || ''}`);
+        if (activeTrackTab === 'evidences') return isEvidence;
+        if (activeTrackTab === 'tools') return !isEvidence && isTool;
+        // 軌道一預設顯示生活道具；若玩家尚未買生活補給但背包已有器材（如放大鏡），也一併列出共用背包摘要方便查看
+        return !isEvidence;
+      }).map(it => ({
+        id: it.id || it.name,
+        name: `${it.name}${(it.qty && it.qty > 1) ? ` ×${it.qty}` : ''}`,
+        desc: `${it.use || it.desc || it.effect || '都會調查隨身道具'}${it.source ? `（來源：${it.source}）` : ''}`,
+        sharedBadge: true
+      }));
+
+      const seenNames = new Set();
+      const merged = [];
+      for (const it of [...sharedItems, ...serverItems]) {
+        const key = String(it.name || '').trim();
+        if (!key || seenNames.has(key)) continue;
+        seenNames.add(key);
+        merged.push(it);
+      }
+
+      if (merged.length === 0) {
+        wrap.innerHTML = '<div style="font-size:11px; color:#94a3b8;">此軌道目前無道具（可至地圖門市採購，三頁自動同步）。</div>';
         return;
       }
 
-      items.forEach(item => {
+      merged.forEach(item => {
         let tag = '';
-        if (activeTrackTab === 'evidences') {
+        if (item.sharedBadge) {
+          tag = '<span style="color:#6ee7b7; font-size:10px; font-weight:700;">[共用背包]</span>';
+        } else if (activeTrackTab === 'evidences') {
           tag = item.examined ? '<span style="color:#34d399; font-weight:bold;">[✅ 已完成科學化驗]</span>' : '<span style="color:#fbbf24; font-weight:bold;">[⏳ 尚未化驗]</span>';
         }
         wrap.innerHTML += `

@@ -1,10 +1,10 @@
 /**
  * ==========================================================================
- * 《雙北漫遊：都會行蹤》- 現代 2D ✕ 2.5D 動漫都會冒險 RPG
- * 60FPS 現代平滑動態渲染 (Y-Sorting 深度分層 ✕ 動態陰影 ✕ 天候光影)
- * 雙速移動模式 (🚶 走路 ✕ 🏃 奔跑極速衝刺)
- * 完整倍增大雙北真實路網 (忠孝西路 ✕ 中山北路 ✕ 台北車站 ✕ 館前路 ✕ 重慶路 ✕ 市民大道)
- * 專屬私服器多人同步 ✕ 307 公車通勤 ✕ 空拍鳥瞰快轉過場
+ * 《雙北漫遊：都會行蹤》- 現代 2D × 2.5D 動漫都會冒險 RPG
+ * 60FPS 現代平滑動態渲染 (Y-Sorting 深度分層 × 動態陰影 × 天候光影)
+ * 雙速移動模式 (🚶 走路 × 🏃 奔跑極速衝刺)
+ * 完整倍增大雙北真實路網 (忠孝西路 × 中山北路 × 台北車站 × 館前路 × 重慶路 × 市民大道)
+ * 專屬私服器多人同步 × 307 公車通勤 × 空拍鳥瞰快轉過場
  * ==========================================================================
  */
 
@@ -106,7 +106,7 @@ const gameState = {
   hasBoba: false,
   hasTeaEgg: false,
   currentDistrict: 'overview',
-  currentLocationName: "雙北全境全息拓撲 ✕ 大台北都會區總覽",
+  currentLocationName: "雙北全境全息拓撲 × 大台北都會區總覽",
   inTransit: false,
   transitType: null,
   transitDest: null,
@@ -175,61 +175,61 @@ ctx.imageSmoothingQuality = 'high';
 
 const engineLbl = document.getElementById("renderEngineLabel");
 if (engineLbl) {
-  engineLbl.innerText = '現代 2D ✕ 2.5D 高空俯瞰創新科技冒險引擎 (Retina HiDPI 高解析度・零模糊)';
+  engineLbl.innerText = '現代 2D × 2.5D 高空俯瞰創新科技冒險引擎 (Retina HiDPI 高解析度・零模糊)';
 }
 
 // ──────────────────────────────────────────
 // 雙北全境 29+12 行政特區賽博全息晶片板塊 (All 41 Greater Taipei Sectors)
-// 【完整涵蓋：臺北市 12 區 ✕ 新北市全境 29 行政區，絕無遺漏！】
+// 【完整涵蓋：臺北市 12 區 × 新北市全境 29 行政區，絕無遺漏！】
 // ──────────────────────────────────────────
 const shuangbeiSectors = [
   // ── 臺北市 12 核心行政特區 (Taipei Metropolis 12 Core Sectors) ──
-  { id: 'TPE-01', name: '中正特區・核心樞紐', x: 0, z: 20, w: 95, h: 80, col: '#00f0ff', desc: '北車 ✕ 重慶書街 ✕ 古蹟群' },
-  { id: 'TPE-02', name: '萬華特區・西門霓虹', x: -150, z: 45, w: 85, h: 80, col: '#f472b6', desc: '西門町 ✕ 龍山寺 ✕ 青年公園' },
-  { id: 'TPE-03', name: '大同特區・大稻埕', x: -110, z: -110, w: 80, h: 95, col: '#fbbf24', desc: '迪化街 ✕ 寧夏夜市 ✕ 圓環' },
-  { id: 'TPE-04', name: '中山特區・金融廊道', x: 90, z: -70, w: 95, h: 95, col: '#a78bfa', desc: '條通商圈 ✕ 松江南京 ✕ 美麗華' },
-  { id: 'TPE-05', name: '大安特區・森林穹頂', x: 110, z: 80, w: 85, h: 90, col: '#34d399', desc: '大安森林 ✕ 師大夜市 ✕ 敦南' },
-  { id: 'TPE-06', name: '信義特區・101星港', x: 235, z: 50, w: 90, h: 85, col: '#f59e0b', desc: '台北101 ✕ 市府 ✕ 象山星港' },
-  { id: 'TPE-07', name: '松山特區・光子核心', x: 220, z: -85, w: 80, h: 75, col: '#fb7185', desc: '小巨蛋 ✕ 松山機場 ✕ 饒河夜市' },
-  { id: 'TPE-08', name: '內湖特區・科技園區', x: 270, z: -160, w: 120, h: 90, col: '#38bdf8', desc: '內科高能園區 ✕ 碧湖 ✕ 大湖' },
-  { id: 'TPE-09', name: '南港特區・生技光谷', x: 370, z: -60, w: 100, h: 85, col: '#818cf8', desc: '南港軟體港 ✕ 展覽館 ✕ 三鐵樞紐' },
-  { id: 'TPE-10', name: '士林特區・夜市矩陣', x: -60, z: -210, w: 110, h: 90, col: '#f43f5e', desc: '士林夜市 ✕ 故宮 ✕ 天母國際特區' },
-  { id: 'TPE-11', name: '北投特區・地熱能量', x: -160, z: -270, w: 105, h: 90, col: '#c084fc', desc: '溫泉能量谷 ✕ 關渡隘口 ✕ 大屯火山' },
-  { id: 'TPE-12', name: '文山特區・貓空生態', x: 170, z: 230, w: 110, h: 100, col: '#10b981', desc: '木柵動物園 ✕ 貓空纜車 ✕ 仙跡岩' },
+  { id: 'TPE-01', name: '中正特區・核心樞紐', x: 0, z: 20, w: 95, h: 80, col: '#00f0ff', desc: '北車 × 重慶書街 × 古蹟群' },
+  { id: 'TPE-02', name: '萬華特區・西門霓虹', x: -150, z: 45, w: 85, h: 80, col: '#f472b6', desc: '西門町 × 龍山寺 × 青年公園' },
+  { id: 'TPE-03', name: '大同特區・大稻埕', x: -110, z: -110, w: 80, h: 95, col: '#fbbf24', desc: '迪化街 × 寧夏夜市 × 圓環' },
+  { id: 'TPE-04', name: '中山特區・金融廊道', x: 90, z: -70, w: 95, h: 95, col: '#a78bfa', desc: '條通商圈 × 松江南京 × 美麗華' },
+  { id: 'TPE-05', name: '大安特區・森林穹頂', x: 110, z: 80, w: 85, h: 90, col: '#34d399', desc: '大安森林 × 師大夜市 × 敦南' },
+  { id: 'TPE-06', name: '信義特區・101星港', x: 235, z: 50, w: 90, h: 85, col: '#f59e0b', desc: '台北101 × 市府 × 象山星港' },
+  { id: 'TPE-07', name: '松山特區・光子核心', x: 220, z: -85, w: 80, h: 75, col: '#fb7185', desc: '小巨蛋 × 松山機場 × 饒河夜市' },
+  { id: 'TPE-08', name: '內湖特區・科技園區', x: 270, z: -160, w: 120, h: 90, col: '#38bdf8', desc: '內科高能園區 × 碧湖 × 大湖' },
+  { id: 'TPE-09', name: '南港特區・生技光谷', x: 370, z: -60, w: 100, h: 85, col: '#818cf8', desc: '南港軟體港 × 展覽館 × 三鐵樞紐' },
+  { id: 'TPE-10', name: '士林特區・夜市矩陣', x: -60, z: -210, w: 110, h: 90, col: '#f43f5e', desc: '士林夜市 × 故宮 × 天母國際特區' },
+  { id: 'TPE-11', name: '北投特區・地熱能量', x: -160, z: -270, w: 105, h: 90, col: '#c084fc', desc: '溫泉能量谷 × 關渡隘口 × 大屯火山' },
+  { id: 'TPE-12', name: '文山特區・貓空生態', x: 170, z: 230, w: 110, h: 100, col: '#10b981', desc: '木柵動物園 × 貓空纜車 × 仙跡岩' },
 
   // ── 新北市 29 全境行政特區 (New Taipei Metropolis 29 Full Sectors) ──
-  { id: 'NTP-01', name: '板橋特區・新北總部 (學府1:1)', x: -130, z: 155, w: 100, h: 95, col: '#34d399', desc: '新板行政大樓 ✕ 學府路商圈 ✕ 府中' },
-  { id: 'NTP-02', name: '三重特區・重新工坊', x: -260, z: -40, w: 90, h: 85, col: '#38bdf8', desc: '重新路幹道 ✕ 三和夜市 ✕ 忠孝橋頭' },
-  { id: 'NTP-03', name: '蘆洲特區・微風水岸', x: -250, z: -160, w: 85, h: 80, col: '#22d3ee', desc: '湧蓮寺 ✕ 蘆洲捷運機廠 ✕ 水河綠帶' },
-  { id: 'NTP-04', name: '新莊特區・創新高地', x: -310, z: 80, w: 100, h: 90, col: '#a3e635', desc: '新莊副都心 ✕ 輔大校區 ✕ 廟街夜市' },
-  { id: 'NTP-05', name: '中和特區・高密量子', x: -35, z: 175, w: 80, h: 80, col: '#c084fc', desc: '景安雙捷運 ✕ 遠東科技園 ✕ 烘爐地' },
-  { id: 'NTP-06', name: '永和特區・迷宮水岸', x: -65, z: 135, w: 65, h: 65, col: '#e879f9', desc: '樂華夜市 ✕ 頂溪水岸 ✕ 密集街廓' },
-  { id: 'NTP-07', name: '土城特區・能源晶谷', x: -120, z: 250, w: 90, h: 90, col: '#2dd4bf', desc: '土城科技園區 ✕ 頂埔高科技 ✕ 廣明樂家康' },
-  { id: 'NTP-08', name: '樹林特區・鐵道機廠', x: -220, z: 240, w: 85, h: 85, col: '#4ade80', desc: '樹林車站 ✕ 柑園生態園區 ✕ 大同山' },
-  { id: 'NTP-09', name: '三峽特區・古風光谷', x: -260, z: 320, w: 95, h: 95, col: '#fb923c', desc: '三峽老街 ✕ 祖師廟 ✕ 鳶山能源陣列' },
-  { id: 'NTP-10', name: '鶯歌特區・奈米陶瓷', x: -330, z: 310, w: 85, h: 85, col: '#f472b6', desc: '陶瓷博物館 ✕ 老街科技工坊 ✕ 三鶯線' },
-  { id: 'NTP-11', name: '新店特區・碧潭水電', x: 80, z: 270, w: 110, h: 100, col: '#06b6d4', desc: '碧潭水能基地 ✕ 大坪林 ✕ 烏來隘口' },
-  { id: 'NTP-12', name: '淡水特區・數位水能港', x: -230, z: -330, w: 105, h: 95, col: '#00f0ff', desc: '金色水岸 ✕ 漁人碼頭 ✕ 淡海輕軌' },
-  { id: 'NTP-13', name: '八里特區・光能左岸', x: -310, z: -300, w: 90, h: 85, col: '#38bdf8', desc: '八里渡船頭 ✕ 台北港物流 ✕ 十三行' },
-  { id: 'NTP-14', name: '五股特區・綠能樞紐', x: -310, z: -80, w: 85, h: 80, col: '#10b981', desc: '新北產業園區 ✕ 五股水碓 ✕ 觀音前緣' },
-  { id: 'NTP-15', name: '泰山特區・貴子光軌', x: -340, z: 0, w: 80, h: 75, col: '#60a5fa', desc: '明志科技廊道 ✕ 機場捷運 ✕ 楓樹水脈' },
-  { id: 'NTP-16', name: '汐止特區・雲端運算', x: 390, z: -30, w: 105, h: 90, col: '#818cf8', desc: '東方科學園區 ✕ 汐科站 ✕ 基隆河廊' },
-  { id: 'NTP-17', name: '深坑特區・豆腐光廊', x: 250, z: 210, w: 80, h: 80, col: '#4ade80', desc: '深坑老街 ✕ 景美溪上游 ✕ 炮子崙' },
-  { id: 'NTP-18', name: '石碇特區・高嶺中繼', x: 330, z: 260, w: 85, h: 85, col: '#a78bfa', desc: '千島湖 ✕ 皇帝殿岩稜 ✕ 北宜科技中繼' },
-  { id: 'NTP-19', name: '坪林特區・包種光學', x: 370, z: 330, w: 90, h: 90, col: '#34d399', desc: '茶業生技博物館 ✕ 北勢溪水源 ✕ 雪山前哨' },
-  { id: 'NTP-20', name: '烏來特區・地熱生態', x: 110, z: 380, w: 120, h: 100, col: '#2dd4bf', desc: '烏來瀑布 ✕ 地熱溫泉中樞 ✕ 泰雅高山生態' },
-  { id: 'NTP-21', name: '林口特區・台地星雲', x: -380, z: -180, w: 110, h: 95, col: '#facc15', desc: '影視影城光谷 ✕ 三井聚落 ✕ 霧都台地' },
-  { id: 'NTP-22', name: '瑞芳特區・黃金礦嶺', x: 480, z: -60, w: 95, h: 90, col: '#fbbf24', desc: '九份全息山城 ✕ 金瓜石 ✕ 猴硐貓村' },
-  { id: 'NTP-23', name: '平溪特區・天燈光子', x: 430, z: 160, w: 85, h: 85, col: '#f472b6', desc: '十分瀑布 ✕ 平溪鐵道 ✕ 全息光子天燈' },
-  { id: 'NTP-24', name: '雙溪特區・清流綠境', x: 490, z: 220, w: 85, h: 85, col: '#22c55e', desc: '雙溪低碳示範特區 ✕ 虎豹潭 ✕ 牡丹古道' },
-  { id: 'NTP-25', name: '貢寮特區・極東海洋', x: 560, z: 210, w: 90, h: 90, col: '#38bdf8', desc: '三貂角燈塔 ✕ 福隆海水浴場 ✕ 洋流發電基地' },
-  { id: 'NTP-26', name: '金山特區・北海巨浪', x: -150, z: -420, w: 95, h: 85, col: '#0284c7', desc: '金山老街 ✕ 燭臺雙嶼 ✕ 溫泉海岸' },
-  { id: 'NTP-27', name: '萬里特區・野柳光岩', x: 70, z: -420, w: 95, h: 85, col: '#00f0ff', desc: '女王頭地質 ✕ 翡翠灣星港 ✕ 北海岸公路' },
-  { id: 'NTP-28', name: '石門特區・極北風能', x: -220, z: -450, w: 90, h: 80, col: '#38bdf8', desc: '富貴角燈塔 ✕ 石門風力發電陣列 ✕ 老梅石槽' },
-  { id: 'NTP-29', name: '三芝特區・櫻色光廊', x: -290, z: -410, w: 90, h: 80, col: '#06b6d4', desc: '淺水灣 ✕ 飛碟屋遺址 ✕ 北海岸藝術水岸' }
+  { id: 'NTP-01', name: '板橋特區・新北總部 (學府1:1)', x: -130, z: 155, w: 100, h: 95, col: '#34d399', desc: '新板行政大樓 × 學府路商圈 × 府中' },
+  { id: 'NTP-02', name: '三重特區・重新工坊', x: -260, z: -40, w: 90, h: 85, col: '#38bdf8', desc: '重新路幹道 × 三和夜市 × 忠孝橋頭' },
+  { id: 'NTP-03', name: '蘆洲特區・微風水岸', x: -250, z: -160, w: 85, h: 80, col: '#22d3ee', desc: '湧蓮寺 × 蘆洲捷運機廠 × 水河綠帶' },
+  { id: 'NTP-04', name: '新莊特區・創新高地', x: -310, z: 80, w: 100, h: 90, col: '#a3e635', desc: '新莊副都心 × 輔大校區 × 廟街夜市' },
+  { id: 'NTP-05', name: '中和特區・高密量子', x: -35, z: 175, w: 80, h: 80, col: '#c084fc', desc: '景安雙捷運 × 遠東科技園 × 烘爐地' },
+  { id: 'NTP-06', name: '永和特區・迷宮水岸', x: -65, z: 135, w: 65, h: 65, col: '#e879f9', desc: '樂華夜市 × 頂溪水岸 × 密集街廓' },
+  { id: 'NTP-07', name: '土城特區・能源晶谷', x: -120, z: 250, w: 90, h: 90, col: '#2dd4bf', desc: '土城科技園區 × 頂埔高科技 × 廣明樂家康' },
+  { id: 'NTP-08', name: '樹林特區・鐵道機廠', x: -220, z: 240, w: 85, h: 85, col: '#4ade80', desc: '樹林車站 × 柑園生態園區 × 大同山' },
+  { id: 'NTP-09', name: '三峽特區・古風光谷', x: -260, z: 320, w: 95, h: 95, col: '#fb923c', desc: '三峽老街 × 祖師廟 × 鳶山能源陣列' },
+  { id: 'NTP-10', name: '鶯歌特區・奈米陶瓷', x: -330, z: 310, w: 85, h: 85, col: '#f472b6', desc: '陶瓷博物館 × 老街科技工坊 × 三鶯線' },
+  { id: 'NTP-11', name: '新店特區・碧潭水電', x: 80, z: 270, w: 110, h: 100, col: '#06b6d4', desc: '碧潭水能基地 × 大坪林 × 烏來隘口' },
+  { id: 'NTP-12', name: '淡水特區・數位水能港', x: -230, z: -330, w: 105, h: 95, col: '#00f0ff', desc: '金色水岸 × 漁人碼頭 × 淡海輕軌' },
+  { id: 'NTP-13', name: '八里特區・光能左岸', x: -310, z: -300, w: 90, h: 85, col: '#38bdf8', desc: '八里渡船頭 × 台北港物流 × 十三行' },
+  { id: 'NTP-14', name: '五股特區・綠能樞紐', x: -310, z: -80, w: 85, h: 80, col: '#10b981', desc: '新北產業園區 × 五股水碓 × 觀音前緣' },
+  { id: 'NTP-15', name: '泰山特區・貴子光軌', x: -340, z: 0, w: 80, h: 75, col: '#60a5fa', desc: '明志科技廊道 × 機場捷運 × 楓樹水脈' },
+  { id: 'NTP-16', name: '汐止特區・雲端運算', x: 390, z: -30, w: 105, h: 90, col: '#818cf8', desc: '東方科學園區 × 汐科站 × 基隆河廊' },
+  { id: 'NTP-17', name: '深坑特區・豆腐光廊', x: 250, z: 210, w: 80, h: 80, col: '#4ade80', desc: '深坑老街 × 景美溪上游 × 炮子崙' },
+  { id: 'NTP-18', name: '石碇特區・高嶺中繼', x: 330, z: 260, w: 85, h: 85, col: '#a78bfa', desc: '千島湖 × 皇帝殿岩稜 × 北宜科技中繼' },
+  { id: 'NTP-19', name: '坪林特區・包種光學', x: 370, z: 330, w: 90, h: 90, col: '#34d399', desc: '茶業生技博物館 × 北勢溪水源 × 雪山前哨' },
+  { id: 'NTP-20', name: '烏來特區・地熱生態', x: 110, z: 380, w: 120, h: 100, col: '#2dd4bf', desc: '烏來瀑布 × 地熱溫泉中樞 × 泰雅高山生態' },
+  { id: 'NTP-21', name: '林口特區・台地星雲', x: -380, z: -180, w: 110, h: 95, col: '#facc15', desc: '影視影城光谷 × 三井聚落 × 霧都台地' },
+  { id: 'NTP-22', name: '瑞芳特區・黃金礦嶺', x: 480, z: -60, w: 95, h: 90, col: '#fbbf24', desc: '九份全息山城 × 金瓜石 × 猴硐貓村' },
+  { id: 'NTP-23', name: '平溪特區・天燈光子', x: 430, z: 160, w: 85, h: 85, col: '#f472b6', desc: '十分瀑布 × 平溪鐵道 × 全息光子天燈' },
+  { id: 'NTP-24', name: '雙溪特區・清流綠境', x: 490, z: 220, w: 85, h: 85, col: '#22c55e', desc: '雙溪低碳示範特區 × 虎豹潭 × 牡丹古道' },
+  { id: 'NTP-25', name: '貢寮特區・極東海洋', x: 560, z: 210, w: 90, h: 90, col: '#38bdf8', desc: '三貂角燈塔 × 福隆海水浴場 × 洋流發電基地' },
+  { id: 'NTP-26', name: '金山特區・北海巨浪', x: -150, z: -420, w: 95, h: 85, col: '#0284c7', desc: '金山老街 × 燭臺雙嶼 × 溫泉海岸' },
+  { id: 'NTP-27', name: '萬里特區・野柳光岩', x: 70, z: -420, w: 95, h: 85, col: '#00f0ff', desc: '女王頭地質 × 翡翠灣星港 × 北海岸公路' },
+  { id: 'NTP-28', name: '石門特區・極北風能', x: -220, z: -450, w: 90, h: 80, col: '#38bdf8', desc: '富貴角燈塔 × 石門風力發電陣列 × 老梅石槽' },
+  { id: 'NTP-29', name: '三芝特區・櫻色光廊', x: -290, z: -410, w: 90, h: 80, col: '#06b6d4', desc: '淺水灣 × 飛碟屋遺址 × 北海岸藝術水岸' }
 ];
 
-/* ─── 4. 1:1 還原真實雙北街廓拓撲 ✕ 連鎖品牌門市資料庫 (50% 剪裁法則) ─── */
+/* ─── 4. 1:1 還原真實雙北街廓拓撲 × 連鎖品牌門市資料庫 (50% 剪裁法則) ─── */
 // 互動地標點位 (留存店家與市場 100% 精確對齊現實路名、門牌號碼與街區相對位置，全圖超過 110+ 處真實點位)
 const interactables = [
   {"id": "station_bldg", "x": 0, "z": -70, "w": 64, "d": 32, "r": 8.5, "type": "station", "name": "台北車站大樓", "label": "調查 台北車站大樓"},
@@ -258,11 +258,11 @@ const interactables = [
   {"id": "seven_xm_zh", "x": -145, "z": 10, "w": 24, "d": 20, "r": 8.0, "type": "seven", "name": "7-Eleven 統一超商 (西門中華店)", "address": "萬華區中華路一段 144 號", "label": "進入 7-Eleven (西門中華店)"},
   {"id": "fmart_wc", "x": -205, "z": 15, "w": 24, "d": 20, "r": 8.0, "type": "familymart", "name": "全家便利商店 (西門武昌店)", "address": "萬華區武昌街二段 37 號", "label": "進入全家 (西門武昌店)"},
   {"id": "coco_xm", "x": -175, "z": 40, "w": 24, "d": 20, "r": 8.0, "type": "coco", "name": "CoCo 都可 (西門町店)", "address": "萬華區武昌街二段 4 號", "label": "購買 CoCo 手搖飲 (西門町店)"},
-  {"id": "market_xm", "x": -135, "z": 52, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "西門市場 ✕ 紅樓文創市集", "address": "萬華區成都路 10 號", "label": "進入 西門市場/紅樓文創市集 (潮流古著與點心)"},
+  {"id": "market_xm", "x": -135, "z": 52, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "西門市場 × 紅樓文創市集", "address": "萬華區成都路 10 號", "label": "進入 西門市場/紅樓文創市集 (潮流古著與點心)"},
   {"id": "wanjiafu_cs", "x": -185, "z": 80, "w": 24, "d": 20, "r": 9.5, "type": "wanjiafu", "name": "樂家康 (萬華長沙店)", "address": "萬華區長沙街二段 110 號", "label": "進入樂家康 (萬華長沙店)"},
   {"id": "wanjiafu_gl_flagship", "x": -140, "z": 95, "w": 32, "d": 24, "r": 11.0, "type": "wanjiafu", "name": "萬家福 桂林旗艦店 (24H量販店)", "address": "萬華區桂林路 1 號", "isFlagship": true, "label": "進入萬家福桂林旗艦店 (24H量販店)"},
   {"id": "fmart_circle", "x": -95, "z": -45, "w": 24, "d": 20, "r": 8.0, "type": "familymart", "name": "全家便利商店 (建成圓環店)", "address": "大同區重慶北路二段 12 號", "label": "進入全家 (建成圓環店)"},
-  {"id": "market_nx", "x": -55, "z": -95, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "建成圓環 ✕ 寧夏觀光夜市", "address": "大同區寧夏路民生西路口", "label": "進入 寧夏觀光夜市 (鹽酥雞 / 潤餅 / 章魚燒)"},
+  {"id": "market_nx", "x": -55, "z": -95, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "建成圓環 × 寧夏觀光夜市", "address": "大同區寧夏路民生西路口", "label": "進入 寧夏觀光夜市 (鹽酥雞 / 潤餅 / 章魚燒)"},
   {"id": "seven_circle", "x": -55, "z": -145, "w": 24, "d": 20, "r": 8.0, "type": "seven", "name": "7-Eleven 統一超商 (寧夏夜市店)", "address": "大同區民生西路 188 號", "label": "進入 7-Eleven (寧夏夜市店)"},
   {"id": "wanjiafu_cq_flagship", "x": -100, "z": -115, "w": 32, "d": 24, "r": 11.0, "type": "wanjiafu", "name": "萬家福 重慶旗艦店 (雙層大賣場)", "address": "大同區重慶北路二段 171 號", "isFlagship": true, "label": "進入萬家福重慶旗艦店 (大賣場)"},
   {"id": "wanjiafu_cq_store", "x": -95, "z": -175, "w": 24, "d": 20, "r": 9.5, "type": "wanjiafu", "name": "樂家康 (重慶北店)", "address": "大同區重慶北路三段 154 號", "label": "進入樂家康 (重慶北店)"},
@@ -290,7 +290,7 @@ const interactables = [
   {"id": "wanjiafu_gt", "x": 55, "z": 135, "w": 24, "d": 20, "r": 9.5, "type": "wanjiafu", "name": "樂家康 (古亭和平店)", "address": "中正區和平西路一段 28 號", "label": "進入樂家康 (古亭和平店)"},
   {"id": "seven_rf", "x": 55, "z": 185, "w": 24, "d": 20, "r": 8.0, "type": "seven", "name": "7-Eleven 統一超商 (羅斯福師大店)", "address": "中正區羅斯福路二段 88 號", "label": "進入 7-Eleven (羅斯福師大店)"},
   {"id": "wanjiafu_sd", "x": 105, "z": 135, "w": 24, "d": 20, "r": 9.5, "type": "wanjiafu", "name": "樂家康 (師大龍泉店)", "address": "大安區師大路 39 號", "label": "進入樂家康 (師大店)"},
-  {"id": "market_sd", "x": 105, "z": 185, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "師大夜市 ✕ 龍泉傳統市場", "address": "大安區師大路 49 巷", "label": "進入 師大夜市/龍泉市場 (生煎包 / 鹽水雞 / 滷味)"},
+  {"id": "market_sd", "x": 105, "z": 185, "w": 28, "d": 24, "r": 9.5, "type": "market", "name": "師大夜市 × 龍泉傳統市場", "address": "大安區師大路 49 巷", "label": "進入 師大夜市/龍泉市場 (生煎包 / 鹽水雞 / 滷味)"},
   {"id": "fmart_da", "x": 155, "z": 65, "w": 24, "d": 20, "r": 8.0, "type": "familymart", "name": "全家便利商店 (大安信義店)", "address": "大安區信義路三段 102 號", "label": "進入全家 (大安信義店)"},
   {"id": "coco_da", "x": 155, "z": 125, "w": 24, "d": 20, "r": 8.0, "type": "coco", "name": "CoCo 都可 (大安復興店)", "address": "大安區復興南路一段 150 號", "label": "購買 CoCo 手搖飲 (大安店)"},
   {"id": "seven_dh_south", "x": 155, "z": 185, "w": 24, "d": 20, "r": 8.0, "type": "seven", "name": "7-Eleven 統一超商 (敦南科技店)", "address": "大安區敦化南路二段 77 號", "label": "進入 7-Eleven (敦南科技店)"},
@@ -311,7 +311,7 @@ const interactables = [
   {"id": "seven_dh_2", "x": -185, "z": -80, "w": 24, "d": 20, "r": 8.0, "type": "seven", "name": "7-Eleven 統一超商 (大稻埕迪化二店)", "address": "大同區迪化街一段 82 號", "label": "進入 7-Eleven (迪化二店)"},
   {"id": "fmart_sd_lq", "x": 105, "z": 155, "w": 24, "d": 20, "r": 8.0, "type": "familymart", "name": "全家便利商店 (師大龍泉店)", "address": "大安區師大路 59 號", "label": "進入全家 (師大龍泉店)"},
   {"id": "wanjiafu_cq_north", "x": -85, "z": -145, "w": 24, "d": 20, "r": 9.5, "type": "wanjiafu", "name": "樂家康 (大同重慶北店)", "address": "大同區重慶北路三段 88 號", "label": "進入樂家康 (重慶北店)"},
-  {"id": "landmark_jf_gate", "x": 60, "z": 108, "w": 18, "d": 18, "r": 9.0, "type": "landmark", "name": "國定古蹟 景福門 (東門圓環)", "address": "中正區中山南路 ✕ 凱達格蘭大道口", "label": "瞻仰 景福門古蹟 (台北府城東門)"},
+  {"id": "landmark_jf_gate", "x": 60, "z": 108, "w": 18, "d": 18, "r": 9.0, "type": "landmark", "name": "國定古蹟 景福門 (東門圓環)", "address": "中正區中山南路 × 凱達格蘭大道口", "label": "瞻仰 景福門古蹟 (台北府城東門)"},
   {"id": "landmark_museum", "x": -67.5, "z": 66, "w": 24, "d": 16, "r": 9.0, "type": "landmark", "name": "國立臺灣博物館", "address": "中正區襄陽路 2 號 (二二八公園北側)", "label": "參觀 國立臺灣博物館 (希臘多立克式宮殿與百年銅頂)"},
   {"id": "landmark_lin_garden", "x": -195, "z": 210, "w": 24, "d": 20, "r": 9.0, "type": "landmark", "name": "國定古蹟 林本源園邸 (林家花園)", "address": "板橋區西門街 9 號 (府中生活圈)", "label": "漫遊 林家花園 (百年江南庭園與來青閣)"}
 ];
@@ -366,10 +366,10 @@ if (typeof SHUANGBEI_REAL_PARKS !== 'undefined') {
 }
 
 // ─── 雙北真實路網幹線公車系統 (Real Route Bus Waypoint Network) ───
-// 307 幹線公車真實路線 (板橋府中 ✕ 學府生活圈 ✕ 萬華西門町 ✕ 台北車站專用道 ✕ 中山市場 ✕ 松江南京 ✕ 南京復興)
+// 307 幹線公車真實路線 (板橋府中 × 學府生活圈 × 萬華西門町 × 台北車站專用道 × 中山市場 × 松江南京 × 南京復興)
 const bus307Route = [
   // 1. 板橋府中商圈 (文化路一段 / 府中路)
-  { x: -175, z: 195, stopName: '板橋府中站 (文化路一段)', street: '板橋・文化路一段 ✕ 府中商圈' },
+  { x: -175, z: 195, stopName: '板橋府中站 (文化路一段)', street: '板橋・文化路一段 × 府中商圈' },
   { x: -150, z: 195, street: '板橋・文化路一段' },
   // 2. 板橋學府路一段 (海山生活圈)
   { x: -150, z: 168, stopName: '學府路一段站 (海山生活圈)', street: '板橋・學府路一段 1:1商圈' },
@@ -381,7 +381,7 @@ const bus307Route = [
   { x: -152, z: 75,  street: '萬華・中華路一段林蔭道' },
   { x: -152, z: 25,  stopName: '捷運西門站 (中華路一段)', street: '萬華・西門町中華路' },
   // 5. 中華路左轉忠孝西路
-  { x: -152, z: -2,  street: '萬華・中華路 ✕ 忠孝西路口' },
+  { x: -152, z: -2,  street: '萬華・中華路 × 忠孝西路口' },
   // 6. 忠孝西路中央公車專用道 (東行)
   { x: -92,  z: -2,  street: '中正・忠孝西路 (重慶南路口)' },
   { x: -20,  z: -2,  stopName: '台北車站(忠孝)公車專用道', street: '中正・忠孝西路中央專用道' },
@@ -394,8 +394,8 @@ const bus307Route = [
   { x: 72,   z: -97, stopName: '捷運中山站 (南京西路口)', street: '中山・南京西路商圈' },
   // 10. 南京東路金融商圈 (東行)
   { x: 120,  z: -97, street: '中山・南京東路一段 (林森商圈)' },
-  { x: 155,  z: -97, stopName: '捷運松江南京站 (南京東路二段)', street: '中山・南京東路 ✕ 松江路' },
-  { x: 185,  z: -97, stopName: '捷運南京復興站 (折返點)', street: '中山・南京東路三段 ✕ 復興北路' },
+  { x: 155,  z: -97, stopName: '捷運松江南京站 (南京東路二段)', street: '中山・南京東路 × 松江路' },
+  { x: 185,  z: -97, stopName: '捷運南京復興站 (折返點)', street: '中山・南京東路三段 × 復興北路' },
 
   // ─── 返程 (西向與南向車道，靠右行駛) ───
   // 11. 南京東路西行
@@ -406,13 +406,13 @@ const bus307Route = [
   { x: 84,  z: -92, stopName: '捷運中山站 (南行)', street: '中山・中山北路一段' },
   { x: 84,  z: -45, stopName: '中山市場站 (南行)', street: '中山・中山北路林蔭大道' },
   // 13. 中山北路右轉忠孝西路
-  { x: 84,  z: 2,   street: '中正・中山北路 ✕ 忠孝西路口' },
+  { x: 84,  z: 2,   street: '中正・中山北路 × 忠孝西路口' },
   // 14. 忠孝西路公車專用道西行
   { x: 35,   z: 2,   street: '中正・忠孝西路 (公園路口)' },
   { x: -20,  z: 2,   stopName: '台北車站(忠孝)公車專用道 (西行)', street: '中正・忠孝西路中央專用道' },
   { x: -92,  z: 2,   street: '中正・忠孝西路 (重慶南路口)' },
   // 15. 忠孝西路左轉中華路一段 (南行)
-  { x: -142, z: 2,   street: '萬華・中華路 ✕ 忠孝西路口' },
+  { x: -142, z: 2,   street: '萬華・中華路 × 忠孝西路口' },
   { x: -142, z: 25,  stopName: '捷運西門站 (南行)', street: '萬華・中華路一段' },
   { x: -142, z: 75,  street: '萬華・中華路一段 (西門町商圈)' },
   // 15.5 華翠大橋跨新店溪 (跨市大橋南行段)
@@ -423,17 +423,17 @@ const bus307Route = [
   { x: -142, z: 195, street: '板橋・文化路一段' }
 ];
 
-// 中山幹線公車真實路線 (晴光商圈 ✕ 雙連市場 ✕ 中山站 ✕ 台北車站公園路 ✕ 中正紀念堂 ✕ 師大夜市)
+// 中山幹線公車真實路線 (晴光商圈 × 雙連市場 × 中山站 × 台北車站公園路 × 中正紀念堂 × 師大夜市)
 const busZhongshanRoute = [
-  { x: 72, z: -195, stopName: '晴光商圈站 (雙城街口)', street: '中山・晴光商圈 ✕ 雙城街' },
-  { x: 72, z: -140, stopName: '雙連傳統市場站 (民生西路口)', street: '中山・民生西路 ✕ 雙連市場' },
-  { x: 72, z: -95,  stopName: '捷運中山站 (南京西路)', street: '中山・中山北路 ✕ 南京西路' },
-  { x: 72, z: -45,  stopName: '中山市場站 (長安西路口)', street: '中山・長安西路 ✕ 中山市場' },
+  { x: 72, z: -195, stopName: '晴光商圈站 (雙城街口)', street: '中山・晴光商圈 × 雙城街' },
+  { x: 72, z: -140, stopName: '雙連傳統市場站 (民生西路口)', street: '中山・民生西路 × 雙連市場' },
+  { x: 72, z: -95,  stopName: '捷運中山站 (南京西路)', street: '中山・中山北路 × 南京西路' },
+  { x: 72, z: -45,  stopName: '中山市場站 (長安西路口)', street: '中山・長安西路 × 中山市場' },
   { x: 72, z: 0,    street: '中正・忠孝西路口 (行政院)' },
-  { x: 48, z: 25,   stopName: '台北車站 (公園路站)', street: '中正・公園路 ✕ 捷運 M8 出口' },
-  { x: 48, z: 75,   stopName: '中正紀念堂 (中山南路)', street: '中正・中山南路 ✕ 紀念堂' },
+  { x: 48, z: 25,   stopName: '台北車站 (公園路站)', street: '中正・公園路 × 捷運 M8 出口' },
+  { x: 48, z: 75,   stopName: '中正紀念堂 (中山南路)', street: '中正・中山南路 × 紀念堂' },
   { x: 78, z: 135,  stopName: '古亭和平站 (和平西路口)', street: '中正・和平西路一段' },
-  { x: 78, z: 185,  stopName: '師大夜市/龍泉站 (師大路口)', street: '大安・師大夜市 ✕ 龍泉市場' },
+  { x: 78, z: 185,  stopName: '師大夜市/龍泉站 (師大路口)', street: '大安・師大夜市 × 龍泉市場' },
   // 返程 (北行)
   { x: 84, z: 185,  street: '大安・師大路 (北行)' },
   { x: 84, z: 135,  stopName: '古亭和平站 (北行)', street: '中正・和平西路一段' },
@@ -481,10 +481,10 @@ const bus299Route = [
 // 656 幹線公車真實路線 (德霖科大 ⇄ 海山商圈 ⇄ 板橋學府路一段 1:1 商圈 ⇄ 府中 ⇄ 萬華西門 ⇄ 台北車站 ⇄ 臺大醫院)
 const bus656Route = [
   // 1. 土城德霖科大端點總站
-  { x: -160, z: 235, stopName: '德霖科技大學總站', street: '土城・青雲路 ✕ 德霖科大' },
+  { x: -160, z: 235, stopName: '德霖科技大學總站', street: '土城・青雲路 × 德霖科大' },
   { x: -155, z: 215, stopName: '清水國小站', street: '土城・清水路' },
   // 2. 土城海山商圈
-  { x: -150, z: 195, stopName: '捷運海山站 (裕民路)', street: '土城・裕民路 ✕ 學府路口' },
+  { x: -150, z: 195, stopName: '捷運海山站 (裕民路)', street: '土城・裕民路 × 學府路口' },
   // 3. 板橋學府路一段 (海山生活圈 1:1 核心商圈，樂家康超市門前)
   { x: -150, z: 168, stopName: '板橋學府路一段 (樂家康超市門前)', street: '板橋・學府路一段 (1:1商圈核心)' },
   // 4. 新板特區縣民大道
@@ -498,7 +498,7 @@ const bus656Route = [
   { x: -20,  z: -2,  stopName: '台北車站(忠孝專用道)', street: '中正・忠孝西路中央專用道' },
   { x: 35,   z: -2,  street: '中正・忠孝西路 (公園路口)' },
   // 8. 臺大醫院端點站
-  { x: 48,   z: 35,  stopName: '捷運臺大醫院站 (常德街口)', street: '中正・公園路 ✕ 常德街' },
+  { x: 48,   z: 35,  stopName: '捷運臺大醫院站 (常德街口)', street: '中正・公園路 × 常德街' },
 
   // ─── 656 返程 (南向與西向車道，靠右行駛接續巡航) ───
   { x: 54,   z: 35,  stopName: '捷運臺大醫院站 (返程發車)', street: '中正・公園路' },
@@ -518,10 +518,10 @@ const bus9006Route = [
   { x: 185, z: -220, stopName: '基隆火車站 (港西街國道總站)', street: '基隆・港西街總站' },
   { x: 155, z: -175, street: '國道一號・大業隧道走廊' },
   { x: 110, z: -140, street: '國道一號・圓山交流道' },
-  { x: 72,  z: -140, stopName: '圓山轉運站 (捷運圓山站)', street: '大同・庫倫街 ✕ 捷運圓山' },
-  { x: 72,  z: -95,  stopName: '捷運民權西路站', street: '大同・承德路 ✕ 民權西路' },
+  { x: 72,  z: -140, stopName: '圓山轉運站 (捷運圓山站)', street: '大同・庫倫街 × 捷運圓山' },
+  { x: 72,  z: -95,  stopName: '捷運民權西路站', street: '大同・承德路 × 民權西路' },
   { x: 72,  z: -45,  stopName: '中山市場 (長安西路)', street: '中山・中山北路一段' },
-  { x: 0,   z: -25,  stopName: '台北車站 (承德/鄭州路口)', street: '中正・鄭州路 ✕ 台北車站' },
+  { x: 0,   z: -25,  stopName: '台北車站 (承德/鄭州路口)', street: '中正・鄭州路 × 台北車站' },
   { x: -152, z: 25,  stopName: '捷運西門站 (西門端點)', street: '萬華・中華路一段' },
 
   // 返程 (往基隆)
@@ -1141,22 +1141,33 @@ function drawRotatedMrtTrain(train) {
   ctx.fillStyle = '#cbd5e1';
   ctx.fillRect(-trainW / 4, -trainD / 4, trainW / 2, trainD / 2);
 
-  // 7. 車頭 LED 路線發光看板
-  ctx.fillStyle = '#0f172a';
-  drawSafeRoundRect(ctx, -trainW / 3, -trainD / 2 - 6 * scale, trainW * 0.66, 5 * scale, 2 * scale);
-  ctx.fill();
-  ctx.strokeStyle = train.themeColor;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.fillStyle = train.isStopped ? '#fbbf24' : '#38bdf8';
-  ctx.font = `bold ${Math.max(8, Math.round(7.5 * scale))}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const displayLabel = train.isStopped ? `🚊 停靠[${train.currentStation}]` : train.ledText;
-  ctx.fillText(displayLabel, 0, -trainD / 2 - 3.5 * scale);
-
   ctx.restore();
+
+  // 7. 精簡水平列車標籤膠囊（避免旋轉放大遮擋地圖與案件標籤）
+  if (scale >= 2.2 && scale <= 24) {
+    const shortStation = String(train.currentStation || '').replace(/\(.*?\)/g, '').trim();
+    const shortLabel = train.isStopped
+      ? `🚇 ${train.lineCode} 停靠${shortStation}`
+      : `🚇 ${train.lineCode} ${train.trainNo ? '#' + train.trainNo : '列車'}`;
+    ctx.save();
+    ctx.font = 'bold 10.5px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    const textW = Math.min(132, Math.ceil(ctx.measureText(shortLabel).width));
+    const pillW = textW + 12;
+    const pillH = 18;
+    const px = cx - pillW / 2;
+    const py = cz - Math.max(14, trainD * 0.75) - pillH;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    drawSafeRoundRect(ctx, px, py, pillW, pillH, 9);
+    ctx.fill();
+    ctx.strokeStyle = train.themeColor || '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = train.isStopped ? '#fbbf24' : '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(shortLabel, cx, py + pillH / 2 + 0.5, 130);
+    ctx.restore();
+  }
 }
 
 // ──────────────────────────────────────────
@@ -1311,22 +1322,33 @@ function drawRotatedTraTrain(train) {
   drawSafeRoundRect(ctx, trainW / 2 - 4.5 * scale, -trainD / 2 + 1.0 * scale, 4.0 * scale, trainD - 2.0 * scale, 1.5 * scale);
   ctx.fill();
 
-  // 6. 頂部 LED 標牌
-  ctx.fillStyle = '#0f172a';
-  drawSafeRoundRect(ctx, -trainW / 3, -trainD / 2 - 6 * scale, trainW * 0.66, 5 * scale, 2 * scale);
-  ctx.fill();
-  ctx.strokeStyle = train.accentColor || '#38bdf8';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.fillStyle = train.isStopped ? '#fbbf24' : '#38bdf8';
-  ctx.font = `bold ${Math.max(8, Math.round(7.5 * scale))}px sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const displayLabel = train.isStopped ? `🚆 停靠[${train.currentStation}]` : train.ledText;
-  ctx.fillText(displayLabel, 0, -trainD / 2 - 3.5 * scale);
-
   ctx.restore();
+
+  // 6. 精簡水平臺鐵列車標籤膠囊（避免旋轉放大遮擋地圖與案件標籤）
+  if (scale >= 2.2 && scale <= 24) {
+    const shortStation = String(train.currentStation || '').replace(/\(.*?\)/g, '').trim();
+    const shortLabel = train.isStopped
+      ? `🚆 停靠${shortStation}`
+      : `🚆 ${train.lineName ? train.lineName.slice(0, 10) : '臺鐵列車'}`;
+    ctx.save();
+    ctx.font = 'bold 10.5px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    const textW = Math.min(132, Math.ceil(ctx.measureText(shortLabel).width));
+    const pillW = textW + 12;
+    const pillH = 18;
+    const px = cx - pillW / 2;
+    const py = cz - Math.max(14, trainD * 0.75) - pillH;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    drawSafeRoundRect(ctx, px, py, pillW, pillH, 9);
+    ctx.fill();
+    ctx.strokeStyle = train.accentColor || '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = train.isStopped ? '#fbbf24' : '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(shortLabel, cx, py + pillH / 2 + 0.5, 130);
+    ctx.restore();
+  }
 }
 
 // 雙北街頭行人 NPC (Pedestrians)
@@ -1500,16 +1522,25 @@ function updateGhostDroneHUD() {
       }
     }
     // 特殊微觀地標精準補充
-    if (camera.z >= 95 && camera.z <= 126 && camera.x <= -100) name = "🌉 萬華/板橋・新店溪 ✕ 華翠大橋 ✕ 華江橋 (跨市橋樑)";
-    else if (camera.x <= -30 && camera.z >= 155 && camera.z <= 190) name = "🏫 板橋區・學府路一段 (1:1 真實商圈) ✕ 樂家康便利購";
-    else if (camera.x <= -125 && camera.z >= 0 && camera.z < 95) name = "🎮 萬華區・西門町徒步區 ✕ 萬家福桂林旗艦店";
-    else if (camera.x >= -35 && camera.x <= 35 && camera.z >= -10 && camera.z <= 30) name = "🏛️ 中正區・台北車站站前核心 ✕ 忠孝西路一段";
-    if (name !== lastHudDistrict) { distEl.innerText = name; lastHudDistrict = name; }
+    if (camera.z >= 95 && camera.z <= 126 && camera.x <= -100) name = "🌉 萬華/板橋・新店溪 × 華翠大橋 × 華江橋 (跨市橋樑)";
+    else if (camera.x <= -30 && camera.z >= 155 && camera.z <= 190) name = "🏫 板橋區・學府路一段 (1:1 真實商圈) × 樂家康便利購";
+    else if (camera.x <= -125 && camera.z >= 0 && camera.z < 95) name = "🎮 萬華區・西門町徒步區 × 萬家福桂林旗艦店";
+    else if (camera.x >= -35 && camera.x <= 35 && camera.z >= -10 && camera.z <= 30) name = "🏛️ 中正區・台北車站站前核心 × 忠孝西路一段";
+    if (name !== lastHudDistrict) {
+      distEl.innerText = name;
+      lastHudDistrict = name;
+      const locEl = document.getElementById('locationText');
+      if (locEl && gameState.isGhostMode) {
+        const cleanLoc = String(name).replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '').split('｜')[0].trim();
+        locEl.innerText = cleanLoc || name;
+        gameState.currentLocationName = cleanLoc || name;
+      }
+    }
   }
 }
 
 /**
- * 玩家平滑位移運算 (支援幽靈自由巡航模式 ✕ 地面角色雙速衝刺模式)
+ * 玩家平滑位移運算 (支援幽靈自由巡航模式 × 地面角色雙速衝刺模式)
  */
 function updateMovement() {
   if (gameState.inTransit) {
@@ -1792,7 +1823,7 @@ function disembarkTransit() {
   }
 }
 
-/* ─── 8. 現代 2D/2.5D 動漫都會冒險渲染核心 (Retina HiDPI ✕ Y-Sorting 深度分層) ─── */
+/* ─── 8. 現代 2D/2.5D 動漫都會冒險渲染核心 (Retina HiDPI × Y-Sorting 深度分層) ─── */
 function renderScene() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   const cssW = window.innerWidth;
@@ -1950,7 +1981,7 @@ function renderScene() {
 
   // ──────────────────────────────────────────
   // 第 0.3 層：雙北全境 29+12 行政特區賽博全息晶片板塊 (All 41 Greater Taipei Sectors)
-  // 【完整涵蓋：臺北市 12 區 ✕ 新北市全境 29 行政區，絕無遺漏！】
+  // 【完整涵蓋：臺北市 12 區 × 新北市全境 29 行政區，絕無遺漏！】
   // ──────────────────────────────────────────
 
   // 繪製 41 大特區之賽博全像板塊與邊界微流光 (僅在宏觀/中觀視角 scale <= 7.5 時繪製，特寫時全面隱藏以徹底消除「看到很多區塊」！)
@@ -2413,7 +2444,7 @@ function renderScene() {
     ctx.fillStyle = '#38bdf8';
     ctx.font = `bold ${Math.max(9, scale * 0.45)}px sans-serif`;
     ctx.textAlign = 'center';
-    ctx.fillText('🌊 淡水老街金色水岸 ✕ 八里左岸', screenX(-225), screenZ(-320));
+    ctx.fillText('🌊 淡水老街金色水岸 × 八里左岸', screenX(-225), screenZ(-320));
   }
 
   // ──────────────────────────────────────────
@@ -2556,7 +2587,7 @@ function renderScene() {
   ctx.fillStyle = '#f59e0b';
   ctx.fillRect(screenX(-220), screenZ(-48.4), 440 * scale, 0.8 * scale);
 
-  // (4.5) 市民大道一段 (市民高架橋 ✕ 台北車站北側大道, z: -26, 寬 22m)
+  // (4.5) 市民大道一段 (市民高架橋 × 台北車站北側大道, z: -26, 寬 22m)
   ctx.fillStyle = '#111827';
   ctx.fillRect(screenX(-220), screenZ(-37), 440 * scale, 22 * scale);
   ctx.fillStyle = '#f59e0b';
@@ -2670,7 +2701,7 @@ function renderScene() {
   ctx.fillStyle = '#2d3748';
   ctx.fillRect(screenX(-220), screenZ(88), 295 * scale, 20 * scale);
 
-  // (8.5) 凱達格蘭大道 ✕ 愛國西路 (z: 112, 寬 24m)
+  // (8.5) 凱達格蘭大道 × 愛國西路 (z: 112, 寬 24m)
   ctx.fillStyle = '#1e242d';
   ctx.fillRect(screenX(-140), screenZ(100), 220 * scale, 24 * scale);
   ctx.fillStyle = '#f59e0b';
@@ -2770,10 +2801,10 @@ function renderScene() {
   ctx.fillRect(screenX(-185), screenZ(120), 24 * scale, 100 * scale);
   ctx.fillRect(screenX(-155), screenZ(120), 24 * scale, 100 * scale);
 
-  // 3. 雙北天然地理界線：淡水河 ✕ 新店溪 ✕ 跨市地標大橋 (Tamsui River, Xindian River & Inter-City Bridges)
+  // 3. 雙北天然地理界線：淡水河 × 新店溪 × 跨市地標大橋 (Tamsui River, Xindian River & Inter-City Bridges)
   const waveOffset = (Date.now() / 300) % 12;
 
-  // (1) 淡水河主河道 (大同區 ✕ 萬華區西側，x: -220 ~ -195, z: -220 ~ 20)
+  // (1) 淡水河主河道 (大同區 × 萬華區西側，x: -220 ~ -195, z: -220 ~ 20)
   ctx.fillStyle = '#0284c7';
   ctx.fillRect(screenX(-220), screenZ(-220), 25 * scale, 240 * scale);
   ctx.fillStyle = '#38bdf8';
@@ -2795,7 +2826,7 @@ function renderScene() {
   ctx.textAlign = 'center';
   ctx.fillText('忠孝橋 (往三重)', screenX(-208), screenZ(2.5));
 
-  // (3) 新店溪天然界河 (萬華區 ✕ 板橋區天然分界，x: -220 ~ -110, z: 98 ~ 124)
+  // (3) 新店溪天然界河 (萬華區 × 板橋區天然分界，x: -220 ~ -110, z: 98 ~ 124)
   // 北側：萬華雙園河濱綠帶；南側：板橋江子翠河濱綠帶
   ctx.fillStyle = '#14532d';
   ctx.fillRect(screenX(-220), screenZ(95), 115 * scale, 3 * scale);
@@ -2867,12 +2898,12 @@ function renderScene() {
     }
   }
 
-  // 中山北路 ✕ 忠孝西路 綠斑馬線
+  // 中山北路 × 忠孝西路 綠斑馬線
   drawGreenZebraCrossing(54, -18, 6, 36, true);
   drawGreenZebraCrossing(96, -18, 6, 36, true);
-  // 館前路 ✕ 忠孝西路
+  // 館前路 × 忠孝西路
   drawGreenZebraCrossing(-43, 17, 24, 6, false);
-  // 重慶南路 ✕ 忠孝西路
+  // 重慶南路 × 忠孝西路
   drawGreenZebraCrossing(-104, 17, 24, 6, false);
   // 板橋學府路一段路口斑馬線
   drawGreenZebraCrossing(-62, 154, 6, 28, true);
@@ -2904,8 +2935,8 @@ function renderScene() {
   }
 
   // 台北核心幹道路標
-  drawTaiwanRoadSign('🛣️ 忠孝西路一段 ✕ 公車專用道', 0, -1);
-  drawTaiwanRoadSign('🛣️ 忠孝東路 (東區商圈 ✕ 市府)', 180, 0);
+  drawTaiwanRoadSign('🛣️ 忠孝西路一段 × 公車專用道', 0, -1);
+  drawTaiwanRoadSign('🛣️ 忠孝東路 (東區商圈 × 市府)', 180, 0);
   drawTaiwanRoadSign('🛣️ 中山北路一段・樟樹林蔭大道', 78, -30);
   drawTaiwanRoadSign('🛣️ 重慶南路一段・書店街', -92, 50);
   drawTaiwanRoadSign('🛣️ 中華路一段・西門町徒步區', -145, 40);
@@ -3163,7 +3194,7 @@ function renderScene() {
   // (2.1) 國立臺灣博物館 (228公園北側・希臘多立克式宮殿與百年銅頂)
   drawCityBlockBuilding(-68, 60, 22, 14, '#334155', '國立臺灣博物館 (希臘多立克式宮殿)');
 
-  // (2.2) 國定古蹟 景福門 (東門圓環 ✕ 凱達格蘭大道 ✕ 中山南路)
+  // (2.2) 國定古蹟 景福門 (東門圓環 × 凱達格蘭大道 × 中山南路)
   if (isInViewport(60, 110, 30)) {
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
@@ -3211,7 +3242,7 @@ function renderScene() {
   drawCityBlockBuilding(-75, 175, 24, 18, '#292524', '學府社區生活大廈');
   drawCityBlockBuilding(-15, 175, 22, 18, '#334155', '重慶學府商務華廈');
 
-  // (6) 東區金融商圈大樓 (松江南京 ✕ 復興)
+  // (6) 東區金融商圈大樓 (松江南京 × 復興)
   drawCityBlockBuilding(135, -95, 22, 28, '#1e293b', '松江金融總部');
   drawCityBlockBuilding(175, -95, 22, 28, '#1e3a8a', '復興南京科技大樓');
   drawCityBlockBuilding(135, -145, 22, 28, '#334155', '長春商業大廈');
@@ -3222,7 +3253,7 @@ function renderScene() {
   drawCityBlockBuilding(55, -80, 20, 22, '#334155', '南京西路精品名品館');
   drawCityBlockBuilding(95, -80, 20, 22, '#1e293b', '中山晶華生活圈');
 
-  // (8) 大稻埕迪化街 百年巴洛克仿古街屋 ✕ 霞海城隍廟
+  // (8) 大稻埕迪化街 百年巴洛克仿古街屋 × 霞海城隍廟
   drawCityBlockBuilding(-185, -75, 18, 16, '#991b1b', '台北霞海城隍廟 (百年香火)');
   drawCityBlockBuilding(-175, -95, 20, 24, '#78350f', '迪化街百年南北貨行');
   drawCityBlockBuilding(-135, -95, 20, 24, '#7c2d12', '大稻埕漢藥老茶棧');
@@ -3440,7 +3471,7 @@ function renderScene() {
   // 【落實委託人指示：我要的是它的樣式，而不是在下面寫個它的名字。放大到一定程度才顯示，不然畫面會很擠】
   // ──────────────────────────────────────────
 
-  // 🟢 7-Eleven 官方經典標誌 (綠框橘白紅 '7' ✕ 'ELEVEN')
+  // 🟢 7-Eleven 官方經典標誌 (綠框橘白紅 '7' × 'ELEVEN')
   function drawSevenElevenLogo(ctx, cx, cy, w, h) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -3681,7 +3712,7 @@ function renderScene() {
     ctx.restore();
   }
 
-  // 🛒 全球正統萬家福/樂家康官方向量標誌 (WanJiaFu / LeJiaKang Dual-Color Diamond ✕ Negative White 'C')
+  // 🛒 全球正統萬家福/樂家康官方向量標誌 (WanJiaFu / LeJiaKang Dual-Color Diamond × Negative White 'C')
   let carrefourRedPath2D = null;
   let carrefourBluePath2D = null;
   if (typeof Path2D !== 'undefined') {
@@ -4118,7 +4149,7 @@ function renderScene() {
     drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'cosmed', '#f57200');
   }
 
-  // (4) 🛒 萬家福 WanJiaFu ✕ 樂家康 LeJiaKang (旗艦量販 ✕ 便利購超市)
+  // (4) 🛒 萬家福 WanJiaFu × 樂家康 LeJiaKang (旗艦量販 × 便利購超市)
   function drawWanjiafuStore(x, z, branchName, isFlagship) {
     const storeW = isFlagship ? 34 : 24;
     const storeH = isFlagship ? 24 : 20;
@@ -4449,7 +4480,7 @@ function renderScene() {
     const mrtLogoR = Math.min(10, Math.max(5, signH * 0.28));
     drawTaipeiMetroLogo(ctx, signX + 16, signY + signH / 2, mrtLogoR);
 
-    // (4b) 路線代表色膠囊 [BL 板南線 藍] ✕ [R 淡水信義線 紅]
+    // (4b) 路線代表色膠囊 [BL 板南線 藍] × [R 淡水信義線 紅]
     const badgeY = signY + (signH - 12) / 2;
     // BL
     ctx.fillStyle = '#0070bd';
@@ -5280,7 +5311,7 @@ let lastNearestId = null;
 let hasPlayedDoorbell = false;
 
 function checkProximityAndLocation() {
-  let currentLoc = "忠孝西路一段 ✕ 館前路口";
+  let currentLoc = "忠孝西路一段 × 館前路口";
   let nearestItem = null;
   let minItemDist = 20;
   let nearest = null;
@@ -5310,14 +5341,14 @@ function checkProximityAndLocation() {
     currentLoc = `${nearestItem.name} (${nearestItem.address || '雙北核心商圈'})`;
   } else {
     // 區域街區名稱備援
-    if (pz > 95 && px < -60) currentLoc = "板橋區・學府路一段 ✕ 新板特區商圈";
-    else if (pz < -60 && px > 30) currentLoc = "中山區・中山北路林蔭大道 ✕ 南京商圈";
-    else if (pz < -60 && px < -60) currentLoc = "大同區・建成圓環 ✕ 寧夏夜市商圈";
-    else if (pz > 15 && px < -90) currentLoc = "萬華/中正・重慶南路書店街 ✕ 西門町商圈";
-    else currentLoc = "中正區・忠孝西路一段 ✕ 台北車站站前廣場";
+    if (pz > 95 && px < -60) currentLoc = "板橋區・學府路一段 × 新板特區商圈";
+    else if (pz < -60 && px > 30) currentLoc = "中山區・中山北路林蔭大道 × 南京商圈";
+    else if (pz < -60 && px < -60) currentLoc = "大同區・建成圓環 × 寧夏夜市商圈";
+    else if (pz > 15 && px < -90) currentLoc = "萬華/中正・重慶南路書店街 × 西門町商圈";
+    else currentLoc = "中正區・忠孝西路一段 × 台北車站站前廣場";
   }
 
-  if (gameState.currentLocationName !== currentLoc) {
+  if (!gameState.isGhostMode && gameState.currentLocationName !== currentLoc) {
     gameState.currentLocationName = currentLoc;
     if (locationText) locationText.innerText = currentLoc;
   }
@@ -5831,7 +5862,7 @@ function openMapModal() { updateQuestProgress(); document.getElementById("mapMod
 function openSettingsModal() { document.getElementById("settingsModal").style.display = "flex"; }
 function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = "none"; }
 
-/* ─── 10b. 萬家福旗艦量販 ✕ 樂家康超市便利購 商品購買邏輯 ─── */
+/* ─── 10b. 萬家福旗艦量販 × 樂家康超市便利購 商品購買邏輯 ─── */
 function buyWanjiafuToast() {
   if (gameState.money < 40) return alert("生活金不足 $40 囉！");
   gameState.money -= 40;
@@ -5910,8 +5941,8 @@ function setBrandRadarFilter(brand) {
     } else if (brand === 'carrefour' || brand === 'wanjiafu' || brand === 'pxmart') {
       banner.style.display = "flex";
       icon.innerText = "🏬";
-      text.innerText = "萬家福 ✕ 樂家康 全雙北量子物流網絡已啟動！旗艦量販與便利購全城跨區互聯！";
-      showNavToast("🏬 萬家福 ✕ 樂家康 量子物流雷達啟動！");
+      text.innerText = "萬家福 × 樂家康 全雙北量子物流網絡已啟動！旗艦量販與便利購全城跨區互聯！";
+      showNavToast("🏬 萬家福 × 樂家康 量子物流雷達啟動！");
       playTone(523, 'triangle', 0.15);
     } else if (brand === 'coco') {
       banner.style.display = "flex";
@@ -5961,55 +5992,55 @@ function jumpToDistrict(distId) {
     camera.x = 78; camera.z = -40; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpZhongshan");
     if (btn) btn.classList.add("highlight");
-    syncDistHud('中山區・中山北路 ✕ 南京商圈');
-    showNavToast("🌳 已跳轉至【中山北路林蔭大道 ✕ 南京商圈】！");
+    syncDistHud('中山區・中山北路 × 南京商圈');
+    showNavToast("🌳 已跳轉至【中山北路林蔭大道 × 南京商圈】！");
   } else if (distId === 'chongqing_ximen') {
     camera.x = -145; camera.z = 25; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpXimen") || document.getElementById("btnJumpChongqing");
     if (btn) btn.classList.add("highlight");
     syncDistHud('萬華區・西門町徒步商圈');
-    showNavToast("📚 已跳轉至【重慶南路書街 ✕ 西門町商圈】！");
+    showNavToast("📚 已跳轉至【重慶南路書街 × 西門町商圈】！");
   } else if (distId === 'daan_park') {
     camera.x = 120; camera.z = 80; camera.targetScale = 14;
     const btn = document.getElementById("btnJumpDaan");
     if (btn) btn.classList.add("highlight");
     syncDistHud('大安區・大安森林公園');
-    showNavToast("🌲 已跳轉至【大安森林公園 ✕ 都會綠帶】！");
+    showNavToast("🌲 已跳轉至【大安森林公園 × 都會綠帶】！");
   } else if (distId === 'xinyi_101') {
     camera.x = 220; camera.z = 50; camera.targetScale = 14;
     const btn = document.getElementById("btnJumpXinyi");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🏙️ 已跳轉至【信義計畫區 ✕ 台北 101 大樓】！");
+    showNavToast("🏙️ 已跳轉至【信義計畫區 × 台北 101 大樓】！");
   } else if (distId === 'circle') {
     camera.x = -95; camera.z = -45; camera.targetScale = 16;
     const btn = document.getElementById("btnJumpCircle");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🏮 已跳轉至【建成圓環 ✕ 大稻埕寧夏夜市】！");
+    showNavToast("🏮 已跳轉至【建成圓環 × 大稻埕寧夏夜市】！");
   } else if (distId === 'tamsui') {
     camera.x = -220; camera.z = -300; camera.targetScale = 13;
     const btn = document.getElementById("btnJumpTamsui");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🌊 已跳轉至【淡水金色水岸 ✕ 八里渡船頭出海口】！");
+    showNavToast("🌊 已跳轉至【淡水金色水岸 × 八里渡船頭出海口】！");
   } else if (distId === 'xindian_bitan') {
     camera.x = 80; camera.z = 280; camera.targetScale = 13;
     const btn = document.getElementById("btnJumpBitan");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🚣 已跳轉至【新店溪水岸 ✕ 碧潭水電中樞】！");
+    showNavToast("🚣 已跳轉至【新店溪水岸 × 碧潭水電中樞】！");
   } else if (distId === 'neihu_park') {
     camera.x = 270; camera.z = -160; camera.targetScale = 12;
     const btn = document.getElementById("btnJumpNeihu");
     if (btn) btn.classList.add("highlight");
-    showNavToast("⚡ 已鎖定定位【內湖科技園區 ✕ 內科高能園區】！");
+    showNavToast("⚡ 已鎖定定位【內湖科技園區 × 內科高能園區】！");
   } else if (distId === 'nangang_biotech') {
     camera.x = 370; camera.z = -60; camera.targetScale = 12;
     const btn = document.getElementById("btnJumpNangang");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🔬 已鎖定定位【南港生技光谷 ✕ 軟體園區 ✕ 展覽館】！");
+    showNavToast("🔬 已鎖定定位【南港生技光谷 × 軟體園區 × 展覽館】！");
   } else if (distId === 'sanchong') {
     camera.x = -285; camera.z = 20; camera.targetScale = 12;
     const btn = document.getElementById("btnJumpSanchong");
     if (btn) btn.classList.add("highlight");
-    showNavToast("🏭 已鎖定定位【三重新莊創新工坊 ✕ 重新路 ✕ 副都心】！");
+    showNavToast("🏭 已鎖定定位【三重新莊創新工坊 × 重新路 × 副都心】！");
   } else {
     // 支援任意 41 行政特區代碼 (如 TPE-01~12, NTP-01~29) 或 45+ 真實公園名稱
     const sec = (typeof sectors !== 'undefined') ? sectors.find(s => s.id === distId || s.name.includes(distId)) : null;
@@ -6578,4 +6609,101 @@ async function syncSandpitLiveTransit() {
 }
 syncSandpitLiveTransit();
 setInterval(syncSandpitLiveTransit, 10000);
+
+// ───────────────────────────────────────────────────────────────────────────
+// 11. 跨頁共用錢包與背包同步 (DETECTIVE_BACKPACK_V1 — 入口頁 × 工作台 × 正檔 × 副檔)
+// ───────────────────────────────────────────────────────────────────────────
+const INDEX_SHARED_BACKPACK_KEY = 'DETECTIVE_BACKPACK_V1';
+
+function readSharedIndexBackpack() {
+  const cfg = (typeof WALLET_CONFIG !== 'undefined' && WALLET_CONFIG) || {};
+  const fallback = {
+    version: 1,
+    money: Number.isFinite(Number(cfg.startingMoney)) ? Number(cfg.startingMoney) : 200,
+    tokens: Number.isFinite(Number(cfg.startingTokens)) ? Number(cfg.startingTokens) : 0,
+    items: [],
+    questionnaireDone: false
+  };
+  try {
+    const raw = localStorage.getItem(INDEX_SHARED_BACKPACK_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      version: 1,
+      money: Number.isFinite(Number(parsed.money)) ? Number(parsed.money) : fallback.money,
+      tokens: Number.isFinite(Number(parsed.tokens)) ? Number(parsed.tokens) : fallback.tokens,
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+      questionnaireDone: !!parsed.questionnaireDone
+    };
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function updateIndexWalletHud() {
+  const bp = readSharedIndexBackpack();
+  const itemTotal = bp.items.reduce((acc, it) => acc + Math.max(1, Number(it.qty || 1)), 0);
+  const textEl = document.getElementById('indexWalletText');
+  if (textEl) {
+    const itemTag = itemTotal > 0 ? `・${itemTotal}件` : '';
+    textEl.textContent = `$${bp.money}・🪙 ${bp.tokens}${itemTag}`;
+  }
+  if (typeof gameState !== 'undefined') {
+    gameState.money = bp.money;
+    const mEl = document.getElementById('moneyVal');
+    if (mEl) mEl.innerText = `$${bp.money}`;
+  }
+  return bp;
+}
+
+function escapeIndexHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function openSharedBackpackModal() {
+  const bp = updateIndexWalletHud();
+  const modal = document.getElementById('sharedBackpackModal');
+  const sumEl = document.getElementById('sharedBackpackSummary');
+  const listEl = document.getElementById('sharedBackpackItems');
+  if (!modal || !sumEl || !listEl) return;
+
+  const totalCount = bp.items.reduce((acc, it) => acc + Math.max(1, Number(it.qty || 1)), 0);
+  sumEl.innerHTML =
+    `<div style="display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.8); border:1px solid rgba(16,185,129,0.45);">` +
+    `<span style="color:#6ee7b7; font-weight:800;">💵 零用錢：$${bp.money}</span>` +
+    `<span style="color:#fcd34d; font-weight:800;">🪙 調查代幣：${bp.tokens}</span>` +
+    `<span style="color:#93c5fd; font-weight:800;">🎒 物品：${totalCount} 件</span>` +
+    `</div>` +
+    `<div style="font-size:11px; color:#94a3b8; margin-top:6px;">已與正檔地圖、副檔（3D）及偵探工作台即時共用同一份背包紀錄（DETECTIVE_BACKPACK_V1）。</div>`;
+
+  if (!bp.items.length) {
+    listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#94a3b8; border:1px dashed rgba(148,163,184,0.35); border-radius:10px;">目前背包尚無已購買工具，可在正檔或副檔地圖的商店購買道具（如放大鏡）。</div>`;
+  } else {
+    listEl.innerHTML = bp.items.map(it => {
+      const qty = Math.max(1, Number(it.qty || 1));
+      return `<div style="padding:10px 12px; border-radius:10px; background:rgba(30,41,59,0.75); border:1px solid rgba(56,189,248,0.35);">` +
+        `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">` +
+        `<strong style="color:#f8fafc; font-size:13px;">${escapeIndexHtml(it.name || it.id || '調查工具')}</strong>` +
+        `<span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.2); color:#6ee7b7; font-weight:700;">×${qty}</span>` +
+        `</div>` +
+        `<div style="font-size:12px; color:#cbd5e1; margin-top:4px;">${escapeIndexHtml(it.use || it.effect || '實境調查攜帶道具')}</div>` +
+        (it.source ? `<div style="font-size:11px; color:#94a3b8; margin-top:2px;">來源：${escapeIndexHtml(it.source)}</div>` : '') +
+        `</div>`;
+    }).join('');
+  }
+  modal.style.display = 'flex';
+}
+window.openSharedBackpackModal = openSharedBackpackModal;
+window.updateIndexWalletHud = updateIndexWalletHud;
+
+window.addEventListener('storage', (ev) => {
+  if (!ev || ev.key === INDEX_SHARED_BACKPACK_KEY) {
+    updateIndexWalletHud();
+  }
+});
+window.addEventListener('focus', updateIndexWalletHud);
+updateIndexWalletHud();
+
 
