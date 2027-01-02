@@ -241,14 +241,14 @@ function styleFor(c) {
           ['==', ['index-of', '高速公路', ['coalesce', ['get', 'name'], '']], -1],
           ['==', ['index-of', '匝道', ['coalesce', ['get', 'name'], '']], -1]
         ],
-        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 12.5, 'symbol-spacing': 560, 'text-padding': 22, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25, 'symbol-sort-key': 5 },
-        paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 1.8 }
+        layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 14, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'map', 'symbol-spacing': 520, 'text-padding': 22, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25, 'symbol-sort-key': 5 },
+        paint: { 'text-color': c.label, 'text-halo-color': c.halo, 'text-halo-width': 2.0 }
       },
-      { id: 'road-label-secondary', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 15, filter: ['all', ['==', ['get', 'class'], 'secondary'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11.5, 'symbol-spacing': 500, 'text-padding': 20, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.7 } },
-      { id: 'road-label-minor', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 17, filter: ['all', ['==', ['get', 'class'], 'minor'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11, 'symbol-spacing': 460, 'text-padding': 20, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } },
-      { id: 'poi-label', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 15.8, filter: ['all', ['==', ['get', 'rank'], 1], ['!=', ['get', 'cat'], 'place']], layout: { 'text-field': ['get', 'name'], 'text-size': 11.5, 'text-padding': 24, 'text-allow-overlap': false, 'symbol-sort-key': 10 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } },
-      { id: 'poi-label-2', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 17.2, filter: ['all', ['==', ['get', 'rank'], 2], ['!=', ['get', 'cat'], 'place']], layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-padding': 24, 'text-allow-overlap': false, 'symbol-sort-key': 11 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.6 } },
-      { id: 'shop-label', type: 'symbol', source: 'merged', 'source-layer': 'shop', minzoom: 18, filter: ['<=', ['get', 'rank'], 2], layout: { 'text-field': ['get', 'name'], 'text-size': 10.5, 'text-padding': 20, 'text-allow-overlap': false }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.5 } }
+      { id: 'road-label-secondary', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 15, filter: ['all', ['==', ['get', 'class'], 'secondary'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 12.5, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'map', 'symbol-spacing': 480, 'text-padding': 20, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.9 } },
+      { id: 'road-label-minor', type: 'symbol', source: 'merged', 'source-layer': 'road', minzoom: 17, filter: ['all', ['==', ['get', 'class'], 'minor'], ['!=', ['get', 'name'], '']], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-size': 11.5, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'map', 'symbol-spacing': 440, 'text-padding': 20, 'text-allow-overlap': false, 'text-keep-upright': true, 'text-max-angle': 25 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } },
+      { id: 'poi-label', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 15.8, filter: ['all', ['==', ['get', 'rank'], 1], ['!=', ['get', 'cat'], 'place']], layout: { 'text-field': ['get', 'name'], 'text-size': 12, 'text-pitch-alignment': 'viewport', 'text-padding': 24, 'text-allow-overlap': false, 'symbol-sort-key': 10 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.8 } },
+      { id: 'poi-label-2', type: 'symbol', source: 'merged', 'source-layer': 'poi', minzoom: 17.2, filter: ['all', ['==', ['get', 'rank'], 2], ['!=', ['get', 'cat'], 'place']], layout: { 'text-field': ['get', 'name'], 'text-size': 11.5, 'text-pitch-alignment': 'viewport', 'text-padding': 24, 'text-allow-overlap': false, 'symbol-sort-key': 11 }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.7 } },
+      { id: 'shop-label', type: 'symbol', source: 'merged', 'source-layer': 'shop', minzoom: 18, filter: ['<=', ['get', 'rank'], 2], layout: { 'text-field': ['get', 'name'], 'text-size': 10.5, 'text-pitch-alignment': 'viewport', 'text-padding': 20, 'text-allow-overlap': false }, paint: { 'text-color': c.labelMinor, 'text-halo-color': c.halo, 'text-halo-width': 1.5 } }
     ]
   };
 }
@@ -477,15 +477,50 @@ function addGameLayers() {
   });
   L({ id: 'micro-cross-line', type: 'line', source: 'micro-crossings', minzoom: 16, paint: { 'line-color': '#ffffff', 'line-opacity': 0.9, 'line-dasharray': [0.55, 0.45], 'line-width': ['interpolate', ['linear'], ['zoom'], 16, 4, 19, 12] } });
   L({ id: 'micro-exit-dot', type: 'circle', source: 'micro-exits', minzoom: 15.8, paint: { 'circle-radius': 4, 'circle-color': '#1a73e8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
-  L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 16, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 10.5, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false, 'symbol-sort-key': 4 }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+  L({ id: 'micro-exit-lbl', type: 'symbol', source: 'micro-exits', minzoom: 15.5, layout: { 'text-field': ['concat', ['get', 'label'], ' ▼'], 'text-size': 11.5, 'text-pitch-alignment': 'viewport', 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-padding': 12, 'text-allow-overlap': false, 'symbol-sort-key': 4 }, paint: { 'text-color': '#174ea6', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
   L({ id: 'stops36-dot', type: 'circle', source: 'stops36-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 7, 'circle-color': '#dc2626', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
   L({ id: 'stops36-lbl', type: 'symbol', source: 'stops36-src', layout: { visibility: 'none', 'text-field': ['get', 'label'], 'text-size': 9.5, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
   L({ id: 'special-dot', type: 'circle', source: 'special-src', layout: { visibility: 'none' }, paint: { 'circle-radius': 6, 'circle-color': '#f59e0b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.8 } });
-  L({ id: 'crowd-npcs-icon', type: 'symbol', source: 'crowd-npcs', minzoom: 15.8, layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.8, 0.42, 18.5, 0.78], 'icon-allow-overlap': false, 'icon-padding': 4 } });
-  L({ id: 'crowd-vehs-icon', type: 'symbol', source: 'crowd-vehs', minzoom: 15.8, layout: { 'icon-image': ['get', 'icon'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15.8, 0.48, 18.5, 0.92], 'icon-allow-overlap': false, 'icon-padding': 6 } });
+
+  // #15（v35）：人車圖層插入於 building-3d 之前，讓 3D 建物正確遮擋路人與車輛，不再浮在屋頂
+  const beforeBuildingId = map.getLayer('building-3d') ? 'building-3d' : undefined;
+  const addBeforeBuilding = o => {
+    if (!map.getLayer(o.id)) map.addLayer(o, beforeBuildingId);
+  };
+  addBeforeBuilding({
+    id: 'crowd-npcs-icon',
+    type: 'symbol',
+    source: 'crowd-npcs',
+    minzoom: 15.2,
+    layout: {
+      'icon-image': ['get', 'icon'],
+      'icon-anchor': 'bottom',
+      'icon-pitch-alignment': 'viewport',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.2, 0.48, 18.5, 0.85],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-padding': 2
+    }
+  });
+  addBeforeBuilding({
+    id: 'crowd-vehs-icon',
+    type: 'symbol',
+    source: 'crowd-vehs',
+    minzoom: 15.2,
+    layout: {
+      'icon-image': ['get', 'icon'],
+      'icon-anchor': 'bottom',
+      'icon-pitch-alignment': 'viewport',
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15.2, 0.56, 18.5, 0.96],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'icon-padding': 3
+    }
+  });
 
   applyToggles();
   updateSafeAreaLabels();
+  if (typeof updateObliqueRoadLabels === 'function') updateObliqueRoadLabels();
   if (extraVis.crowds && !simCrowd.timer) startCrowd();
 }
 
@@ -1088,39 +1123,217 @@ playerEl.className = 'pixel-hero-wrap';
 playerEl.innerHTML = `<div class="pixel-hero-ring"></div><img class="pixel-hero-img" src="${HERO_FRAMES[0]}" alt="都會調查員">`;
 let heroStepTick = 0;
 
+// #14（v35）：北車 M5／忠孝西路／館前路／公園路等 OSM 道路中心線備援與即時向量路網抽樣
+const FALLBACK_CROWD_ROAD_CORRIDORS = [
+  // 忠孝西路一段（北車南側 M5 / Z2 / Z4 門口）
+  [[121.5112, 25.0462], [121.5145, 25.0464], [121.5172, 25.0466], [121.5205, 25.0468]],
+  // 市民大道一段（北車北側）
+  [[121.5115, 25.0491], [121.5152, 25.0492], [121.5186, 25.0491], [121.5220, 25.0488]],
+  // 館前路（站前商圈往二二八公園）
+  [[121.5146, 25.0464], [121.5145, 25.0445], [121.5144, 25.0422]],
+  // 公園路（M8 / M5 東側南北幹道）
+  [[121.5181, 25.0486], [121.5180, 25.0466], [121.5178, 25.0440], [121.5176, 25.0415]],
+  // 重慶南路一段
+  [[121.5130, 25.0485], [121.5131, 25.0463], [121.5132, 25.0435]],
+  // 許昌街（南陽補習街人行熱區）
+  [[121.5146, 25.0456], [121.5162, 25.0456], [121.5179, 25.0456]],
+  // 開封街一段
+  [[121.5112, 25.0451], [121.5131, 25.0451], [121.5146, 25.0451]],
+  // 承德路一段（北車西北側）
+  [[121.5170, 25.0492], [121.5172, 25.0518], [121.5174, 25.0545]]
+];
+
+function collectCrowdRoadSegments() {
+  const segs = [];
+  try {
+    if (map && map.getLayer('road')) {
+      const feats = map.queryRenderedFeatures({ layers: ['road'] }) || [];
+      for (const f of feats) {
+        const g = f && f.geometry;
+        if (!g) continue;
+        const lines = g.type === 'LineString' ? [g.coordinates] : (g.type === 'MultiLineString' ? g.coordinates : []);
+        for (const line of lines) {
+          if (!Array.isArray(line) || line.length < 2) continue;
+          for (let i = 0; i < line.length - 1; i++) {
+            const a = line[i], b = line[i + 1];
+            const distM = haversine(a, b);
+            if (distM >= 18 && distM <= 420) {
+              segs.push({ a, b, lenM: distM });
+              if (segs.length >= 160) break;
+            }
+          }
+          if (segs.length >= 160) break;
+        }
+        if (segs.length >= 160) break;
+      }
+    }
+  } catch (_) {}
+
+  // 若當前視口尚未抽到足夠 OSM 道路線段，補入北車周邊真實 OSM 道路中心線
+  if (segs.length < 16) {
+    for (const line of FALLBACK_CROWD_ROAD_CORRIDORS) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const a = line[i], b = line[i + 1];
+        const distM = haversine(a, b);
+        if (distM >= 15) segs.push({ a, b, lenM: distM });
+      }
+    }
+  }
+  return segs;
+}
+
 function startCrowd() {
   if (simCrowd.timer) clearInterval(simCrowd.timer);
-  const c = map.getCenter();
-  const spawn = (type, i) => {
-    const dir = [0, Math.PI / 2, Math.PI, -Math.PI / 2][i % 4];
-    const spd = type === 'veh' ? 0.000048 : 0.000016;
-    const vehs = ['px-veh-taxi', 'px-veh-white', 'px-veh-blue', 'px-veh-bus'];
-    return { lon: c.lng + ((i % 4) - 1.5) * 0.00035, lat: c.lat + (Math.floor(i / 4) - 0.5) * 0.00028, dLon: Math.cos(dir) * spd, dLat: Math.sin(dir) * spd, icon: type === 'veh' ? vehs[i % 4] : `px-npc-${i % 6}-f1` };
+  const vehIcons = ['px-veh-taxi', 'px-veh-white', 'px-veh-blue', 'px-veh-bus'];
+  let cachedRoadSegs = collectCrowdRoadSegments();
+
+  const pointOnSeg = (seg, t, sideOffsetM = 0) => {
+    const lon = seg.a[0] + (seg.b[0] - seg.a[0]) * t;
+    const lat = seg.a[1] + (seg.b[1] - seg.a[1]) * t;
+    if (!sideOffsetM) return [lon, lat];
+    const dx = seg.b[0] - seg.a[0];
+    const dy = seg.b[1] - seg.a[1];
+    const norm = Math.hypot(dx, dy) || 1;
+    const perpLon = (-dy / norm) * (sideOffsetM / (111320 * Math.cos(lat * Math.PI / 180)));
+    const perpLat = (dx / norm) * (sideOffsetM / 111320);
+    return [lon + perpLon, lat + perpLat];
   };
-  simCrowd.npcs = Array.from({ length: 8 }, (_, i) => spawn('npc', i));
-  simCrowd.vehs = Array.from({ length: 6 }, (_, i) => spawn('veh', i));
+
+  const spawnOnRoad = (type, i, onlyNearRim = false) => {
+    if (!cachedRoadSegs.length) cachedRoadSegs = collectCrowdRoadSegments();
+    const bounds = map ? map.getBounds() : null;
+    const ctr = map ? map.getCenter() : { lng: 121.5170, lat: 25.0466 };
+    let chosenIdx = i % cachedRoadSegs.length;
+
+    if (onlyNearRim && bounds) {
+      // 只在視野邊緣／視野外重生，避免在畫面正中央憑空彈出 (#14)
+      const rimCandidates = [];
+      for (let k = 0; k < cachedRoadSegs.length; k++) {
+        const s = cachedRoadSegs[k];
+        const midLon = (s.a[0] + s.b[0]) * 0.5;
+        const midLat = (s.a[1] + s.b[1]) * 0.5;
+        const dCtr = haversine([ctr.lng, ctr.lat], [midLon, midLat]);
+        const aOut = !bounds.contains(s.a);
+        const bOut = !bounds.contains(s.b);
+        if (aOut || bOut || dCtr > 120) rimCandidates.push({ idx: k, startAtEnd: bOut && !aOut });
+      }
+      if (rimCandidates.length > 0) {
+        const pick = rimCandidates[Math.floor(Math.random() * rimCandidates.length)];
+        chosenIdx = pick.idx;
+        const seg = cachedRoadSegs[chosenIdx];
+        const dir = pick.startAtEnd ? -1 : 1;
+        const t = dir === 1 ? 0.02 : 0.98;
+        const sideM = type === 'npc' ? (i % 2 === 0 ? 4.2 : -4.2) : (dir === 1 ? 1.8 : -1.8);
+        const [lon, lat] = pointOnSeg(seg, t, sideM);
+        return {
+          type,
+          segIdx: chosenIdx,
+          t,
+          dir,
+          sideM,
+          speedMps: type === 'veh' ? (5.5 + (i % 4) * 1.4) : (1.2 + (i % 3) * 0.35),
+          lon,
+          lat,
+          icon: type === 'veh' ? vehIcons[i % vehIcons.length] : `px-npc-${i % 6}-f1`
+        };
+      }
+    }
+
+    const seg = cachedRoadSegs[chosenIdx];
+    const t = ((i * 0.37) % 0.86) + 0.07;
+    const dir = (i % 2 === 0) ? 1 : -1;
+    const sideM = type === 'npc' ? (dir === 1 ? 4.2 : -4.2) : (dir === 1 ? 1.8 : -1.8);
+    const [lon, lat] = pointOnSeg(seg, t, sideM);
+    return {
+      type,
+      segIdx: chosenIdx,
+      t,
+      dir,
+      sideM,
+      speedMps: type === 'veh' ? (5.5 + (i % 4) * 1.4) : (1.2 + (i % 3) * 0.35),
+      lon,
+      lat,
+      icon: type === 'veh' ? vehIcons[i % vehIcons.length] : `px-npc-${i % 6}-f1`
+    };
+  };
+
+  simCrowd.npcs = Array.from({ length: 22 }, (_, i) => spawnOnRoad('npc', i, false));
+  simCrowd.vehs = Array.from({ length: 14 }, (_, i) => spawnOnRoad('veh', i, false));
+
+  let tickCounter = 0;
   const stepCrowd = () => {
-    if (!extraVis.crowds || document.hidden || map.getZoom() < 15.8) return;
+    if (!extraVis.crowds || document.hidden || map.getZoom() < 15.2) return;
     simCrowd.phase = simCrowd.phase === 1 ? 2 : 1;
+    tickCounter++;
+    if (tickCounter % 8 === 1 || cachedRoadSegs.length < 16) {
+      const fresh = collectCrowdRoadSegments();
+      if (fresh.length > 0) cachedRoadSegs = fresh;
+    }
+
+    const dtSec = 0.42;
+    const bounds = map.getBounds();
     const ctr = map.getCenter();
-    const moveArr = (arr, isVeh) => arr.forEach(e => {
-      const nl = e.lon + e.dLon, na = e.lat + e.dLat;
-      const px = map.project([nl, na]);
-      const hitB = map.getLayer('building-hit') && map.queryRenderedFeatures([[px.x - 5, px.y - 5], [px.x + 5, px.y + 5]], { layers: ['building-hit'] }).length > 0;
-      const onRd = !isVeh || (map.getLayer('road') && map.queryRenderedFeatures([[px.x - 6, px.y - 6], [px.x + 6, px.y + 6]], { layers: ['road'] }).length > 0);
-      if (hitB || !onRd) { const tmp = e.dLon; e.dLon = -e.dLat; e.dLat = tmp; }
-      else { e.lon = nl; e.lat = na; }
-      if (haversine([ctr.lng, ctr.lat], [e.lon, e.lat]) > 260) { e.lon = ctr.lng + (Math.random() - 0.5) * 0.0014; e.lat = ctr.lat + (Math.random() - 0.5) * 0.0011; }
-    });
-    moveArr(simCrowd.npcs, false);
-    moveArr(simCrowd.vehs, true);
+
+    const findConnectedSeg = (endPt, excludeIdx) => {
+      let bestIdx = -1;
+      let bestStartEnd = 1;
+      let bestDist = 42;
+      for (let k = 0; k < cachedRoadSegs.length; k++) {
+        if (k === excludeIdx) continue;
+        const s = cachedRoadSegs[k];
+        const da = haversine(endPt, s.a);
+        if (da < bestDist) { bestDist = da; bestIdx = k; bestStartEnd = 1; }
+        const db = haversine(endPt, s.b);
+        if (db < bestDist) { bestDist = db; bestIdx = k; bestStartEnd = -1; }
+      }
+      return bestIdx >= 0 ? { segIdx: bestIdx, dir: bestStartEnd } : null;
+    };
+
+    const advanceList = (arr, type) => {
+      for (let idx = 0; idx < arr.length; idx++) {
+        const e = arr[idx];
+        const seg = cachedRoadSegs[e.segIdx % cachedRoadSegs.length];
+        if (!seg) continue;
+        const stepT = (e.speedMps * dtSec) / Math.max(12, seg.lenM);
+        e.t += e.dir * stepT;
+        if (e.t > 1 || e.t < 0) {
+          const endPt = e.t > 1 ? seg.b : seg.a;
+          const next = findConnectedSeg(endPt, e.segIdx % cachedRoadSegs.length);
+          if (next) {
+            e.segIdx = next.segIdx;
+            e.dir = next.dir;
+            e.t = next.dir === 1 ? 0.02 : 0.98;
+          } else {
+            e.dir = -e.dir;
+            e.t = Math.max(0.02, Math.min(0.98, e.t));
+          }
+        }
+        const curSeg = cachedRoadSegs[e.segIdx % cachedRoadSegs.length];
+        const [nl, na] = pointOnSeg(curSeg, Math.max(0, Math.min(1, e.t)), e.sideM);
+        e.lon = nl;
+        e.lat = na;
+
+        // 僅當完全離開視口且超過安全距離時才從視野邊緣重生 (#14)
+        const outsideView = bounds && !bounds.contains([e.lon, e.lat]);
+        if (outsideView && haversine([ctr.lng, ctr.lat], [e.lon, e.lat]) > 380) {
+          arr[idx] = spawnOnRoad(type, idx, true);
+        }
+      }
+    };
+
+    advanceList(simCrowd.npcs, 'npc');
+    advanceList(simCrowd.vehs, 'veh');
+
     const filterSafe = arr => arr.filter(e => {
       if (window.Viaduct3D && window.Viaduct3D.isUnderViaduct(e.lon, e.lat)) return false;
-      const px = map.project([e.lon, e.lat]);
-      return !(map.getLayer('building-hit') && map.queryRenderedFeatures([[px.x - 5, px.y - 5], [px.x + 5, px.y + 5]], { layers: ['building-hit'] }).length > 0);
+      return true;
     });
-    if (map.getSource('crowd-npcs')) map.getSource('crowd-npcs').setData(fc(filterSafe(simCrowd.npcs).map((n, i) => pt(n.lon, n.lat, { icon: `px-npc-${i % 6}-f${((i + simCrowd.phase) % 2) + 1}` }))));
-    if (map.getSource('crowd-vehs')) map.getSource('crowd-vehs').setData(fc(filterSafe(simCrowd.vehs).map(v => pt(v.lon, v.lat, { icon: v.icon }))));
+    if (map.getSource('crowd-npcs')) {
+      map.getSource('crowd-npcs').setData(fc(filterSafe(simCrowd.npcs).map((n, i) => pt(n.lon, n.lat, { icon: `px-npc-${i % 6}-f${((i + simCrowd.phase) % 2) + 1}` }))));
+    }
+    if (map.getSource('crowd-vehs')) {
+      map.getSource('crowd-vehs').setData(fc(filterSafe(simCrowd.vehs).map(v => pt(v.lon, v.lat, { icon: v.icon }))));
+    }
   };
   stepCrowd();
   simCrowd.timer = setInterval(stepCrowd, 420);
@@ -1728,8 +1941,21 @@ map.on('error', e => {
   }
 });
 
-map.on('zoomend', () => { updateSun(); updateSafeAreaLabels(); updateLiveHud3d(true); });
-map.on('moveend', () => { updateSafeAreaLabels(); updateLiveHud3d(true); });
+// #16（v35）：50° 以上大斜視角隱藏貼路面的路名（避免壓成細線），改以直立出口與地標導引
+function updateObliqueRoadLabels() {
+  if (!map) return;
+  const highPitch = map.getPitch() >= 50;
+  const vis = highPitch ? 'none' : 'visible';
+  for (const id of ['road-label-major', 'road-label-secondary', 'road-label-minor']) {
+    if (map.getLayer(id)) {
+      try { map.setLayoutProperty(id, 'visibility', vis); } catch (_) {}
+    }
+  }
+}
+
+map.on('zoomend', () => { updateSun(); updateSafeAreaLabels(); updateObliqueRoadLabels(); updateLiveHud3d(true); });
+map.on('moveend', () => { updateSafeAreaLabels(); updateObliqueRoadLabels(); updateLiveHud3d(true); });
+map.on('pitch', updateObliqueRoadLabels);
 map.on('move', syncMinimapPos);
 
 map.on('click', 'case-pin', e => {
@@ -1785,3 +2011,39 @@ bindUI();
 requestAnimationFrame(tick);
 window.__map = map;
 window.__getWalkState = () => ({ walking, playerPos: [...playerPos], backpack: { ...backpack } });
+// #18（v35）：提供真實 requestAnimationFrame 鏡頭幀率量測介面（實機與桌面瀏覽器皆可直接量測）
+window.__measureCameraFps = (durationMs = 1500) => new Promise(resolve => {
+  const deltas = [];
+  let startTs = null;
+  let prevTs = null;
+  const startBearing = map ? map.getBearing() : 0;
+  const step = (ts) => {
+    if (startTs === null) { startTs = ts; prevTs = ts; }
+    else {
+      deltas.push(ts - prevTs);
+      prevTs = ts;
+    }
+    const elapsed = ts - startTs;
+    if (map) {
+      map.jumpTo({ bearing: startBearing + (elapsed / durationMs) * 45 });
+    }
+    if (elapsed < durationMs) {
+      requestAnimationFrame(step);
+    } else {
+      const sorted = [...deltas].sort((a, b) => a - b);
+      const avgMs = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : 0;
+      const p95Ms = sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : 0;
+      const maxMs = sorted.length ? sorted[sorted.length - 1] : 0;
+      const dropped = deltas.filter(d => d > 33.4).length;
+      resolve({
+        frames: deltas.length,
+        elapsedMs: Math.round(elapsed),
+        avgFps: avgMs > 0 ? Number((1000 / avgMs).toFixed(1)) : 0,
+        p95FrameMs: Number(p95Ms.toFixed(1)),
+        maxFrameMs: Number(maxMs.toFixed(1)),
+        droppedOver30fps: dropped
+      });
+    }
+  };
+  requestAnimationFrame(step);
+});

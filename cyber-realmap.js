@@ -2329,6 +2329,63 @@ function parseTimeStrToSecBrowser(str) {
   return parts[0] * 3600 + parts[1] * 60 + (parts[2] || 0);
 }
 
+// #11（v35）：跨日營業日絕對時間展開 — 將跨 00:00 的停站時刻表依營業日（04:00 換日）展開成單調遞增絕對秒數
+function getBusinessDayNowSec(twTime) {
+  const frac = (Date.now() % 1000) / 1000;
+  const rawSec = ((twTime && typeof twTime.totalSec === 'number') ? twTime.totalSec : ((Date.now() / 1000 + 8 * 3600) % 86400)) + frac;
+  // 凌晨 00:00~03:59 屬於前一營業日的 24:00~27:59
+  return rawSec < 4 * 3600 ? rawSec + 86400 : rawSec;
+}
+
+function expandBusinessDaySec(rawSec, prevAbsSec = null) {
+  if (rawSec === null || rawSec === undefined || !Number.isFinite(rawSec)) return null;
+  let abs = rawSec < 4 * 3600 ? rawSec + 86400 : rawSec;
+  if (prevAbsSec !== null && abs < prevAbsSec - 1800) {
+    abs += 86400;
+  }
+  return abs;
+}
+
+// #10（v35）：解析單台公車車機 DataTime / GPSTime / SrcUpdateTime 為 epoch ms（台灣 UTC+8）
+const BUS_SINGLE_PACKET_STALE_SEC = 40;
+function parseBusDataTimeMs(rawStr) {
+  if (!rawStr || typeof rawStr !== 'string') return null;
+  const s = rawStr.trim();
+  if (!s) return null;
+  // 1) 完整 ISO 或含時區字串
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s)) {
+    const ms = Date.parse(s);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  // 2) YYYY-MM-DD HH:mm:ss 或 YYYY/MM/DD HH:mm:ss（雙北 eBus 常見無時區格式，固定為 UTC+8）
+  const fullMatch = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/);
+  if (fullMatch) {
+    const [, y, m, d, hh, mm, ss = '0'] = fullMatch;
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}+08:00`;
+    const ms = Date.parse(iso);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  // 3) 純 HH:mm:ss（錨定台灣今日，跨午夜自動校準最接近的過去時間）
+  const timeMatch = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (timeMatch) {
+    const nowMs = Date.now();
+    const twNow = new Date(nowMs + 8 * 3600 * 1000);
+    const y = twNow.getUTCFullYear();
+    const m = String(twNow.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(twNow.getUTCDate()).padStart(2, '0');
+    const hh = String(timeMatch[1]).padStart(2, '0');
+    const mm = String(timeMatch[2]).padStart(2, '0');
+    const ss = String(timeMatch[3] || '0').padStart(2, '0');
+    let ms = Date.parse(`${y}-${m}-${d}T${hh}:${mm}:${ss}+08:00`);
+    if (!Number.isFinite(ms)) return null;
+    if (ms - nowMs > 12 * 3600 * 1000) ms -= 86400 * 1000;
+    else if (nowMs - ms > 12 * 3600 * 1000) ms += 86400 * 1000;
+    return ms;
+  }
+  const fallback = Date.parse(s);
+  return Number.isFinite(fallback) ? fallback : null;
+}
+
 // 瀏覽器端下載並自動解壓縮官方 .gz JSON (支援 tcgbusfs.blob.core.windows.net/blobbus/GetBusData.gz & GetRoute.gz)
 async function fetchBrowserGzJson(url, timeoutMs = 8500) {
   const ctrl = new AbortController();
@@ -2629,20 +2686,39 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
           : `往 ${desName || depName} (去程)`;
       }
 
-      const rawSpeed = Math.max(0, parseFloat(b.Speed) || 0);
-      const hasSpeedReading = rawSpeed > 0;  // ISSUE-29：車機有無回傳速度；沒有時顯示不得假裝是實測時速
+      // #13（v35）：區分「車機回傳 0 km/h（有效讀數）」與「車機未回傳速度（null）」
+      const parsedSpeedVal = (b.Speed !== null && b.Speed !== undefined && String(b.Speed).trim() !== '') ? parseFloat(b.Speed) : NaN;
+      const hasSpeedReading = Number.isFinite(parsedSpeedVal) && parsedSpeedVal >= 0;
+      const rawSpeed = hasSpeedReading ? Math.max(0, parsedSpeedVal) : null;
       const rawAz = parseFloat(b.Azimuth) || 0;
-      const kin = stabilizeBusKinematics(plate, rawLat, rawLon, rawSpeed, rawAz, isIdleInDepot, fetchMs);
-      const effectiveSpeed = kin.smoothSpeed;
-      const isStopped = isIdleInDepot || effectiveSpeed <= 1;
+      // #10（v35）：解析單車 DataTime，超過 40 秒視為單車訊號過期並停在最後可信官方位置
+      const rawDataTimeStr = String(b.DataTime || b.GPSTime || '').trim();
+      const dataTimeMs = parseBusDataTimeMs(rawDataTimeStr);
+      const packetAgeSec = dataTimeMs ? Math.max(0, Math.round((fetchMs - dataTimeMs) / 1000)) : null;
+      const isSingleBusStale = packetAgeSec !== null && packetAgeSec > BUS_SINGLE_PACKET_STALE_SEC;
 
-      let statusDesc = hasSpeedReading
-        ? `🟢 道路平滑巡航中 (${Math.round(effectiveSpeed)} km/h)`
-        : `🟢 行駛中（推算時速約 ${Math.round(effectiveSpeed)} km/h，車機未回傳速度）`;
-      if (isIdleInDepot) {
-        statusDesc = '🅿️ 站端/調度總站待命中 (0 km/h)';
+      const kin = isSingleBusStale
+        ? { displayLat: rawLat, displayLon: rawLon, fromLat: rawLat, fromLon: rawLon, toLat: rawLat, toLon: rawLon, smoothSpeed: 0, azimuth: rawAz }
+        : stabilizeBusKinematics(plate, rawLat, rawLon, hasSpeedReading ? rawSpeed : 0, rawAz, isIdleInDepot, fetchMs);
+      const effectiveSpeed = isSingleBusStale ? 0 : kin.smoothSpeed;
+      const isStopped = isIdleInDepot || (hasSpeedReading ? rawSpeed <= 0.5 : effectiveSpeed <= 1);
+      const displayDiffM = calcDistanceKm(rawLat, rawLon, kin.displayLat, kin.displayLon) * 1000;
+      const positionMode = isSingleBusStale
+        ? 'STALE_FROZEN'
+        : (displayDiffM > 3 ? 'INTERPOLATED' : 'OFFICIAL_RAW');
+
+      let statusDesc = '';
+      if (isSingleBusStale) {
+        statusDesc = `🟡 單車訊號過期 (${packetAgeSec} 秒前，停於最後可信位置)`;
+      } else if (isIdleInDepot) {
+        statusDesc = '🅿️ 總站／調度待命中 (0 km/h)';
       } else if (isStopped) {
-        statusDesc = '🔴 停等/站牌上下客中 (0 km/h)';
+        // #10（v35）：停車不猜測原因（不寫號誌或上下客）
+        statusDesc = '🛑 靜止中 (0 km/h，未推斷停車原因)';
+      } else if (hasSpeedReading) {
+        statusDesc = `🟢 行駛中 (車機 ${Math.round(rawSpeed)} km/h)`;
+      } else {
+        statusDesc = `🟢 行駛中 (車機未回傳速度・畫面推算 ${Math.round(effectiveSpeed)} km/h)`;
       }
 
       result.push({
@@ -2653,6 +2729,8 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         headsign,
         lat: kin.displayLat,
         lon: kin.displayLon,
+        officialLat: rawLat,
+        officialLon: rawLon,
         baseLat: rawLat,
         baseLon: rawLon,
         fromLat: kin.fromLat,
@@ -2660,6 +2738,11 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         toLat: kin.toLat,
         toLon: kin.toLon,
         lastFetchMs: fetchMs,
+        dataTimeMs,
+        packetAgeSec,
+        isSingleBusStale,
+        isDataStale: isSingleBusStale,
+        positionMode,
         speed: effectiveSpeed,
         rawSpeed: rawSpeed,
         hasSpeedReading: hasSpeedReading,
@@ -2670,7 +2753,7 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         isIdleInDepot,
         dataKind: 'OFFICIAL_GPS',
         status: statusDesc,
-        dataTime: b.DataTime || '',
+        dataTime: rawDataTimeStr,
         source: '雙北交通局 eBus 官方車載 GPS (GetBusData.gz)'
       });
     }
@@ -2692,13 +2775,25 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
       if (rName === '0' || rName === '路線0' || rName === '路線 0' || rName.includes('公祭')) continue;
 
       presentRouteCodes.add(rName);
-      const rawSpeed = Math.max(0, parseFloat(b.Speed) || 0);
-      const hasSpeedReading = rawSpeed > 0;  // ISSUE-29：車機有無回傳速度；沒有時顯示不得假裝是實測時速
+      const parsedSpeedVal = (b.Speed !== null && b.Speed !== undefined && String(b.Speed).trim() !== '') ? parseFloat(b.Speed) : NaN;
+      const hasSpeedReading = Number.isFinite(parsedSpeedVal) && parsedSpeedVal >= 0;
+      const rawSpeed = hasSpeedReading ? Math.max(0, parsedSpeedVal) : null;
       const dutyStatus = Number(b.DutyStatus || 0);
       const isIdleInDepot = dutyStatus === 2;
-      const kin = stabilizeBusKinematics(plate, lat, lon, rawSpeed, parseFloat(b.Azimuth) || 0, isIdleInDepot, fetchMs);
-      const effectiveSpeed = kin.smoothSpeed;
-      const isStopped = isIdleInDepot || effectiveSpeed <= 1;
+      const rawDataTimeStr = String(b.GPSTime || b.SrcUpdateTime || '').trim();
+      const dataTimeMs = parseBusDataTimeMs(rawDataTimeStr);
+      const packetAgeSec = dataTimeMs ? Math.max(0, Math.round((fetchMs - dataTimeMs) / 1000)) : null;
+      const isSingleBusStale = packetAgeSec !== null && packetAgeSec > BUS_SINGLE_PACKET_STALE_SEC;
+
+      const kin = isSingleBusStale
+        ? { displayLat: lat, displayLon: lon, fromLat: lat, fromLon: lon, toLat: lat, toLon: lon, smoothSpeed: 0, azimuth: parseFloat(b.Azimuth) || 0 }
+        : stabilizeBusKinematics(plate, lat, lon, hasSpeedReading ? rawSpeed : 0, parseFloat(b.Azimuth) || 0, isIdleInDepot, fetchMs);
+      const effectiveSpeed = isSingleBusStale ? 0 : kin.smoothSpeed;
+      const isStopped = isIdleInDepot || (hasSpeedReading ? rawSpeed <= 0.5 : effectiveSpeed <= 1);
+      const displayDiffM = calcDistanceKm(lat, lon, kin.displayLat, kin.displayLon) * 1000;
+      const positionMode = isSingleBusStale
+        ? 'STALE_FROZEN'
+        : (displayDiffM > 3 ? 'INTERPOLATED' : 'OFFICIAL_RAW');
 
       result.push({
         busId: plate,
@@ -2708,6 +2803,8 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         headsign: Number(b.Direction) === 1 ? '返程往起點/總站' : '去程往終點/總站',
         lat: kin.displayLat,
         lon: kin.displayLon,
+        officialLat: lat,
+        officialLon: lon,
         baseLat: lat,
         baseLon: lon,
         fromLat: kin.fromLat,
@@ -2715,6 +2812,11 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         toLat: kin.toLat,
         toLon: kin.toLon,
         lastFetchMs: fetchMs,
+        dataTimeMs,
+        packetAgeSec,
+        isSingleBusStale,
+        isDataStale: isSingleBusStale,
+        positionMode,
         speed: effectiveSpeed,
         rawSpeed: rawSpeed,
         hasSpeedReading: hasSpeedReading,
@@ -2724,8 +2826,10 @@ function computeBrowserLiveBuses(rawBusList, rawInterCity, twTime) {
         busStatus: Number(b.BusStatus || 0),
         isIdleInDepot,
         dataKind: 'OFFICIAL_GPS',
-        status: isStopped ? '🅿️ 客運轉運站待命 (0 km/h)' : (hasSpeedReading ? `🟢 公路平滑巡航中 (${Math.round(effectiveSpeed)} km/h)` : `🟢 行駛中（推算時速約 ${Math.round(effectiveSpeed)} km/h，車機未回傳速度）`),
-        dataTime: b.SrcUpdateTime || '',
+        status: isSingleBusStale
+          ? `🟡 單車訊號過期 (${packetAgeSec} 秒前，停於最後可信位置)`
+          : (isIdleInDepot ? '🅿️ 客運轉運站待命 (0 km/h)' : (isStopped ? '🛑 靜止中 (0 km/h，未推斷停車原因)' : (hasSpeedReading ? `🟢 公路行駛中 (車機 ${Math.round(rawSpeed)} km/h)` : `🟢 行駛中 (車機未回傳速度・畫面推算 ${Math.round(effectiveSpeed)} km/h)`))),
+        dataTime: rawDataTimeStr,
         source: '交通部 PTX/TDX 公路客運即時 GPS'
       });
     }
@@ -3039,7 +3143,7 @@ const liveTraPositionTracker = new Map();
 const liveThsrPositionTracker = new Map();
 
 function computeBrowserLiveTraTrains(rawTra, twTime) {
-  const contSec = twTime.totalSec + (Date.now() % 1000) / 1000;  // 毫秒精度，避免 500ms tick 每秒只跳一格 (ISSUE-28)
+  const contSec = getBusinessDayNowSec(twTime);  // #11（v35）：營業日絕對時間（跨 00:00 延續為 24:00+）
   const trains = [];
   const traStations = (TRA_DATA && Array.isArray(TRA_DATA.stations)) ? TRA_DATA.stations : [];
   if (traStations.length === 0 || !Array.isArray(rawTra) || rawTra.length === 0) {
@@ -3065,25 +3169,32 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
   });
 
   byTrainNo.forEach((records, trainNo) => {
-    // #7：排除時刻解析失敗的紀錄（避免 || 0 把無效紀錄排到 records[0]，污染誤點與分支 3 第一站）
-    const validRecords = records.filter(r => {
-      const t = parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime);
-      return t !== null;
-    });
+    // #7 + #11：排除時刻解析失敗的紀錄，並依營業日絕對秒數排序（支援跨午夜班次 23:50 -> 00:15）
+    const validRecords = records.map(r => {
+      const rawArr = parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime);
+      const rawDep = parseTimeStrToSecBrowser(r.entry.ScheduledDepartureTime || r.entry.ScheduledArrivalTime);
+      return {
+        ...r,
+        absArr: expandBusinessDaySec(rawArr),
+        absDep: expandBusinessDaySec(rawDep !== null ? rawDep : rawArr)
+      };
+    }).filter(r => r.absArr !== null);
     if (validRecords.length === 0) return;
 
-    validRecords.sort((a, b) => {
-      const ta = parseTimeStrToSecBrowser(a.entry.ScheduledArrivalTime || a.entry.ScheduledDepartureTime);
-      const tb = parseTimeStrToSecBrowser(b.entry.ScheduledArrivalTime || b.entry.ScheduledDepartureTime);
-      return (ta !== null ? ta : Infinity) - (tb !== null ? tb : Infinity);
-    });
+    validRecords.sort((a, b) => a.absArr - b.absArr);
+    for (let i = 1; i < validRecords.length; i++) {
+      if (validRecords[i].absArr < validRecords[i - 1].absArr - 1800) {
+        validRecords[i].absArr += 86400;
+        if (validRecords[i].absDep !== null) validRecords[i].absDep += 86400;
+      }
+      if (validRecords[i].absDep !== null && validRecords[i].absDep < validRecords[i].absArr) {
+        validRecords[i].absDep += 86400;
+      }
+    }
 
     const first = validRecords[0].entry;
     const delayMin = Number(first.DelayTime) || 0;
     const delayLabel = delayMin > 0 ? `晚 ${delayMin} 分` : '準點';
-    // ISSUE-28：誤點是逐站的，不得用 records[0] 一個值平移全車時刻。
-    // 各站到發時刻改用該站自己的 DelayTime（見下方三個分支內的 delaySecFor(r)），
-    // 否則 records[0] 一滾動，全車時刻跟著跳幾分鐘，位置跟著跳十幾公里。
     const delaySecFor = (r) => (Number(r.entry.DelayTime) || 0) * 60;
     const typeNameRaw = (first.TrainTypeName && first.TrainTypeName.Zh_tw) ? first.TrainTypeName.Zh_tw : '臺鐵列車';
     const shortType = typeNameRaw.includes('太魯閣') ? '太魯閣'
@@ -3107,11 +3218,8 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
     // 1. 檢查是否正在某站月台停靠中
     for (let i = 0; i < validRecords.length; i++) {
       const r = validRecords[i];
-      const rawArr = parseTimeStrToSecBrowser(r.entry.ScheduledArrivalTime || r.entry.ScheduledDepartureTime);
-      if (rawArr === null) continue;
-      const rawDep = parseTimeStrToSecBrowser(r.entry.ScheduledDepartureTime || r.entry.ScheduledArrivalTime);
-      const arrSec = rawArr + delaySecFor(r);
-      const depSec = (rawDep !== null ? rawDep : rawArr + 40) + delaySecFor(r);
+      const arrSec = r.absArr + delaySecFor(r);
+      const depSec = (r.absDep !== null ? r.absDep : r.absArr + 40) + delaySecFor(r);
       if (contSec >= arrSec - 20 && contSec <= Math.max(depSec + 15, arrSec + 35)) {
         chosenLat = r.stObj.lat;
         chosenLon = r.stObj.lon;
@@ -3128,19 +3236,14 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
       for (let i = 0; i < validRecords.length - 1; i++) {
         const rA = validRecords[i];
         const rB = validRecords[i + 1];
-        const rawDepA = parseTimeStrToSecBrowser(rA.entry.ScheduledDepartureTime || rA.entry.ScheduledArrivalTime);
-        const rawArrB = parseTimeStrToSecBrowser(rB.entry.ScheduledArrivalTime || rB.entry.ScheduledDepartureTime);
-        if (rawDepA === null || rawArrB === null) continue;
-        const depA = rawDepA + delaySecFor(rA);
-        const arrB = rawArrB + delaySecFor(rB);
+        const depA = (rA.absDep !== null ? rA.absDep : rA.absArr) + delaySecFor(rA);
+        const arrB = rB.absArr + delaySecFor(rB);
         if (contSec > depA && contSec < arrB) {
           const span = Math.max(35, arrB - depA);
-          // #9：取消 0.03–0.97 夾限，改由 0 開始平滑移動至 1，避免離站瞬間跳位
           const u = Math.max(0, Math.min(1, (contSec - depA) / span));
           chosenLat = rA.stObj.lat + (rB.stObj.lat - rA.stObj.lat) * u;
           chosenLon = rA.stObj.lon + (rB.stObj.lon - rA.stObj.lon) * u;
           isAtStation = false;
-          // 區間均速（兩站真實距離／排程時間），每段一個固定值，不再正弦亂跳 (ISSUE-28)
           const segDistKm = calcDistanceKm(rA.stObj.lat, rA.stObj.lon, rB.stObj.lat, rB.stObj.lon);
           speed = Math.round(Math.min(125, Math.max(45, segDistKm / (span / 3600))));
           curStName = rB.stObj.name;
@@ -3150,31 +3253,27 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
       }
     }
 
-    // 3. 檢查是否正在駛向雙北第一站 (距離到站 <= 420 秒內才顯示，過濾尚在外縣市遠方之列車)
+    // 3. 檢查是否正在駛向雙北第一站 (距離到站 <= 420 秒內才顯示)
     if (chosenLat === null) {
       const r0 = validRecords[0];
-      const rawArr0 = parseTimeStrToSecBrowser(r0.entry.ScheduledArrivalTime || r0.entry.ScheduledDepartureTime);
-      if (rawArr0 !== null) {
-        const arr0 = rawArr0 + delaySecFor(r0);
-        const remSec = arr0 - contSec;
-        if (remSec > 0 && remSec <= 420) {
-          const prevSt = findBrowserTraPrecedingStation(r0.stObj.cleanName, dir, stMap);
-          if (prevSt) {
-            const u = Math.max(0, Math.min(1, 1 - remSec / 240));
-            chosenLat = prevSt.lat + (r0.stObj.lat - prevSt.lat) * u;
-            chosenLon = prevSt.lon + (r0.stObj.lon - prevSt.lon) * u;
-            isAtStation = false;
-            speed = shortType.includes('自強') ? 96 : 74;
-            curStName = r0.stObj.name;
-            statusText = `🚆 ${prevSt.name} ➔ ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
-          }
+      const arr0 = r0.absArr + delaySecFor(r0);
+      const remSec = arr0 - contSec;
+      if (remSec > 0 && remSec <= 420) {
+        const prevSt = findBrowserTraPrecedingStation(r0.stObj.cleanName, dir, stMap);
+        if (prevSt) {
+          const u = Math.max(0, Math.min(1, 1 - remSec / 240));
+          chosenLat = prevSt.lat + (r0.stObj.lat - prevSt.lat) * u;
+          chosenLon = prevSt.lon + (r0.stObj.lon - prevSt.lon) * u;
+          isAtStation = false;
+          speed = shortType.includes('自強') ? 96 : 74;
+          curStName = r0.stObj.name;
+          statusText = `🚆 ${prevSt.name} ➔ ${r0.stObj.name} (${delayLabel}・約 ${Math.ceil(remSec)}s 進站)`;
         }
       }
     }
 
     if (chosenLat === null || chosenLon === null) return;
 
-    // ISSUE-28：位置必須是時間的單調函數（見 liveTraPositionTracker）。
     const traKey = `live_tra_${trainNo}`;
     const prevTraPos = liveTraPositionTracker.get(traKey);
     const traNowMs = Date.now();
@@ -3185,7 +3284,6 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
       const stepKm = calcDistanceKm(prevTraPos.lat, prevTraPos.lon, chosenLat, chosenLon);
       const maxStepKm = (130 / 3600) * dtSec + 1.0;
       if (stepKm > maxStepKm) {
-        // 快照跳變：不瞬移。沿上一次行進方向以站間均速死推；若原本在站內（無方向），原地不動。
         if (prevTraPos.dLat !== null && speed > 0) {
           const advKm = (speed / 3600) * dtSec;
           chosenLat = prevTraPos.lat + prevTraPos.dLat * (advKm / 111.32);
@@ -3195,7 +3293,6 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
           chosenLon = prevTraPos.lon;
         }
       } else if (stepKm > 0.0005) {
-        // 正常移動：更新行進方向（單位向量，經度以 cos(lat) 折算）
         const dLat = chosenLat - prevTraPos.lat;
         const dLon = (chosenLon - prevTraPos.lon) * Math.cos(prevTraPos.lat * Math.PI / 180);
         const dLen = Math.hypot(dLat, dLon);
@@ -3220,9 +3317,10 @@ function computeBrowserLiveTraTrains(rawTra, twTime) {
       speed,
       delayMinutes: delayMin,
       isAtStation,
+      isEstimated: true,
       color,
       status: statusText,
-      source: '交通部 PTX/TDX 臺鐵即時車次動態 (Rail/TRA/LiveBoard)'
+      source: '交通部 PTX/TDX 臺鐵看板推算 (Rail/TRA/LiveBoard・非GPS)'
     });
   });
 
@@ -3274,6 +3372,8 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
     '1020': { name: '高鐵桃園站', lat: 24.9100, lon: 121.3100, corridorIdx: 7 }
   };
 
+  const contSec = getBusinessDayNowSec(twTime); // #11（v35）：營業日絕對時間
+
   rawTimetable.forEach(item => {
     const info = item.DailyTrainInfo || {};
     const trainNo = String(info.TrainNo || '').trim();
@@ -3282,25 +3382,28 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
     const northStops = item.StopTimes.filter(s => THSR_COORDS[String(s.StationID)]);
     if (northStops.length < 2) return;
 
+    let prevAbs = null;
     const timedStops = northStops.map(s => {
       const coord = THSR_COORDS[String(s.StationID)];
-      const depSec = parseTimeStrToSecBrowser(s.DepartureTime || s.ArrivalTime);
-      const arrSec = parseTimeStrToSecBrowser(s.ArrivalTime || s.DepartureTime);
+      const rawDep = parseTimeStrToSecBrowser(s.DepartureTime || s.ArrivalTime);
+      const rawArr = parseTimeStrToSecBrowser(s.ArrivalTime || s.DepartureTime);
+      const arrSec = expandBusinessDaySec(rawArr !== null ? rawArr : rawDep, prevAbs);
+      const depBase = expandBusinessDaySec(rawDep !== null ? rawDep : rawArr, arrSec);
+      const depSec = (depBase !== null && arrSec !== null) ? Math.max(arrSec + 40, depBase) : arrSec;
+      if (depSec !== null) prevAbs = depSec;
       return {
         stationId: String(s.StationID),
         name: coord.name,
         lat: coord.lat,
         lon: coord.lon,
         corridorIdx: coord.corridorIdx,
-        arrSec: arrSec !== null ? arrSec : depSec,
-        depSec: depSec !== null ? Math.max((arrSec !== null ? arrSec : depSec) + 40, depSec) : arrSec
+        arrSec,
+        depSec
       };
     }).filter(s => s.arrSec !== null && s.depSec !== null);
 
     if (timedStops.length < 2) return;
 
-    const contSec = twTime.totalSec + (Date.now() % 1000) / 1000;
-    // #8：靠站視窗不提早 15／90 秒，到站（arrSec）才顯示在月台上，避免進站前提前跳位
     const firstSec = timedStops[0].arrSec;
     const lastSec = timedStops[timedStops.length - 1].depSec;
     if (contSec < firstSec || contSec > lastSec) return;
@@ -3340,7 +3443,6 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
           lat = pt[0];
           lon = pt[1];
           isAtStation = false;
-          // 依據區間距離與排程時間恆定區間巡航時速 (ISSUE-28: 杜絕 0133 車次每 10 秒正弦亂跳)
           const isTaoyuanSeg = (st.stationId === '1020' || nextSt.stationId === '1020');
           const isNangangSeg = (st.stationId === '0990' || nextSt.stationId === '0990');
           speed = isTaoyuanSeg ? 165 : (isNangangSeg ? 88 : 82);
@@ -3354,7 +3456,6 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
 
     if (!matched) return;
 
-    // ISSUE-28：位置記憶（高鐵同款；見 liveThsrPositionTracker），以最高速 300 km/h＋1.0 km 誤差把關。
     const thsrKey = `live_thsr_${trainNo}`;
     const prevThsrPos = liveThsrPositionTracker.get(thsrKey);
     const thsrNowMs = Date.now();
@@ -3394,9 +3495,10 @@ function computeBrowserLiveThsrTrains(rawTimetable, twTime) {
       lon,
       speed,
       isAtStation,
+      isEstimated: true,
       color: '#f97316',
       status: statusText,
-      source: '交通部 PTX/TDX 高鐵當日時刻表即時精算 (THSR/DailyTimetable/Today)'
+      source: '交通部 PTX/TDX 高鐵當日時刻表推算 (THSR/DailyTimetable/Today・非GPS)'
     });
   });
 
@@ -3421,18 +3523,18 @@ function toggleTransitLiveSync() {
     startLiveTransitSync();
     if (btn) {
       btn.classList.add('active');
-      btn.innerHTML = '<span>📡 大眾運輸即時同步 (TDX/eBus)</span><span style="color:#22c55e;">LIVE ON</span>';
+      btn.innerHTML = '<span>📡 交通動態｜公車車機・軌道推算</span><span style="color:#22c55e;">ON</span>';
     }
-    showNavToast('📡 已啟動真實世界四軌大眾運輸 GPS 即時網路同步！');
+    showNavToast('📡 已啟動交通動態：雙北公車採官方車機 GPS、捷運／台鐵／高鐵採時刻表與看板推算');
   } else {
     stopLiveTransitSync();
     if (btn) {
       btn.classList.remove('active');
-      btn.innerHTML = '<span>📡 大眾運輸即時同步 (TDX/eBus)</span><span style="color:#94a3b8;">LIVE OFF</span>';
+      btn.innerHTML = '<span>📡 交通動態｜公車車機・軌道推算</span><span style="color:#94a3b8;">OFF</span>';
     }
     initBusFleetContinuousDispatch();
     initMrtTrainsContinuousDispatch();
-    showNavToast('📡 已切換為本地連續平滑模擬調度模式');
+    showNavToast('📡 已切換為本地示意調度模式（非官方即時資料）');
   }
 }
 
@@ -3449,7 +3551,7 @@ function startLiveTransitSync() {
   syncLiveTransitData();
   // 每 10 秒持續從網路抓取最新現實世界公車、捷運、臺鐵、高鐵位置
   liveTransitPollTimer = setInterval(syncLiveTransitData, 10000);
-  // 每 500 毫秒進行公車航點線性平滑插值與台灣標準時間 (UTC+8) 軌道列車平滑推進 (ISSUE-28 & ISSUE-29)
+  // 每 1 秒進行公車航點線性平滑插值與台灣標準時間 (UTC+8) 軌道列車平滑推進
   liveTransitRealtimeTicker = setInterval(tickLiveTransitPositions, 1000);
 }
 
@@ -3476,8 +3578,7 @@ function stopLiveTransitSync() {
   liveRailTrainMarkers.clear();
 }
 
-// ISSUE-29：同步加 in-flight 守衛。一次同步要等 5~6 個平行抓取（含 GetBusData.gz 解壓），
-// 超過 10 秒就會重疊，慢的那次後完成會把較舊的 liveBusFleetData 蓋回來、位置倒退。
+// ISSUE-29：同步加 in-flight 守衛。
 async function syncLiveTransitData() {
   if (syncLiveTransitData._running) return;
   syncLiveTransitData._running = true;
@@ -3518,6 +3619,7 @@ function stabilizeServerRailTrains(trains, nowMs) {
       });
       return {
         ...t,
+        isEstimated: true,
         lat: startLat,
         lon: startLon,
         fromLat: startLat,
@@ -3538,6 +3640,7 @@ function stabilizeServerRailTrains(trains, nowMs) {
     });
     return {
       ...t,
+      isEstimated: true,
       fromLat: t.lat,
       fromLon: t.lon,
       toLat: t.lat,
@@ -3581,27 +3684,46 @@ async function syncLiveTransitDataInner() {
         const nowMs = Date.now();
         liveBusFleetData = data.buses.map(b => {
           const isIdle = !!(b.isIdleInDepot || b.dutyStatus === 2 || b.dutyStatus === 90 || b.busStatus === 90);
-          const kin = stabilizeBusKinematics(b.busId, b.lat, b.lon, b.speed || 0, b.azimuth || 0, isIdle, nowMs);
+          const rawSpeedCand = (b.rawSpeed !== null && b.rawSpeed !== undefined && Number.isFinite(Number(b.rawSpeed)))
+            ? Number(b.rawSpeed)
+            : ((b.speed !== null && b.speed !== undefined && Number.isFinite(Number(b.speed))) ? Number(b.speed) : NaN);
+          const hasSpeedReading = Number.isFinite(rawSpeedCand) && rawSpeedCand >= 0;
+          const rawSpeed = hasSpeedReading ? Math.max(0, rawSpeedCand) : null;
+          const dataTimeMs = parseBusDataTimeMs(b.dataTime || b.DataTime || '');
+          const packetAgeSec = dataTimeMs ? Math.max(0, Math.round((nowMs - dataTimeMs) / 1000)) : null;
+          const isSingleBusStale = packetAgeSec !== null && packetAgeSec > BUS_SINGLE_PACKET_STALE_SEC;
+          const kin = isSingleBusStale
+            ? { displayLat: b.lat, displayLon: b.lon, fromLat: b.lat, fromLon: b.lon, toLat: b.lat, toLon: b.lon, smoothSpeed: 0, azimuth: b.azimuth || 0 }
+            : stabilizeBusKinematics(b.busId, b.lat, b.lon, hasSpeedReading ? rawSpeed : 0, b.azimuth || 0, isIdle, nowMs);
+          const diffM = calcDistanceKm(b.lat, b.lon, kin.displayLat, kin.displayLon) * 1000;
           return {
             ...b,
             lat: kin.displayLat,
             lon: kin.displayLon,
+            officialLat: b.lat,
+            officialLon: b.lon,
             baseLat: b.lat,
             baseLon: b.lon,
             fromLat: kin.fromLat,
             fromLon: kin.fromLon,
             toLat: kin.toLat,
             toLon: kin.toLon,
-            speed: kin.smoothSpeed,
+            rawSpeed,
+            hasSpeedReading,
+            speed: isSingleBusStale ? 0 : kin.smoothSpeed,
             azimuth: kin.azimuth,
             isIdleInDepot: isIdle,
+            dataTimeMs,
+            packetAgeSec,
+            isSingleBusStale,
+            isDataStale: isSingleBusStale,
+            positionMode: isSingleBusStale ? 'STALE_FROZEN' : (diffM > 3 ? 'INTERPOLATED' : 'OFFICIAL_RAW'),
             lastFetchMs: nowMs
           };
         });
         liveMrtTrainsData = computeBrowserLiveMrtTrains(browserRawMrtTrtc, browserRawMrtTymc, twTime);
         liveTraTrainsData = stabilizeServerRailTrains(data.traTrains, nowMs);
         liveThsrTrainsData = stabilizeServerRailTrains(data.thsrTrains, nowMs);
-        // 清理已離境的通道 A 列車插值記憶，避免 Map 無限累積
         const activeServerRailKeys = new Set([
           ...liveTraTrainsData.map(t => t && (t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`)),
           ...liveThsrTrainsData.map(t => t && (t.id || `${t.type || 'RAIL'}_${t.trainNo || t.name || ''}`))
@@ -3632,13 +3754,13 @@ async function syncLiveTransitDataInner() {
         }
 
         const officialBuses = liveBusFleetData.filter(b => b.dataKind === 'OFFICIAL_GPS');
-    const simBuses = liveBusFleetData.filter(b => b.dataKind === 'SIMULATED');
-    renderLiveBusMarkers(liveBusFleetData);
-    renderLiveRailTrains(liveMrtTrainsData, liveTraTrainsData, liveThsrTrainsData);
-    updateLiveTransitHUD({
-      officialBusCount: officialBuses.length,
-      simBusCount: simBuses.length,
-      activeBusCount: liveBusFleetData.length,
+        const simBuses = liveBusFleetData.filter(b => b.dataKind === 'SIMULATED');
+        renderLiveBusMarkers(liveBusFleetData);
+        renderLiveRailTrains(liveMrtTrainsData, liveTraTrainsData, liveThsrTrainsData);
+        updateLiveTransitHUD({
+          officialBusCount: officialBuses.length,
+          simBusCount: simBuses.length,
+          activeBusCount: liveBusFleetData.length,
           activeMrtCount: liveMrtTrainsData.length,
           activeTraCount: liveTraTrainsData.length,
           activeThsrCount: liveThsrTrainsData.length,
@@ -3738,35 +3860,54 @@ async function syncLiveTransitDataInner() {
   }
 }
 
-// 每 1 秒平滑推算：公車於 fromLat/fromLon 與 toLat/toLon 之間線性平滑插值、三鐵列車依台灣時間逐幀推進
-// #11：記錄上次繪製時的公車逾時狀態，狀態翻轉時立即重繪標記讓畫面同步反映逾時
+// 每 1 秒平滑推算：區分單車 DataTime 過期（停在最後可信官方位置）vs 整體斷線 (#9, #10)
 let lastRenderedBusStaleFlag = false;
+let lastRenderedStaleCount = 0;
 
 function tickLiveTransitPositions() {
   if (!isTransitLiveSyncEnabled || !map) return;
   const nowMs = Date.now();
   const twTime = getTaiwanTimePartsBrowser();
 
-  // 1. 行駛中公車線性航點平滑插值 (ISSUE-29: 10 秒輪詢邊界零跳移、全程連續滑順移動)
   if (isBusVisible && isBusFleetVisible && liveBusFleetData.length > 0) {
     const busFeedStale = isSourceStale('bus', 60000);
     let anyBusStale = busFeedStale;
+    let staleCount = 0;
     liveBusFleetData.forEach(b => {
-      if (!b.isIdleInDepot && typeof b.fromLat === 'number' && typeof b.toLat === 'number') {
-        // ISSUE-29：u 飽和在 1.0 是凍結主因——抓取失敗時 lastFetchMs 停在舊值，
-        // 全車永久停在 toLat。超過 30 秒沒新資料，改沿最後航向繼續死推，不停格。
-        const ageMs = nowMs - (b.lastFetchMs || nowMs);
-        if (ageMs > 30000) {
-          const stepM = ((b.speed || 24) / 3.6) * 1.0;
-          const rad = (b.azimuth || 0) * Math.PI / 180;
-          b.lat = b.lat + (stepM * Math.cos(rad)) / 111320;
-          b.lon = b.lon + (stepM * Math.sin(rad)) / (111320 * Math.cos(b.lat * Math.PI / 180));
-          b.isDataStale = true;
+      const offLat = (typeof b.officialLat === 'number') ? b.officialLat : ((typeof b.baseLat === 'number') ? b.baseLat : b.lat);
+      const offLon = (typeof b.officialLon === 'number') ? b.officialLon : ((typeof b.baseLon === 'number') ? b.baseLon : b.lon);
+      const dtMs = b.dataTimeMs || parseBusDataTimeMs(b.dataTime || '');
+      if (dtMs && !b.dataTimeMs) b.dataTimeMs = dtMs;
+      const packetAgeSec = dtMs ? Math.max(0, Math.round((nowMs - dtMs) / 1000)) : null;
+      b.packetAgeSec = packetAgeSec;
+      const isSingleBusStale = packetAgeSec !== null && packetAgeSec > BUS_SINGLE_PACKET_STALE_SEC;
+      const fetchAgeMs = nowMs - (b.lastFetchMs || nowMs);
+      const isGlobalFeedStale = busFeedStale || fetchAgeMs > 45000;
+
+      b.isSingleBusStale = isSingleBusStale;
+      b.isGlobalFeedStale = isGlobalFeedStale;
+      b.isDataStale = isSingleBusStale || isGlobalFeedStale;
+
+      if (b.isDataStale) {
+        // #10（v35）：單車或整體資料過期時停止推算，鎖定在最後可信官方座標，不再盲目死推
+        b.lat = offLat;
+        b.lon = offLon;
+        b.positionMode = 'STALE_FROZEN';
+        b.isExtrapolating = false;
+        staleCount++;
+      } else if (!b.isIdleInDepot && typeof b.fromLat === 'number' && typeof b.toLat === 'number') {
+        const u = Math.min(1.0, Math.max(0, fetchAgeMs / 10000));
+        b.lat = b.fromLat + (b.toLat - b.fromLat) * u;
+        b.lon = b.fromLon + (b.toLon - b.fromLon) * u;
+        const diffFromOfficialM = calcDistanceKm(offLat, offLon, b.lat, b.lon) * 1000;
+        if (diffFromOfficialM <= 3) {
+          b.positionMode = 'OFFICIAL_RAW';
+          b.isExtrapolating = false;
         } else {
-          const u = Math.min(1.0, Math.max(0, ageMs / 10000));
-          b.lat = b.fromLat + (b.toLat - b.fromLat) * u;
-          b.lon = b.fromLon + (b.toLon - b.fromLon) * u;
-          b.isDataStale = busFeedStale;
+          // 顯示位置與官方車機座標不同時，明確標記為插值／推算，不可標示為即時 GPS (#9)
+          const toDiffM = calcDistanceKm(offLat, offLon, b.toLat, b.toLon) * 1000;
+          b.positionMode = toDiffM > 6 ? 'EXTRAPOLATED' : 'INTERPOLATED';
+          b.isExtrapolating = b.positionMode === 'EXTRAPOLATED';
         }
         const hist = liveBusHistoryMap.get(b.busId);
         if (hist) {
@@ -3774,19 +3915,24 @@ function tickLiveTransitPositions() {
           hist.displayLon = b.lon;
         }
       } else {
-        b.isDataStale = busFeedStale;
+        b.positionMode = 'OFFICIAL_RAW';
+        b.isExtrapolating = false;
       }
       if (b.isDataStale) anyBusStale = true;
     });
 
-    if (anyBusStale !== lastRenderedBusStaleFlag) {
+    if (anyBusStale !== lastRenderedBusStaleFlag || staleCount !== lastRenderedStaleCount) {
       lastRenderedBusStaleFlag = anyBusStale;
+      lastRenderedStaleCount = staleCount;
       renderLiveBusMarkers(liveBusFleetData);
     }
 
     liveBusMarkers.forEach(entry => {
       if (entry && entry.marker && entry.data) {
         entry.marker.setLatLng([entry.data.lat, entry.data.lon]);
+        if (entry.marker.isPopupOpen()) {
+          entry.marker.setPopupContent(buildLiveBusPopupHtml(entry.data));
+        }
       }
     });
     liveBusCanvasDots.forEach(entry => {
@@ -3796,18 +3942,16 @@ function tickLiveTransitPositions() {
     });
   }
 
-  // 2. 依據台灣標準時間 (UTC+8) 精確推進軌道列車即時動態 (出入境門戶與站間連續平滑推進)
+  // 2. 依據台灣標準時間 (UTC+8) 精確推進軌道列車推算動態
   liveMrtTrainsData = computeBrowserLiveMrtTrains(browserRawMrtTrtc, browserRawMrtTymc, twTime);
   if (!isLastTransitFromLiveServer || !liveTraTrainsData || liveTraTrainsData.length === 0) {
     liveTraTrainsData = computeBrowserLiveTraTrains(browserRawTraLive, twTime);
   } else {
-    // #10：通道 A（本地伺服器）下也於每 tick 平滑插值台鐵列車座標，不再 10 秒才跳一次
     interpolateServerRailList(liveTraTrainsData, nowMs);
   }
   if (!isLastTransitFromLiveServer || !liveThsrTrainsData || liveThsrTrainsData.length === 0) {
     liveThsrTrainsData = computeBrowserLiveThsrTrains(browserRawThsrToday, twTime);
   } else {
-    // #10：通道 A（本地伺服器）下也於每 tick 平滑插值高鐵列車座標，不再 10 秒才跳一次
     interpolateServerRailList(liveThsrTrainsData, nowMs);
   }
   renderLiveRailTrains(liveMrtTrainsData, liveTraTrainsData, liveThsrTrainsData);
@@ -3867,106 +4011,209 @@ const REAL_TAIPEI_BUS_STOPS_INDEX = [
   { name: '捷運大坪林站', lat: 24.9828, lon: 121.5413 }
 ];
 
-// 🚏 公車下一站真實站名與預計抵達估算引擎 (ISSUE-30: 採用 GetStop.gz 28,826 官方站牌與真實鄰近站點，標示「估算」)
+// 🚏 #8（v35）：公車下一站嚴格站序推算引擎 — 只用該 RouteID + GoBack 站序配合車機位置與行進方向；資料不足回傳「無下一站資料」，絕不猜測附近站牌
+const busStopProgressMap = new Map();
+
+function calcBearingDeg(lat1, lon1, lat2, lon2) {
+  const dLat = lat2 - lat1;
+  const dLon = (lon2 - lon1) * Math.cos(lat1 * Math.PI / 180);
+  return ((Math.atan2(dLon, dLat) * 180 / Math.PI) + 360) % 360;
+}
+
+function angularDiffDeg(a, b) {
+  const diff = Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  return diff;
+}
+
+function projectPointToSegmentMeters(pLat, pLon, aLat, aLon, bLat, bLon) {
+  const cosLat = Math.cos(pLat * Math.PI / 180);
+  const ax = 0, ay = 0;
+  const bx = (bLon - aLon) * 111320 * cosLat;
+  const by = (bLat - aLat) * 111320;
+  const px = (pLon - aLon) * 111320 * cosLat;
+  const py = (pLat - aLat) * 111320;
+  const lenSq = bx * bx + by * by;
+  if (lenSq < 1) {
+    return { t: 0, distM: Math.hypot(px, py) };
+  }
+  const tRaw = (px * bx + py * by) / lenSq;
+  const t = Math.max(0, Math.min(1, tRaw));
+  const projX = ax + bx * t;
+  const projY = ay + by * t;
+  return { t, tRaw, distM: Math.hypot(px - projX, py - projY) };
+}
+
 function estimateBusNextStop(b) {
-  // 無公車資料或車輛不在營運狀態時不編造站名，誠實回報無下一站資料 (ISSUE-30)
   if (!b) return { name: '無下一站資料', eta: '—', kind: 'none' };
   if (b.isIdleInDepot) {
     return { name: '無下一站資料', eta: '車輛於總站待命', kind: 'none' };
   }
 
-  const spd = Math.max(18, b.speed || 24);
+  const offLat = (typeof b.officialLat === 'number') ? b.officialLat : ((typeof b.baseLat === 'number') ? b.baseLat : b.lat);
+  const offLon = (typeof b.officialLon === 'number') ? b.officialLon : ((typeof b.baseLon === 'number') ? b.baseLon : b.lon);
+  if (typeof offLat !== 'number' || typeof offLon !== 'number') {
+    return { name: '無下一站資料', eta: '座標資料不足', kind: 'none' };
+  }
 
-  // 1. 優先查詢該路線官方站序清單 (GetStop.gz 28,826 站牌 + EBUS_KEY_ROUTES)
+  // 只使用相同 RouteID + GoBack 的官方站序清單
   const routeStops = getBusStopsForBus(b);
-  if (Array.isArray(routeStops) && routeStops.length >= 2) {
-    let closestIdx = 0;
-    let minD = Infinity;
-    for (let i = 0; i < routeStops.length; i++) {
-      const st = routeStops[i];
-      if (st && typeof st.lat === 'number' && typeof st.lon === 'number') {
-        const d = calcDistanceKm(b.lat, b.lon, st.lat, st.lon);
-        if (d < minD) {
-          minD = d;
-          closestIdx = i;
-        }
-      }
+  if (!Array.isArray(routeStops) || routeStops.length < 2) {
+    return { name: '無下一站資料', eta: '此路線／方向尚無站序資料', kind: 'none' };
+  }
+
+  const hasHeading = typeof b.azimuth === 'number' && Number.isFinite(b.azimuth) && ((b.hasSpeedReading && b.rawSpeed >= 3) || b.speed >= 5);
+  const progressKey = `${b.busId}_${b.routeId}_${Number(b.goBack || 0)}`;
+  const prevIdx = busStopProgressMap.has(progressKey) ? busStopProgressMap.get(progressKey) : -1;
+
+  let bestSegIdx = -1;
+  let bestScore = Infinity;
+  let bestProj = null;
+
+  for (let i = 0; i < routeStops.length - 1; i++) {
+    const stA = routeStops[i];
+    const stB = routeStops[i + 1];
+    if (!stA || !stB || typeof stA.lat !== 'number' || typeof stB.lat !== 'number') continue;
+    const proj = projectPointToSegmentMeters(offLat, offLon, stA.lat, stA.lon, stB.lat, stB.lon);
+    if (proj.distM > 320) continue; // 偏離該方向站序走廊超過 320m 不採信
+
+    let penalty = 0;
+    if (hasHeading) {
+      const segBearing = calcBearingDeg(stA.lat, stA.lon, stB.lat, stB.lon);
+      const angDiff = angularDiffDeg(segBearing, b.azimuth);
+      if (angDiff > 110) continue; // 方向相反（例如返程站序誤配去程或車後站牌），直接排除！
+      penalty += angDiff * 1.4;
     }
-    const nextIdx = (minD > 0.12) ? closestIdx : Math.min(routeStops.length - 1, closestIdx + 1);
-    const targetStop = routeStops[nextIdx] || routeStops[closestIdx];
-    if (targetStop && targetStop.name) {
-      const roadDistKm = Math.max(0.12, Math.min(1.8, calcDistanceKm(b.lat, b.lon, targetStop.lat, targetStop.lon) * 1.25));
-      const distMeters = Math.round(roadDistKm * 1000);
-      const estMin = Math.max(1, Math.round((roadDistKm / spd) * 60));
-      return {
-        name: targetStop.name,
-        eta: `約 ${estMin} 分鐘 (距約 ${distMeters}m・依車速估算)`,
-        kind: 'route'
-      };
+    // 若有歷史進度，優先偏好單調前進區段
+    if (prevIdx >= 0 && i < prevIdx - 1) {
+      penalty += 180;
+    }
+    const score = proj.distM + penalty;
+    if (score < bestScore) {
+      bestScore = score;
+      bestSegIdx = i;
+      bestProj = proj;
     }
   }
 
-  // 2. 次選：由雙北真實公車站牌與捷運轉乘站空間索引中，挑選車輛前方最近的真實站名
-  let bestRealStop = null;
-  let bestDistKm = Infinity;
-  for (let i = 0; i < REAL_TAIPEI_BUS_STOPS_INDEX.length; i++) {
-    const st = REAL_TAIPEI_BUS_STOPS_INDEX[i];
-    const d = calcDistanceKm(b.lat, b.lon, st.lat, st.lon);
-    if (d >= 0.08 && d < bestDistKm) {
-      bestDistKm = d;
-      bestRealStop = st;
+  if (bestSegIdx < 0 || !bestProj) {
+    return { name: '無下一站資料', eta: '站序進度或方向無法比對（不猜測）', kind: 'none' };
+  }
+
+  // 若已非常接近終點站且超過終點，回報已近終點或無下一站
+  let nextIdx = bestSegIdx + 1;
+  if (bestProj.t <= 0.12 && bestSegIdx === 0 && bestProj.distM > 35) {
+    nextIdx = 0;
+  }
+  const targetStop = routeStops[nextIdx];
+  if (!targetStop || !targetStop.name) {
+    return { name: '無下一站資料', eta: '已達該方向末站', kind: 'none' };
+  }
+
+  // 最後防線：確認目標站確實在車輛前方（不允許出現後方站名）
+  if (hasHeading) {
+    const bearingToTarget = calcBearingDeg(offLat, offLon, targetStop.lat, targetStop.lon);
+    const distToTargetM = calcDistanceKm(offLat, offLon, targetStop.lat, targetStop.lon) * 1000;
+    if (distToTargetM > 45 && angularDiffDeg(bearingToTarget, b.azimuth) > 115) {
+      return { name: '無下一站資料', eta: '方向與站序未對齊（不猜測）', kind: 'none' };
     }
   }
-  if (!bestRealStop) {
-    // 附近找不到真實站牌時不編造站名 (ISSUE-30)
-    return { name: '無下一站資料', eta: '附近無站牌資料', kind: 'none' };
-  }
-  const clampedDistKm = Math.max(0.15, Math.min(1.2, bestDistKm * 1.2));
-  const distMeters = Math.round(clampedDistKm * 1000);
-  const estMin = Math.max(1, Math.round((clampedDistKm / spd) * 60));
+
+  busStopProgressMap.set(progressKey, bestSegIdx);
+  const directDistKm = calcDistanceKm(offLat, offLon, targetStop.lat, targetStop.lon);
+  const roadDistKm = Math.max(0.05, Math.min(2.5, directDistKm * 1.2));
+  const distMeters = Math.round(roadDistKm * 1000);
+  const refSpeed = (b.hasSpeedReading && b.rawSpeed >= 5) ? b.rawSpeed : Math.max(15, b.speed || 20);
+  const estMin = Math.max(1, Math.round((roadDistKm / refSpeed) * 60));
+
   return {
-    name: bestRealStop.name,
-    eta: `約 ${estMin} 分鐘 (距約 ${distMeters}m・依車速估算)`,
-    kind: 'nearest'
+    name: targetStop.name,
+    eta: `約 ${estMin} 分鐘 (距約 ${distMeters}m・依該路線站序估算)`,
+    kind: 'route'
   };
 }
 
 function buildLiveBusPopupHtml(b) {
   if (b) b.busId = sanitizeBusPlate(b.busId, b.routeName, b.goBack);
   const isSim = b.dataKind === 'SIMULATED';
-  const isStale = (typeof isSourceStale === 'function' ? isSourceStale('bus', 60000) : false) || !!b.isDataStale;
-  const isStopped = b.speed <= 1 || b.dutyStatus === 2;
-  const isExtrapolating = !!b.isExtrapolating;
+  const nowMs = Date.now();
+  const dtMs = b.dataTimeMs || parseBusDataTimeMs(b.dataTime || '');
+  const ageSec = dtMs ? Math.max(0, Math.round((nowMs - dtMs) / 1000)) : (typeof b.packetAgeSec === 'number' ? b.packetAgeSec : null);
+  const isGlobalFeedStale = (typeof isSourceStale === 'function' ? isSourceStale('bus', 60000) : false) || !!b.isGlobalFeedStale;
+  const isSingleBusStale = (ageSec !== null && ageSec > BUS_SINGLE_PACKET_STALE_SEC) || !!b.isSingleBusStale;
+  const isStale = isSingleBusStale || isGlobalFeedStale || !!b.isDataStale;
+
+  const hasRawSpd = !!b.hasSpeedReading && b.rawSpeed !== null && b.rawSpeed !== undefined && Number.isFinite(Number(b.rawSpeed));
+  const rawSpdVal = hasRawSpd ? Math.round(Number(b.rawSpeed)) : null;
+  const smoothSpdVal = Math.round(Number(b.speed || 0));
+  const isStopped = b.isIdleInDepot || (hasRawSpd ? rawSpdVal <= 0 : smoothSpdVal <= 1);
+
+  const offLat = (typeof b.officialLat === 'number') ? b.officialLat : ((typeof b.baseLat === 'number') ? b.baseLat : b.lat);
+  const offLon = (typeof b.officialLon === 'number') ? b.officialLon : ((typeof b.baseLon === 'number') ? b.baseLon : b.lon);
+  const diffFromOfficialM = Math.round(calcDistanceKm(offLat, offLon, b.lat, b.lon) * 1000);
+  const isAnimatedPos = !isSim && !isStale && (diffFromOfficialM > 3 || b.positionMode === 'INTERPOLATED' || b.positionMode === 'EXTRAPOLATED');
   const nextStopInfo = estimateBusNextStop(b);
 
   let modeBadge, modeColor;
   if (isSim) {
     modeBadge = '🟡 班距模擬車輛';
     modeColor = '#f59e0b';
-  } else if (isStale) {
+  } else if (isSingleBusStale && !isGlobalFeedStale) {
+    modeBadge = `🟡 單車訊號過期 (${ageSec != null ? ageSec + '秒' : '逾時'})`;
+    modeColor = '#d97706';
+  } else if (isGlobalFeedStale || isStale) {
     const lastTimeStr = (sourceLastOkMs && sourceLastOkMs.bus) ? new Date(sourceLastOkMs.bus).toTimeString().split(' ')[0] : (lastLiveSuccessTimeStr || '離線');
-    modeBadge = `🟡 資料過期 (前次: ${lastTimeStr})`;
-    modeColor = '#f59e0b';
+    modeBadge = `🟡 整體資料源逾時 (前次: ${lastTimeStr})`;
+    modeColor = '#d97706';
+  } else if (b.isIdleInDepot) {
+    modeBadge = '🅿️ 總站待命';
+    modeColor = '#64748b';
   } else if (isStopped) {
-    modeBadge = (b.dutyStatus === 2 ? '🚏 進站上下客' : '🛑 號誌/站牌停等');
+    modeBadge = '🛑 靜止中 (0 km/h)';
     modeColor = '#ef4444';
-  } else if (isExtrapolating) {
-    modeBadge = '🟡 航位外推中 (±45m)';
+  } else if (isAnimatedPos) {
+    modeBadge = b.positionMode === 'EXTRAPOLATED' ? '🟡 畫面航位推算中' : '🟡 畫面插值推算中';
     modeColor = '#f59e0b';
   } else {
-    modeBadge = '🟢 官方GPS剛更新';
+    modeBadge = '🟢 官方GPS位置';
     modeColor = '#10b981';
   }
 
-  const natureText = isSim
-    ? '🟡 班距模擬：依幹線時刻表與當下時鐘產生的示意車輛，不是真實公車'
-    : (isStale
-        ? '🟡 官方來源暫時取不到，顯示前次成功資料'
-        : (isExtrapolating ? '🟡 10秒輪詢間隔航位外推 (依時速與方位角推算)' : '🟢 雙北交通局官方 eBus 車機 GPS (即時更新)'));
+  let natureText = '';
+  if (isSim) {
+    natureText = '🟡 班距模擬：依幹線時刻表產生的示意車輛，非真實公車';
+  } else if (isSingleBusStale && !isGlobalFeedStale) {
+    natureText = `🟡 單車舊封包：此車 DataTime 已過 ${ageSec} 秒（整體公車連線正常），已停在最後可信官方座標`;
+  } else if (isGlobalFeedStale || isStale) {
+    natureText = '🟡 整體資料源連線逾時：顯示前次成功抓取的最後可信官方座標';
+  } else if (isAnimatedPos) {
+    natureText = `🟡 輪詢間隔動畫推算：畫面點與最新官方回傳相距約 ${diffFromOfficialM}m（非即時 GPS 點）`;
+  } else {
+    natureText = '🟢 雙北交通局官方 eBus 車機 GPS 原始位置';
+  }
 
-  const coordLabel = isSim ? '推算座標' : '即時 GPS 座標';
-  const timeLabel = isSim ? '資料時間' : (isStale ? '前次成功時間' : '車機回傳時間');
-  const sourceText = isSim ? b.source : (b.source || '雙北交通局官方 eBus 車機 GPS (10秒更新)');
+  // #13（v35）：分開呈現車機原始速度 (rawSpeed，含 0 km/h) 與畫面平滑推算速度
+  let speedLineHtml = '';
+  if (hasRawSpd) {
+    const smoothNote = (!isStale && Math.abs(smoothSpdVal - rawSpdVal) >= 2)
+      ? ` <span style="color:#94a3b8;">｜ 畫面平滑（推算）：${smoothSpdVal} km/h</span>`
+      : '';
+    speedLineHtml = `車機速度：<b style="color:${rawSpdVal <= 0 ? '#f87171' : '#4ade80'}; font-size:13px;">${rawSpdVal} km/h</b>${smoothNote}`;
+  } else {
+    speedLineHtml = `車機速度：<b style="color:#94a3b8;">未回傳</b> ｜ 畫面速度（推算）：<b style="color:#fbbf24; font-size:13px;">${smoothSpdVal} km/h</b>`;
+  }
+
+  // #9（v35）：官方車機座標與畫面推算座標分開標示，不提供無根據的 ±45m 保證
+  const coordRowsHtml = isSim
+    ? `示意推算座標：<b>${b.lat.toFixed(5)}°N, ${b.lon.toFixed(5)}°E</b><br>`
+    : (isAnimatedPos
+        ? `官方車機座標：<b>${offLat.toFixed(5)}°N, ${offLon.toFixed(5)}°E</b><br>畫面推算座標（動畫插值／外推）：<b style="color:#fde047;">${b.lat.toFixed(5)}°N, ${b.lon.toFixed(5)}°E</b><br>`
+        : `官方車機座標：<b>${offLat.toFixed(5)}°N, ${offLon.toFixed(5)}°E</b><br>`);
+
+  const timeLabel = isSim ? '資料時間' : (isGlobalFeedStale ? '前次連線時間' : '單車車機時間 (DataTime)');
+  const timeValue = b.dataTime
+    ? `${b.dataTime}${ageSec !== null && !isSim ? `（距今 ${ageSec} 秒）` : ''}`
+    : (lastLiveSuccessTimeStr || '無車機時間');
+  const sourceText = isSim ? b.source : (b.source || '雙北交通局官方 eBus 車機 GPS (10秒輪詢)');
 
   const isCurrentFiltered = isBusFilterOnlySelected && (selectedBusFilterBusId === b.busId);
   const filterBtnHtml = `
@@ -3984,22 +4231,22 @@ function buildLiveBusPopupHtml(b) {
       </div>`;
 
   return `
-    <div style="font-family:sans-serif; min-width:275px; color:#f8fafc;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+    <div style="font-family:sans-serif; min-width:285px; color:#f8fafc;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
         <span style="font-size:13px; font-weight:900; color:#38bdf8;">🚍 公車 ${b.routeName} (${b.busId})</span>
-        <span style="font-size:10px; background:${modeColor}; color:#fff; padding:1px 6px; border-radius:4px; font-weight:700;">
+        <span style="font-size:10px; background:${modeColor}; color:#fff; padding:1px 6px; border-radius:4px; font-weight:700; white-space:nowrap;">
           ${modeBadge}
         </span>
       </div>
-      <div style="font-size:11px; font-weight:700; color:#facc15;">${b.headsign || '雙北即時營運車次'}｜${b.operator || '大臺北公車'}</div>
-      <div style="font-size:10px; color:#cbd5e1; margin-top:6px; line-height:1.55;">
-        🚏 ${nextStopInfo.kind === 'nearest' ? '附近最近站牌（推算）' : '下一站名'}：<b style="color:#fde047;">${nextStopInfo.name}</b><br>
-        ⏱️ 預計到站 (估算)：<b style="color:#4ade80;">${nextStopInfo.eta}</b><br>
-        真實世界狀態：<b style="color:${isStopped ? '#f87171' : '#4ade80'};">${b.status}</b><br>
-        即時動態性質：<b style="color:${isSim || isStale || isExtrapolating ? '#fbbf24' : '#4ade80'};">${natureText}</b><br>
-        ${b.hasSpeedReading ? '車機回傳時速' : '推算時速（車機未回傳速度）'}：<b style="color:${isStopped ? '#f87171' : '#4ade80'}; font-size:13px;">${Math.round(b.speed)} km/h</b>｜航向角：<b>${Math.round(b.azimuth || 0)}°</b><br>
-        ${coordLabel}：<b>${b.lat.toFixed(5)}°N, ${b.lon.toFixed(5)}°E</b><br>
-        ${timeLabel}：<b>${b.dataTime || lastLiveSuccessTimeStr || '即時'}</b><br>
+      <div style="font-size:11px; font-weight:700; color:#facc15;">${b.headsign || '雙北營運車次'}｜${b.operator || '大臺北公車'}</div>
+      <div style="font-size:10px; color:#cbd5e1; margin-top:6px; line-height:1.58;">
+        🚏 下一站（依站序比對）：<b style="color:${nextStopInfo.kind === 'none' ? '#94a3b8' : '#fde047'};">${nextStopInfo.name}</b><br>
+        ⏱️ 預計到站：<b style="color:${nextStopInfo.kind === 'none' ? '#94a3b8' : '#4ade80'};">${nextStopInfo.eta}</b><br>
+        車機動態狀態：<b style="color:${isStale ? '#fbbf24' : (isStopped ? '#f87171' : '#4ade80')};">${b.status}</b><br>
+        定位資料性質：<b style="color:${isSim || isStale || isAnimatedPos ? '#fbbf24' : '#4ade80'};">${natureText}</b><br>
+        ${speedLineHtml}｜航向角：<b>${Math.round(b.azimuth || 0)}°</b><br>
+        ${coordRowsHtml}
+        ${timeLabel}：<b>${timeValue}</b><br>
         資料來源：<b style="color:#38bdf8;">${sourceText}</b>
       </div>
       ${verifyLinkHtml}
@@ -4065,38 +4312,21 @@ async function ensureBrowserBusStops() {
   }
 }
 
-// 獲取任意公車的沿途站牌 (多重備援，確保每一台公車都有)
+// #8（v35）：只取得完全符合 RouteID + GoBack 方向的官方站序，絕不拿反方向站序充數
 function getBusStopsForBus(b) {
+  if (!b) return [];
   const rid = String(b.routeId || '').trim();
   const baseRid = rid.replace(/0$/, '');
-  const goBack = Number(b.goBack || 0);
+  const goBack = Number(b.goBack);
+  if (goBack !== 0 && goBack !== 1) return [];
 
-  // (1) 優先查 GetStop 官方數據庫
   const found = browserStopsByRouteId.get(rid) || browserStopsByRouteId.get(baseRid);
   if (found) {
-    const list = goBack === 1
-      ? (found.back.length > 0 ? found.back : found.go)
-      : (found.go.length > 0 ? found.go : found.back);
-    if (list && list.length >= 2) return list;
+    const list = goBack === 1 ? found.back : found.go;
+    if (Array.isArray(list) && list.length >= 2) return list;
   }
 
-  // (2) 次選查 EBUS_KEY_ROUTES
-  if (typeof EBUS_KEY_ROUTES !== 'undefined' && Array.isArray(EBUS_KEY_ROUTES)) {
-    const kr = EBUS_KEY_ROUTES.find(x => x.name === b.routeName || x.id === b.routeId || (x.name && x.name.startsWith(b.routeName)));
-    if (kr && Array.isArray(kr.stops) && kr.stops.length >= 2) {
-      return kr.stops.map((s, idx) => ({
-        id: idx,
-        name: s.name,
-        seq: idx,
-        lat: s.lat,
-        lon: s.lon,
-        goBack
-      }));
-    }
-  }
-
-  // (3) 智能街道站點備援推算 (保證 100% 每一台公車都有)
-  return generateIntelligentStopsFallback(b);
+  return [];
 }
 
 // ==========================================
@@ -4259,13 +4489,17 @@ function renderLiveBusMarkers(buses) {
   }
 
   const center = map.getCenter();
-  const bounds = map.getBounds().pad(0.35); // 擴大渲染緩衝區以防邊緣跳閃
+  const bounds = map.getBounds().pad(0.35);
   const kw = (highlightedLiveRouteKeyword || '').trim().toLowerCase();
   const curZ = map ? map.getZoom() : 15;
+  const focusedBusId = selectedBusFilterBusId || (window.__lastClickedBus && window.__lastClickedBus.busId) || null;
 
-  // 計算每輛公車與視窗範圍關係
+  // 計算每輛公車與視窗範圍及優先權（選定車永遠第一優先，不刪除任何車輛資料）(#4)
   const scored = busesToRender.map(b => {
     const inBounds = bounds.contains([b.lat, b.lon]);
+    const isSelected = !!(focusedBusId && b.busId === focusedBusId);
+    const existingEntry = liveBusMarkers.get(`live_${b.busId}`);
+    const isPopupOpen = !!(existingEntry && existingEntry.marker && existingEntry.marker.isPopupOpen && existingEntry.marker.isPopupOpen());
     const isHighlighted = kw.length > 0 && (
       String(b.routeName).toLowerCase().includes(kw) ||
       String(b.routeId).toLowerCase() === kw
@@ -4273,29 +4507,46 @@ function renderLiveBusMarkers(buses) {
     const dLat = b.lat - center.lat;
     const dLon = b.lon - center.lng;
     const distSq = dLat * dLat + dLon * dLon;
-    return { b, inBounds, isHighlighted, distSq };
+    return { b, inBounds, isSelected: isSelected || isPopupOpen, isHighlighted, distSq };
   });
 
   scored.sort((a, b) => {
+    if (a.isSelected !== b.isSelected) return a.isSelected ? -1 : 1;
     if (a.isHighlighted !== b.isHighlighted) return a.isHighlighted ? -1 : 1;
     if (a.inBounds !== b.inBounds) return a.inBounds ? -1 : 1;
-    const aHasBadge = liveBusMarkers.has(`live_${a.b.busId}`) && !a.b.isIdleInDepot;
-    const bHasBadge = liveBusMarkers.has(`live_${b.b.busId}`) && !b.b.isIdleInDepot;
-    if (aHasBadge !== bHasBadge) return aHasBadge ? -1 : 1;
     if (!!a.b.isIdleInDepot !== !!b.b.isIdleInDepot) return a.b.isIdleInDepot ? 1 : -1;
     return a.distSq - b.distSq;
   });
 
-  // 🏷️ 公車標籤 LOD 視距分級 ✕ 螢幕網格去重 (ISSUE-14: 徹底消除廣域/特區標籤牆遮擋道路與案標)
-  // Zoom < 17.0 (13x/14x/15x): 全部渲染為高對比 Canvas 彩色圓點 (懸浮 Tooltip 含路線與車牌，點擊即開啟詳情彈窗)
-  // Zoom >= 17.0 (微觀街道級別): 依螢幕空間網格去重展開完整徽章 (上限 24 個不互相重疊)
+  // 🏷️ #4（v35）：依實際顯示矩形做碰撞排版（選定車優先，其餘嘗試安全偏移或退成光點，絕不刪資料）
   const isHighDetailZoom = curZ >= 17.0;
   const maxBadges = isHighDetailZoom ? 24 : 0;
-  const occupiedCells = new Set();
+  const placedRects = [];
+  const PAD_X = 6;
+  const PAD_Y = 4;
+  const OFFSET_CANDIDATES = [
+    [0, 0],
+    [0, -28],
+    [0, 28],
+    [42, -22],
+    [-42, 22]
+  ];
+  const rectsOverlap = (r1, r2) => !(r1.right + PAD_X < r2.left || r1.left - PAD_X > r2.right || r1.bottom + PAD_Y < r2.top || r1.top - PAD_Y > r2.bottom);
+  const measureBadgeBox = (routeName, busId, speedText, compact) => {
+    if (compact) {
+      const w = Math.max(58, Math.min(110, 28 + String(routeName || '').length * 8));
+      return { w, h: 20 };
+    }
+    const rLen = Math.min(12, String(routeName || '').length);
+    const idLen = String(busId || '').length;
+    const spLen = String(speedText || '').length;
+    const w = Math.max(146, Math.min(248, Math.round(52 + rLen * 9.5 + idLen * 6.8 + spLen * 6.5)));
+    return { w, h: 26 };
+  };
+
   let badgeCount = 0;
   const activeBadgeKeys = new Set();
   const activeDotKeys = new Set();
-  // #11：檢查公車資料來源是否逾時（60 秒無新資料）
   const busFeedStale = (typeof isSourceStale === 'function') ? isSourceStale('bus', 60000) : false;
   lastRenderedBusStaleFlag = busFeedStale || scored.some(it => !!it.b.isDataStale);
 
@@ -4303,20 +4554,73 @@ function renderLiveBusMarkers(buses) {
     const b = item.b;
     b.busId = sanitizeBusPlate(b.busId, b.routeName, b.goBack);
     const busKey = `live_${b.busId}`;
-    const isStale = busFeedStale || !!b.isDataStale;
-    let gridFree = false;
-    if (isHighDetailZoom && item.inBounds && badgeCount < maxBadges) {
+    const isSingleStale = !!b.isSingleBusStale;
+    const isStale = busFeedStale || isSingleStale || !!b.isDataStale;
+
+    const hasRawSpd = !!b.hasSpeedReading && b.rawSpeed !== null && b.rawSpeed !== undefined && Number.isFinite(Number(b.rawSpeed));
+    const rawSpdVal = hasRawSpd ? Math.round(Number(b.rawSpeed)) : null;
+    const smoothSpdVal = Math.round(Number(b.speed || 0));
+    const isIdle = !!b.isIdleInDepot;
+    const isStopped = isIdle || (hasRawSpd ? rawSpdVal <= 0 : smoothSpdVal <= 1);
+
+    // #10 & #13：徽章顯示車機原始速度（含 0 km/h）；單車過期變黃色並顯示秒數
+    let speedText = hasRawSpd ? `${rawSpdVal} km/h` : `估 ${smoothSpdVal} km/h`;
+    let speedBg = '#0284c7';
+    if (isStale) {
+      speedBg = item.isHighlighted ? '#b45309' : '#a16207'; // 單車／整體過期統一醒目黃底 (#10)
+      speedText = isSingleStale && b.packetAgeSec != null
+        ? `⏱️ 過期${b.packetAgeSec}s`
+        : (isIdle ? '⏱️ 待命(逾時)' : '⏱️ 逾時');
+    } else if (item.isSelected || item.isHighlighted) {
+      speedBg = '#d97706';
+    } else if (isIdle) {
+      speedBg = '#475569';
+      speedText = '🅿️ 待命';
+    } else if (isStopped) {
+      speedBg = '#dc2626';
+      speedText = '0 km/h';
+    }
+
+    const isCompactPill = !(curZ >= 14 || item.isHighlighted || item.isSelected);
+    const box = measureBadgeBox(b.routeName, b.busId, speedText, isCompactPill);
+    let useBadge = false;
+    let chosenOffset = [0, 0];
+
+    const eligibleForBadge = isBusFilterOnlySelected || item.isSelected || item.isHighlighted || (isHighDetailZoom && item.inBounds && badgeCount < maxBadges);
+    if (eligibleForBadge) {
       const pt = map.latLngToContainerPoint([b.lat, b.lon]);
-      const cellKey = `${Math.floor(pt.x / 120)}_${Math.floor(pt.y / 32)}`;
-      if (!occupiedCells.has(cellKey)) {
-        occupiedCells.add(cellKey);
-        gridFree = true;
+      if (item.isSelected || isBusFilterOnlySelected) {
+        // 選定車強制優先佔位，其餘徽章避讓它
+        const rect = {
+          left: pt.x - box.w / 2,
+          right: pt.x + box.w / 2,
+          top: pt.y - box.h / 2,
+          bottom: pt.y + box.h / 2
+        };
+        placedRects.push(rect);
+        useBadge = true;
+        chosenOffset = [0, 0];
+      } else {
+        for (let c = 0; c < OFFSET_CANDIDATES.length; c++) {
+          const [ox, oy] = OFFSET_CANDIDATES[c];
+          const rect = {
+            left: pt.x + ox - box.w / 2,
+            right: pt.x + ox + box.w / 2,
+            top: pt.y + oy - box.h / 2,
+            bottom: pt.y + oy + box.h / 2
+          };
+          if (!placedRects.some(p => rectsOverlap(rect, p))) {
+            placedRects.push(rect);
+            useBadge = true;
+            chosenOffset = [ox, oy];
+            if (isHighDetailZoom) badgeCount++;
+            break;
+          }
+        }
       }
     }
-    const useBadge = isBusFilterOnlySelected || item.isHighlighted || gridFree;
-    if (useBadge && gridFree) badgeCount++;
 
-    // 🎯 超微觀街道視角純化優化：當放大至極致視角 (Zoom >= 17.5) 且無高亮/選中時，不在螢幕範圍內的遠方公車不繪製多餘圓點，確保 60FPS
+    // 超微觀視角遠方不繪多餘圓點，但資料完整保留於 liveBusFleetData
     if (!useBadge && curZ >= 17.5 && !item.inBounds) {
       if (liveBusCanvasDots.has(busKey)) {
         const oldEntry = liveBusCanvasDots.get(busKey);
@@ -4328,48 +4632,25 @@ function renderLiveBusMarkers(buses) {
 
     if (useBadge) {
       activeBadgeKeys.add(busKey);
-      const isStopped = b.speed <= 1 || b.dutyStatus === 2 || b.isIdleInDepot;
-      const isIdle = !!b.isIdleInDepot;
-
-      let speedText = `${Math.round(b.speed)} km/h`;
-      let speedBg = '#0284c7';
-      if (isStale) {
-        speedBg = item.isHighlighted ? '#92400e' : '#64748b';
-        speedText = isIdle ? '⏱️ 待命(逾時)' : '⏱️ 逾時';
-      } else if (item.isHighlighted) {
-        speedBg = '#d97706';
-      } else if (isIdle) {
-        speedBg = '#475569';
-        speedText = '🅿️ 待命';
-      } else if (isStopped) {
-        speedBg = '#dc2626';
-        speedText = '🔴 0 km/h';
-      }
-
-      const borderCol = isStale ? '#fbbf24' : (item.isHighlighted ? '#fde047' : '#ffffff');
+      const borderCol = isStale ? '#facc15' : (item.isSelected ? '#38bdf8' : (item.isHighlighted ? '#fde047' : '#ffffff'));
       const borderStyle = isStale ? 'dashed' : 'solid';
-      const badgeOpacity = isStale ? '0.72' : '1';
+      const badgeOpacity = isStale ? '0.92' : '1';
       const staleCls = isStale ? ' bus-stale' : '';
 
-      // 依 Zoom 級別呈現不同密度的徽章
+      const iconSize = [box.w, box.h];
+      const iconAnchor = [Math.round(box.w / 2) - chosenOffset[0], Math.round(box.h / 2) - chosenOffset[1]];
       let iconHtml = '';
-      let iconSize = [104, 24];
-      let iconAnchor = [52, 12];
 
-      if (curZ >= 14 || item.isHighlighted) {
-        // 標準高對比動態徽章
+      if (!isCompactPill) {
         iconHtml = `
-          <div class="moving-fleet-bus ${isStopped ? 'bus-stopped' : 'bus-cruising'}${staleCls}" id="bus_icon_${b.busId}" data-stale="${isStale ? '1' : '0'}" style="background:${speedBg}; color:#fff; opacity:${badgeOpacity}; font-size:10px; font-weight:800; padding:2px 7px; border-radius:12px; border:2px ${borderStyle} ${borderCol}; box-shadow:0 0 10px ${isStale ? 'rgba(251,191,36,0.45)' : (item.isHighlighted ? '#facc15' : (isIdle ? 'rgba(71,85,105,0.8)' : (isStopped ? 'rgba(239,68,68,0.85)' : 'rgba(2,132,199,0.75)')))}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+          <div class="moving-fleet-bus ${isStopped ? 'bus-stopped' : 'bus-cruising'}${staleCls}" id="bus_icon_${b.busId}" data-stale="${isStale ? '1' : '0'}" style="background:${speedBg}; color:#fff; opacity:${badgeOpacity}; font-size:10px; font-weight:800; padding:2px 7px; border-radius:12px; border:2px ${borderStyle} ${borderCol}; box-shadow:0 0 10px ${isStale ? 'rgba(250,204,21,0.55)' : (item.isSelected || item.isHighlighted ? '#facc15' : (isIdle ? 'rgba(71,85,105,0.8)' : (isStopped ? 'rgba(239,68,68,0.85)' : 'rgba(2,132,199,0.75)')))}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; box-sizing:border-box; max-width:${box.w}px;">
             <span style="font-size:11px;">🚌</span>
-            <span style="max-width:110px; overflow:hidden; text-overflow:ellipsis;">${b.routeName}</span>
+            <span style="max-width:96px; overflow:hidden; text-overflow:ellipsis;">${b.routeName}</span>
             <span style="font-size:9px; opacity:0.9;">(${b.busId})</span>
-            <span class="bus-live-speed-tag" style="background:rgba(0,0,0,0.45); padding:1px 4px; border-radius:6px; font-size:9px; color:${isStale ? '#fde68a' : '#fff'};">${speedText}</span>
+            <span class="bus-live-speed-tag" style="background:rgba(0,0,0,0.45); padding:1px 4px; border-radius:6px; font-size:9px; color:${isStale ? '#fef08a' : '#fff'};">${speedText}</span>
           </div>
         `;
       } else {
-        // Zoom 12~13 緊湊微型公車膠囊 (清楚標註路線號碼，讓全雙北一眼看盡所有公車)
-        iconSize = [64, 18];
-        iconAnchor = [32, 9];
         iconHtml = `
           <div class="moving-fleet-bus bus-compact-pill ${isStopped ? 'bus-stopped' : 'bus-cruising'}${staleCls}" id="bus_icon_${b.busId}" data-stale="${isStale ? '1' : '0'}" style="background:${speedBg}; color:#fff; opacity:${badgeOpacity}; font-size:9px; font-weight:900; padding:1px 5px; border-radius:8px; border:1.5px ${borderStyle} ${borderCol}; box-shadow:0 0 6px rgba(0,0,0,0.6); white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:2px;">
             <span style="font-size:9px;">🚌</span>
@@ -4378,36 +4659,24 @@ function renderLiveBusMarkers(buses) {
         `;
       }
 
+      const icon = L.divIcon({
+        html: iconHtml,
+        className: 'bus-fleet-div-icon',
+        iconSize,
+        iconAnchor
+      });
+
       if (liveBusMarkers.has(busKey)) {
         const entry = liveBusMarkers.get(busKey);
         entry.marker.setLatLng([b.lat, b.lon]);
+        entry.marker.setIcon(icon);
         entry.data = b;
-        const dom = document.getElementById(`bus_icon_${b.busId}`);
-        if (dom) {
-          dom.style.background = speedBg;
-          dom.style.borderColor = borderCol;
-          dom.style.borderStyle = borderStyle;
-          dom.style.opacity = badgeOpacity;
-          dom.dataset.stale = isStale ? '1' : '0';
-          dom.classList.toggle('bus-stale', isStale);
-          const tag = dom.querySelector('.bus-live-speed-tag');
-          if (tag) {
-            tag.innerText = speedText;
-            tag.style.color = isStale ? '#fde68a' : '#fff';
-          }
-        }
         if (entry.marker.isPopupOpen()) {
           entry.marker.setPopupContent(buildLiveBusPopupHtml(b));
         }
       } else {
-        const icon = L.divIcon({
-          html: iconHtml,
-          className: 'bus-fleet-div-icon',
-          iconSize,
-          iconAnchor
-        });
-        const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: item.isHighlighted ? 900 : (item.inBounds ? 350 : 150) }).addTo(ebusDynamicBusesGroup);
-        marker.bindPopup(() => buildLiveBusPopupHtml(b), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
+        const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: item.isSelected ? 1100 : (item.isHighlighted ? 900 : (item.inBounds ? 350 : 150)) }).addTo(ebusDynamicBusesGroup);
+        marker.bindPopup(() => buildLiveBusPopupHtml((liveBusMarkers.get(busKey) || {}).data || b), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
         marker.on('click', () => {
           window.__lastClickedBus = b;
           marker.openPopup();
@@ -4416,12 +4685,14 @@ function renderLiveBusMarkers(buses) {
       }
     } else {
       activeDotKeys.add(busKey);
-      const isStopped = b.speed <= 1 || b.dutyStatus === 2 || b.isIdleInDepot;
-      const fillColor = isStale ? '#94a3b8' : (b.isIdleInDepot ? '#64748b' : (isStopped ? '#ef4444' : '#22c55e'));
-      const strokeColor = isStale ? '#f59e0b' : '#ffffff';
-      const fillOpacity = isStale ? 0.55 : 0.95;
+      const fillColor = isStale ? '#eab308' : (isIdle ? '#64748b' : (isStopped ? '#ef4444' : '#22c55e'));
+      const strokeColor = isStale ? '#fef08a' : '#ffffff';
+      const fillOpacity = isStale ? 0.85 : 0.95;
 
-      const dotTip = `🚌 ${b.routeName} (${b.busId}) · ${isStale ? '⏱️ 逾時（推估位置）' : (b.isIdleInDepot ? '待命中' : Math.round(b.speed) + ' km/h')}`;
+      const dotSpeedLabel = isStale
+        ? (isSingleStale && b.packetAgeSec != null ? `⏱️ 單車過期 ${b.packetAgeSec}s（停於最後可信位置）` : '⏱️ 逾時（最後可信位置）')
+        : (isIdle ? '待命中' : (hasRawSpd ? `車機 ${rawSpdVal} km/h` : `推算 ${smoothSpdVal} km/h`));
+      const dotTip = `🚌 ${b.routeName} (${b.busId}) · ${dotSpeedLabel}`;
       if (liveBusCanvasDots.has(busKey)) {
         const entry = liveBusCanvasDots.get(busKey);
         entry.dot.setLatLng([b.lat, b.lon]);
@@ -4439,7 +4710,7 @@ function renderLiveBusMarkers(buses) {
           dashArray: isStale ? '3, 3' : null
         }).addTo(ebusDynamicBusesGroup);
         dot.bindTooltip(dotTip, { direction: 'top', offset: [0, -5] });
-        dot.bindPopup(() => buildLiveBusPopupHtml(b), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
+        dot.bindPopup(() => buildLiveBusPopupHtml((liveBusCanvasDots.get(busKey) || {}).data || b), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
         dot.on('click', () => {
           window.__lastClickedBus = b;
           dot.openPopup();
@@ -4574,11 +4845,14 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
     liveRailSpeedHistoryMap.set(t.id, smoothedSpeed);
 
     const emoji = t.type === 'THSR' ? '🚅' : (t.type === 'TRA' ? '🚆' : '🚇');
+    const isSimulatedTrain = !!t.isSimulated || (t.source && (t.source.includes('模擬') || t.source.includes('示意')));
+    const naturePrefix = isSimulatedTrain ? '示意' : '估'; // #11（v35）：軌道徽章明確標示「估」或「示意」
     const speedLabel = t.isAtStation ? '靠站' : `${t.displaySpeed ?? Math.round(t.speed || 0)} km/h`;
-    const badgeBg = t.isAtStation ? '#f59e0b' : t.color;
+    const badgeBg = isSimulatedTrain ? '#b45309' : (t.isAtStation ? '#f59e0b' : t.color);
     const speedTagText = speedLabel;
     const shortId = t.trainNo || (t.name ? t.name.split(' ')[0] : '列車');
-    const tipText = `${emoji} ${shortId} · ${t.headsign || ''} · ${speedLabel}`;
+    const tipNature = isSimulatedTrain ? '示意／非官方（無即時來源）' : '時刻／看板推算（非GPS）';
+    const tipText = `${emoji} [${naturePrefix}] ${shortId} · ${t.headsign || ''} · ${speedLabel} (${tipNature})`;
 
     if (liveRailTrainMarkers.has(t.id)) {
       const entry = liveRailTrainMarkers.get(t.id);
@@ -4600,20 +4874,25 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
       }
     } else {
       let iconHtml = '';
-      let iconAnchor = [12, 12];
-      let iconSize = [24, 24];
+      let iconAnchor = [14, 14];
+      let iconSize = [28, 28];
       if (showFullRailBadge) {
         iconSize = null;
-        iconAnchor = [48, 12];
+        iconAnchor = [54, 12];
+        const prefixColor = isSimulatedTrain ? '#fde047' : '#fbbf24';
+        const borderStyle = isSimulatedTrain ? 'dashed' : 'solid';
         iconHtml = `
-          <div class="moving-mrt-train" id="rail_icon_${t.id}" style="background:#0f172a; color:#fff; font-size:10px; font-weight:900; padding:2px 7px; border-radius:12px; border:2px solid ${t.color}; box-shadow:0 0 10px ${t.color}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
-            <span style="color:#fff;">${emoji} ${shortId}</span>
+          <div class="moving-mrt-train" id="rail_icon_${t.id}" data-rail-nature="${isSimulatedTrain ? 'schematic' : 'estimated'}" style="background:#0f172a; color:#fff; font-size:10px; font-weight:900; padding:2px 7px; border-radius:12px; border:2px ${borderStyle} ${t.color}; box-shadow:0 0 10px ${t.color}; white-space:nowrap; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+            <span style="color:#fff;">${emoji} <span style="color:${prefixColor}; font-size:9px; font-weight:900; background:rgba(251,191,36,0.18); padding:0 3px; border-radius:4px;">${naturePrefix}</span> ${shortId}</span>
             <span class="mrt-live-speed-tag" style="background:${badgeBg}; color:#fff; padding:1px 4px; border-radius:6px; font-size:9px; font-weight:700;">${speedTagText}</span>
           </div>
         `;
       } else {
         iconHtml = `
-          <div class="moving-mrt-train-dot" id="rail_icon_${t.id}" style="width:22px; height:22px; border-radius:50%; background:rgba(15,23,42,0.94); border:2px solid ${t.color}; display:flex; align-items:center; justify-content:center; font-size:11px; box-shadow:0 0 8px ${t.color}; cursor:pointer;">${emoji}</div>
+          <div class="moving-mrt-train-dot" id="rail_icon_${t.id}" data-rail-nature="${isSimulatedTrain ? 'schematic' : 'estimated'}" style="position:relative; width:24px; height:24px; border-radius:50%; background:rgba(15,23,42,0.94); border:2px ${isSimulatedTrain ? 'dashed' : 'solid'} ${t.color}; display:flex; align-items:center; justify-content:center; font-size:11px; box-shadow:0 0 8px ${t.color}; cursor:pointer;">
+            <span>${emoji}</span>
+            <span style="position:absolute; right:-5px; bottom:-4px; background:#0f172a; color:#fbbf24; border:1px solid #fbbf24; border-radius:4px; font-size:7px; font-weight:900; line-height:1; padding:1px 2px;">${isSimulatedTrain ? '示' : '估'}</span>
+          </div>
         `;
       }
       const icon = L.divIcon({
@@ -4625,7 +4904,6 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
       const zOffset = t.type === 'THSR' ? 600 : (t.type === 'TRA' ? 560 : 520);
       const marker = L.marker([t.lat, t.lon], { icon, zIndexOffset: zOffset }).addTo(mrtDynamicTrainsGroup);
       marker.bindTooltip(tipText, { direction: 'top', offset: [0, -10] });
-      // 彈出卡片讀最新資料，不要用建標記當下的舊 t（否則徽章與卡片會顯示兩個速度）(ISSUE-28)
       marker.bindPopup(() => buildLiveRailPopupHtml((liveRailTrainMarkers.get(t.id) || {}).data || t), { autoPan: true, autoPanPaddingTopLeft: [30, 198], autoPanPaddingBottomRight: [30, 50] });
       marker.on('click', () => {
         if (t.type === 'THSR') playTransitSound('thsr_whoosh');
@@ -4640,7 +4918,7 @@ function renderLiveRailTrains(mrtTrains, traTrains, thsrTrains) {
     if (!activeIds.has(key)) {
       if (mrtDynamicTrainsGroup.hasLayer(val.marker)) mrtDynamicTrainsGroup.removeLayer(val.marker);
       liveRailTrainMarkers.delete(key);
-      liveRailSpeedHistoryMap.delete(key);  // 同步清掉速度平滑紀錄，避免 Map 無限增長
+      liveRailSpeedHistoryMap.delete(key);
       liveTraPositionTracker.delete(key);
       liveThsrPositionTracker.delete(key);
     }
@@ -4659,7 +4937,7 @@ function updateLiveTransitHUD(data) {
 
   const busEl = document.getElementById('hudLiveBusCount');
   if (busEl) {
-    const suffix = isBusStale ? '過期' : 'eBus';
+    const suffix = isBusStale ? '過期' : '官方GPS';
     busEl.innerText = simCount > 0 ? `${offCount}+${simCount} 輛` : `${offCount} 輛 (${suffix})`;
     busEl.title = simCount > 0 ? `${offCount} 輛 (${suffix}) ＋ ${simCount} 模擬` : `${offCount} 輛 (${suffix})`;
   }
@@ -4667,14 +4945,13 @@ function updateLiveTransitHUD(data) {
   const rawMrt = data.activeMrtCount || (Array.isArray(liveMrtTrainsData) ? liveMrtTrainsData.length : 0);
   const mrtEl = document.getElementById('hudLiveMrtCount');
   if (rawMrt > 0) {
-    // EMA 平滑實際列數（0.7 舊值 / 0.3 新值），首次讀數直接採用；無資料時顯示「資料取得中」，不再顯示保底 98 (ISSUE-31)
     smoothedMrtTrainCount = hasMrtCountReading
       ? Math.round(smoothedMrtTrainCount * 0.7 + rawMrt * 0.3)
       : rawMrt;
     hasMrtCountReading = true;
     if (mrtEl) {
-      mrtEl.innerText = `${smoothedMrtTrainCount} 列 (排程推算)`;
-      mrtEl.title = `${smoothedMrtTrainCount} 列 (TDX看板排程推算)`;
+      mrtEl.innerText = `${smoothedMrtTrainCount} 列 (推算)`;
+      mrtEl.title = `${smoothedMrtTrainCount} 列 (TDX看板班距推算・非GPS)`;
     }
   } else if (mrtEl) {
     mrtEl.innerText = `— 列 (取得中)`;
@@ -4682,14 +4959,16 @@ function updateLiveTransitHUD(data) {
 
   const traEl = document.getElementById('hudLiveTraCount');
   if (traEl) {
-    traEl.innerText = `${data.activeTraCount || 0} 列 (即時)`;
-    traEl.title = `${data.activeTraCount || 0} 列 (台鐵即時看板)`;
+    const traSim = Array.isArray(liveTraTrainsData) && liveTraTrainsData.length > 0 && liveTraTrainsData.every(t => t.isSimulated);
+    traEl.innerText = `${data.activeTraCount || 0} 列 (${traSim ? '示意' : '推算'})`;
+    traEl.title = `${data.activeTraCount || 0} 列 (${traSim ? '無官方來源・走廊示意' : '台鐵看板站間推算・非GPS'})`;
   }
 
   const thsrEl = document.getElementById('hudLiveThsrCount');
   if (thsrEl) {
-    thsrEl.innerText = `${data.activeThsrCount || 0} 列 (時刻)`;
-    thsrEl.title = `${data.activeThsrCount || 0} 列 (高鐵營運時刻表)`;
+    const thsrSim = Array.isArray(liveThsrTrainsData) && liveThsrTrainsData.length > 0 && liveThsrTrainsData.every(t => t.isSimulated);
+    thsrEl.innerText = `${data.activeThsrCount || 0} 列 (${thsrSim ? '示意' : '時刻推算'})`;
+    thsrEl.title = `${data.activeThsrCount || 0} 列 (${thsrSim ? '無官方時刻・走廊示意' : '高鐵營運時刻表推算・非GPS'})`;
   }
 
   const syncEl = document.getElementById('hudLiveSyncTime');
@@ -4698,54 +4977,89 @@ function updateLiveTransitHUD(data) {
     const mrtFresh = !isSourceStale('trtc', 60000) || !isSourceStale('tymc', 60000);
     const traFresh = !isSourceStale('tra', 60000);
     const thsrFresh = !isSourceStale('thsr', 15 * 60 * 1000);
-    const allFresh = busFresh && mrtFresh && traFresh && thsrFresh;
-    const timeStr = lastLiveSuccessTimeStr || data.taiwanTime || '即時';
-    syncEl.innerHTML = `<span style="color:${allFresh ? '#4ade80' : '#fbbf24'};">${allFresh ? '🟢' : '🟡'} 即時 ${timeStr}</span>`;
-    syncEl.title = `公車:${busFresh ? '正常' : '過期'} 捷運:${mrtFresh ? '正常' : '過期'} 台鐵:${traFresh ? '正常' : '過期'} 高鐵:${thsrFresh ? '正常' : '過期'} (${timeStr})`;
+    const timeStr = lastLiveSuccessTimeStr || data.taiwanTime || '—';
+    syncEl.innerHTML = `<span style="color:${busFresh ? '#4ade80' : '#fbbf24'};">${busFresh ? '🟢 公車車機' : '🟡 公車逾時'}・軌道推算 ${timeStr}</span>`;
+    syncEl.title = `公車GPS:${busFresh ? '即時' : '過期'} 捷運推算:${mrtFresh ? '正常' : '離線'} 台鐵推算:${traFresh ? '正常' : '示意'} 高鐵時刻:${thsrFresh ? '正常' : '示意'} (${timeStr})`;
   }
 
-  // 同步更新頂部雙北四軌即時出入境廣播跑馬燈
   updateTransitTickerBroadcast(data);
 }
 
 // ──────────────────────────────────────────
-// 🚧 2. 施工狀態即時同步系統 (Live Construction Sync Engine)
-// 【落實委託人指示：真實世界如果停止施工，遊戲裡面也要跟著停止施工】
+// 🚧 2. 施工示意／連線狀態系統 (#12 v35：靜態頁或未連接官方即時來源時誠實標示)
 // ──────────────────────────────────────────
+const CONSTRUCTION_MANUAL_VERIFIED_AT = '2027-01-02';
 let isConstructionSyncEnabled = true;
+let isConstructionLiveConnected = false;
 let constructionSyncLayerGroup = null;
+
+function updateConstructionSyncButtonUI() {
+  const btn = document.getElementById('btnToggleConstructionSync');
+  if (!btn) return;
+  if (!isConstructionSyncEnabled) {
+    btn.classList.remove('active');
+    btn.innerHTML = '<span>🚧 施工示意／未連接即時資料</span><span style="color:#94a3b8;">隱藏</span>';
+    return;
+  }
+  btn.classList.add('active');
+  if (isConstructionLiveConnected && !IS_STATIC_HOST) {
+    btn.innerHTML = '<span>🚧 施工管制圖層（本地API）</span><span style="color:#22c55e;">已連線</span>';
+  } else {
+    btn.innerHTML = `<span>🚧 施工示意／未連接即時資料</span><span style="color:#f59e0b;">核對 ${CONSTRUCTION_MANUAL_VERIFIED_AT}</span>`;
+  }
+}
 
 function toggleConstructionSync() {
   isConstructionSyncEnabled = !isConstructionSyncEnabled;
-  const btn = document.getElementById('btnToggleConstructionSync');
   if (isConstructionSyncEnabled) {
-    if (btn) {
-      btn.classList.add('active');
-      btn.innerHTML = '<span>🚧 施工狀態即時同步</span><span style="color:#06b6d4;">SYNC ON</span>';
+    if (IS_STATIC_HOST) {
+      isConstructionLiveConnected = false;
+      updateConstructionSyncButtonUI();
+      if (Array.isArray(constructionSitesState) && constructionSitesState.length > 0) {
+        renderConstructionSites(constructionSitesState);
+      }
+      showNavToast(`🚧 目前為靜態網頁，未連接官方即時施工 API；圖層僅供示意（人工核對：${CONSTRUCTION_MANUAL_VERIFIED_AT}）`);
+    } else {
+      fetchLiveConstructionStatus();
+      updateConstructionSyncButtonUI();
+      showNavToast(`🚧 已顯示施工圖層（未連接官方即時 API 時顯示人工核對示意，核對日：${CONSTRUCTION_MANUAL_VERIFIED_AT}）`);
     }
-    fetchLiveConstructionStatus();
-    showNavToast('🚧 已開啟施工狀態即時同步 (現實世界停工則遊戲立即開放)');
   } else {
-    if (btn) {
-      btn.classList.remove('active');
-      btn.innerHTML = '<span>🚧 施工狀態即時同步</span><span style="color:#94a3b8;">SYNC OFF</span>';
-    }
-    showNavToast('🚧 已關閉施工狀態即時同步');
+    if (constructionSyncLayerGroup) constructionSyncLayerGroup.clearLayers();
+    updateConstructionSyncButtonUI();
+    showNavToast('🚧 已隱藏施工示意圖層');
   }
 }
 
 async function fetchLiveConstructionStatus() {
-  if (!isConstructionSyncEnabled || IS_STATIC_HOST) return;
+  if (!isConstructionSyncEnabled) return;
+  if (IS_STATIC_HOST) {
+    isConstructionLiveConnected = false;
+    updateConstructionSyncButtonUI();
+    return;
+  }
   try {
     const res = await fetch('/api/construction/status');
-    if (!res.ok) return;
+    if (!res.ok) {
+      isConstructionLiveConnected = false;
+      updateConstructionSyncButtonUI();
+      return;
+    }
     const data = await res.json();
-    if (!data.success) return;
+    if (!data.success) {
+      isConstructionLiveConnected = false;
+      updateConstructionSyncButtonUI();
+      return;
+    }
 
+    isConstructionLiveConnected = true;
+    updateConstructionSyncButtonUI();
     constructionSitesState = data.sites || [];
     renderConstructionSites(constructionSitesState);
   } catch (err) {
-    console.warn('[ConstructionSync] 施工狀態讀取警告:', err);
+    isConstructionLiveConnected = false;
+    updateConstructionSyncButtonUI();
+    console.warn('[ConstructionSync] 未連接即時施工來源，維持示意標示:', err);
   }
 }
 
@@ -4765,7 +5079,8 @@ function renderConstructionSites(sites) {
     const isActive = site.status === 'ACTIVE';
     const curZ = map ? map.getZoom() : 14;
     const isCompactHazard = curZ < 17.5 && site.id === 'cst_road_zhongxiao_w';
-    const hazardLabel = isCompactHazard ? '🚧 施工' : `🚧 ${site.name.split(' (')[0]} [施工中]`;
+    const modeTag = isConstructionLiveConnected ? '' : '（示意）';
+    const hazardLabel = isCompactHazard ? `🚧 施工${modeTag}` : `🚧 ${site.name.split(' (')[0]} [施工示意]`;
 
     const iconHtml = isActive ? `
       <div class="construction-hazard-badge" style="background:#b45309; border:2px solid #f59e0b; color:#fff; font-size:10px; font-weight:900; padding:${isCompactHazard ? '2px 5px' : '3px 8px'}; border-radius:12px; box-shadow:0 0 12px rgba(245,158,11,0.8); cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
@@ -4774,7 +5089,7 @@ function renderConstructionSites(sites) {
     ` : `
       <div class="construction-clear-badge" style="background:#065f46; border:2px solid #34d399; color:#fff; font-size:10px; font-weight:900; padding:3px 8px; border-radius:12px; box-shadow:0 0 12px rgba(52,211,153,0.8); cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
         <span>🟢</span>
-        <span>${site.name.split(' (')[0]} [開放通行]</span>
+        <span>${site.name.split(' (')[0]} [開放示意]</span>
       </div>
     `;
 
@@ -4785,27 +5100,23 @@ function renderConstructionSites(sites) {
     });
 
     const marker = L.marker(coords, { icon, zIndexOffset: 800 }).addTo(constructionSyncLayerGroup);
+    const sourceBadgeText = isConstructionLiveConnected ? '本地測試 API' : `施工示意／未連接即時資料`;
     const popupHtml = `
       <div style="font-family:sans-serif; min-width:270px; color:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <span style="font-size:13px; font-weight:900; color:${isActive ? '#f59e0b' : '#34d399'};">
-            ${isActive ? '🚧 施工管制區' : '🟢 暢通開放通行區'}
+            ${isActive ? '🚧 施工示意點位' : '🟢 通行示意點位'}
           </span>
-          <span style="font-size:10px; background:${isActive ? '#ef4444' : '#10b981'}; color:#fff; padding:1px 6px; border-radius:4px; font-weight:700;">
-            ${isActive ? '工程進行中' : '現實已停止施工'}
+          <span style="font-size:10px; background:${isConstructionLiveConnected ? '#0284c7' : '#a16207'}; color:#fff; padding:1px 6px; border-radius:4px; font-weight:700;">
+            ${sourceBadgeText}
           </span>
         </div>
         <div style="font-size:11px; font-weight:700; color:#fff; margin-top:2px;">${site.name}</div>
         <div style="font-size:10px; color:#cbd5e1; margin-top:6px; line-height:1.5;">
           所屬路段：${site.sector}<br>
           施工時段：${site.workingHours}<br>
-          即時動態通行指南：<b style="color:${isActive ? '#f87171' : '#4ade80'};">${site.detourInfo}</b><br>
-          ★ 真實世界連動機制：真實世界停止施工時，遊戲內即刻解除圍籬管制並開放通行。
-        </div>
-        <div style="margin-top:8px; display:flex; gap:6px;">
-          <button onclick="triggerConstructionToggle('${site.id}')" style="background:#0284c7; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:10px; cursor:pointer; font-weight:700;">
-            🔄 切換現實狀態測試 (Toggle)
-          </button>
+          人工核對時間：<b style="color:#fde047;">${CONSTRUCTION_MANUAL_VERIFIED_AT}</b>（非官方即時推播）<br>
+          通行備註：<b style="color:${isActive ? '#f87171' : '#4ade80'};">${site.detourInfo}</b>
         </div>
       </div>
     `;
@@ -4814,10 +5125,14 @@ function renderConstructionSites(sites) {
 }
 
 async function triggerConstructionToggle(siteId) {
+  if (IS_STATIC_HOST) {
+    showNavToast(`🚧 靜態頁未連接施工 API，維持人工核對示意（${CONSTRUCTION_MANUAL_VERIFIED_AT}）`);
+    return;
+  }
   try {
     const res = await fetch(`/api/construction/toggle?id=${siteId}`);
     if (res.ok) {
-      showNavToast(`🚧 施工狀態已切換更新！`);
+      showNavToast(`🚧 本地測試施工狀態已切換更新！`);
       fetchLiveConstructionStatus();
     }
   } catch (err) {
@@ -5723,14 +6038,15 @@ function generateRealtimeThsrCorridor(twTime) {
         id: `live_thsr_${trainNo}`,
         type: 'THSR',
         trainNo,
-        name: `台灣高鐵 ${trainNo}次 (南下)`,
+        name: `台灣高鐵 ${trainNo}次 (南下示意)`,
         trainName: `高鐵 ${trainNo}次`,
         headsign: '南港 ➔ 台北 ➔ 板橋 ➔ 往左營 (南下)',
         currentStation: curSt,
         lat, lon, speed, isAtStation,
+        isSimulated: true,
         color: '#f97316',
         status: statusText,
-        source: '雙北高鐵走廊時刻排程推算 (南下出境消失)'
+        source: '示意／非官方（無即時官方時刻來源・高鐵走廊排程示意）'
       });
     }
   });
@@ -5784,14 +6100,15 @@ function generateRealtimeThsrCorridor(twTime) {
         id: `live_thsr_${trainNo}`,
         type: 'THSR',
         trainNo,
-        name: `台灣高鐵 ${trainNo}次 (北上)`,
+        name: `台灣高鐵 ${trainNo}次 (北上示意)`,
         trainName: `高鐵 ${trainNo}次`,
         headsign: '左營 ➔ 板橋 ➔ 台北 ➔ 南港 (北上)',
         currentStation: curSt,
         lat, lon, speed, isAtStation,
+        isSimulated: true,
         color: '#ea580c',
         status: statusText,
-        source: '雙北高鐵走廊時刻排程推算 (南端入境出現)'
+        source: '示意／非官方（無即時官方時刻來源・高鐵走廊排程示意）'
       });
     }
   });
@@ -5867,11 +6184,12 @@ function generateRealtimeTraCorridor(twTime) {
         lon: pt[1],
         speed,
         isAtStation: isDwell,
+        isSimulated: true,
         color,
         status: isDwell
           ? `🚉 【${ST_NAMES[curIdx]}車站】月台靠泊停等中 (往苗栗)`
-          : `🚆 班表南下推算：${ST_NAMES[curIdx]} ➔ ${nextSt} (即將往南離境)`,
-        source: '雙北臺鐵縱貫線走廊時刻排程推算 (南下出境消失)'
+          : `🚆 班表南下示意：${ST_NAMES[curIdx]} ➔ ${nextSt} (即將往南離境)`,
+        source: '示意／非官方（無即時官方看板來源・臺鐵走廊排程示意）'
       });
     }
   });
@@ -5892,13 +6210,13 @@ function generateRealtimeTraCorridor(twTime) {
       const nextSt = ST_NAMES[curIdx - 1] || '基隆/花蓮';
       const inSegProgress = (u * (ST_NAMES.length - 1)) % 1;
       const isDwell = inSegProgress < 0.18;
-      const speed = isDwell ? 0 : (isExpress ? 85 : 65);  // 備援走廊定速（快車 85／區間車 65），不再正弦亂跳 (ISSUE-28)
+      const speed = isDwell ? 0 : (isExpress ? 85 : 65);
 
       trains.push({
         id: `live_tra_${trainNo}`,
         type: 'TRA',
         trainNo,
-        name: `臺鐵 ${trainNo}次 ${trainType}`,
+        name: `臺鐵 ${trainNo}次 ${trainType} (示意)`,
         trainName: `${trainNo}次 ${trainType}`,
         headsign: '往 基隆/宜蘭 (北上)',
         currentStation: ST_NAMES[curIdx],
@@ -5907,11 +6225,12 @@ function generateRealtimeTraCorridor(twTime) {
         lon: pt[1],
         speed,
         isAtStation: isDwell,
+        isSimulated: true,
         color,
         status: isDwell
           ? `🚉 【${ST_NAMES[curIdx]}車站】月台靠泊停等中 (往基隆)`
-          : `🚆 北上入境巡航：${ST_NAMES[curIdx]} ➔ ${nextSt}`,
-        source: '雙北臺鐵縱貫線走廊時刻排程推算 (南端入境出現)'
+          : `🚆 北上入境示意：${ST_NAMES[curIdx]} ➔ ${nextSt}`,
+        source: '示意／非官方（無即時官方看板來源・臺鐵走廊排程示意）'
       });
     }
   });
@@ -6807,6 +7126,171 @@ function addPhotoSpotsLayer() {
   });
 }
 
+// ── v35 #2：四大科普場館 1~3 分鐘互動微任務題庫（必須通過互動實驗題目，才可收納儀器並宣稱完成） ──
+const VENUE_MICRO_TASKS = {
+  venue_shilin_science: {
+    duration: '約 2 分鐘',
+    steps: [
+      {
+        q: '【步驟 1/2・日影幾何】垂直標竿高 1.0 公尺，此時地面影長測得 1.0 公尺，太陽仰角約為幾度？',
+        options: ['30°', '45°（tan θ = 1.0 / 1.0）', '60°'],
+        ans: 1,
+        hint: '影長與竿高相等時，形成等腰直角三角形，tan(45°) = 1。'
+      },
+      {
+        q: '【步驟 2/2・壓強計算 P = F / A】同一塊 20N 砝碼，改放在底面積縮小為一半的壓強板上，地面壓強會如何變化？',
+        options: ['變為原本的一半', '維持不變', '變為原本的 2 倍（面積減半、壓強加倍）'],
+        ans: 2,
+        hint: '依據 P = F / A，受力 F 不變、面積 A 減半時，壓強 P 變成 2 倍。'
+      }
+    ]
+  },
+  venue_tpl_library: {
+    duration: '約 2 分鐘',
+    steps: [
+      {
+        q: '【步驟 1/2・頻率分析】英文單表替換密碼破譯時，最常出現的前兩個高頻字母通常是？',
+        options: ['E 與 T', 'Q 與 Z', 'X 與 J'],
+        ans: 0,
+        hint: '英文標準字頻序為 E-T-A-O-I-N，E 與 T 出現率最高。'
+      },
+      {
+        q: '【步驟 2/2・歷史地籍核對】查詢 1935 年台北古地圖與現代門牌對照時，應優先比對哪一項不變指標？',
+        options: ['當年的商店招牌名稱', '河道／鐵道舊路廊與歷史地段界線', '現代超商門牌編號'],
+        ans: 1,
+        hint: '歷史河道、舊鐵道路廊與古地段界線最具跨時代對位價值。'
+      }
+    ]
+  },
+  venue_tamsui_customs: {
+    duration: '約 2 分鐘',
+    steps: [
+      {
+        q: '【步驟 1/2・阿基米德排水法】一塊不規則石磚重 260g，投入量筒後水位由 100mL 升至 200mL，其體積為？',
+        options: ['100 cm³', '200 cm³', '300 cm³'],
+        ans: 0,
+        hint: '排水體積 V = V₂ − V₁ = 200 − 100 = 100 mL = 100 cm³。'
+      },
+      {
+        q: '【步驟 2/2・密度辨識】承上題（m = 260g, V = 100cm³），該石磚密度 ρ = m / V 為？',
+        options: ['0.38 g/cm³', '2.6 g/cm³（符合花崗岩／砂岩範圍）', '8.9 g/cm³'],
+        ans: 1,
+        hint: 'ρ = 260 / 100 = 2.6 g/cm³，與淡水開港壓艙石／建築石材密度相符。'
+      }
+    ]
+  },
+  venue_dadaocheng_herb: {
+    duration: '約 2 分鐘',
+    steps: [
+      {
+        q: '【步驟 1/2・微量天平歸零】秤量藥材粉末前放置秤量紙後，第一步必須做什麼？',
+        options: ['直接倒藥材不歸零', '按「歸零（Tare）」扣除秤量紙重量', '用手壓住秤盤'],
+        ans: 1,
+        hint: '必須先扣除秤量紙皮重（Tare），讀數才是藥材淨重。'
+      },
+      {
+        q: '【步驟 2/2・薄層層析 TLC】薄層層析展開時，試樣點滴的位置應位於展開液液面的哪裡？',
+        options: ['浸入展開液面下方', '位於展開液面上方，靠毛細現象往上帶動分離', '放在展開槽蓋子上'],
+        ans: 1,
+        hint: '點樣線必須高於展開液面，避免樣品直接溶散到槽底溶劑中。'
+      }
+    ]
+  }
+};
+
+let activeVenueTaskSession = null;
+
+function closeVenueMicroTaskModal() {
+  const modal = document.getElementById('venueMicroTaskModal');
+  if (modal) modal.style.display = 'none';
+  activeVenueTaskSession = null;
+}
+
+function renderVenueMicroTaskModal() {
+  const modal = document.getElementById('venueMicroTaskModal');
+  const card = document.getElementById('venueMicroTaskCard');
+  if (!modal || !card || !activeVenueTaskSession) return;
+  const { venue, taskDef, stepIdx, feedback, passed } = activeVenueTaskSession;
+
+  if (passed) {
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.2); color:#6ee7b7; font-weight:800;">✅ 科普微任務已通過</span>
+        <button type="button" onclick="closeVenueMicroTaskModal()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">×</button>
+      </div>
+      <h3 style="color:#6ee7b7; font-size:16px; margin-bottom:8px;">🎉 【${venue.name}】動手實驗通過！</h3>
+      <p style="font-size:13px; color:#e2e8f0; line-height:1.6; margin-bottom:12px;">
+        你已完成全部 ${taskDef.steps.length} 步 108 課綱科普微任務驗證，現可免費借用專業儀器：<br>
+        <b style="color:#34d399; font-size:14px;">🔬 ${venue.toolName}</b>
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" onclick="closeVenueMicroTaskModal()" style="padding:7px 14px; border-radius:6px; border:1px solid #475569; background:#1e293b; color:#cbd5e1; cursor:pointer;">稍後再領</button>
+        <button type="button" id="btnCollectVenueTool" onclick="collectPassedVenueTool()" style="padding:7px 16px; border-radius:6px; border:1px solid #34d399; background:#059669; color:#ffffff; font-weight:800; cursor:pointer;">🎒 收納入背包</button>
+      </div>
+    `;
+    modal.style.display = 'flex';
+    return;
+  }
+
+  const st = taskDef.steps[stepIdx];
+  const optsHtml = st.options.map((opt, idx) => `
+    <button type="button" class="venue-task-opt-btn" data-opt-idx="${idx}" onclick="submitVenueMicroTaskAnswer(${idx})"
+      style="width:100%; text-align:left; padding:9px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.45); background:rgba(15,23,42,0.85); color:#f1f5f9; font-size:13px; cursor:pointer; margin-bottom:6px;">
+      ${String.fromCharCode(65 + idx)}. ${opt}
+    </button>
+  `).join('');
+
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(56,189,248,0.2); color:#7dd3fc; font-weight:800;">🔬 現場科普微任務（${taskDef.duration}・第 ${stepIdx + 1}/${taskDef.steps.length} 題）</span>
+      <button type="button" onclick="closeVenueMicroTaskModal()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">×</button>
+    </div>
+    <h3 style="color:#f8fafc; font-size:15px; margin-bottom:6px;">${venue.icon} ${venue.name}</h3>
+    <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">完成本館互動實驗題目後，即可解鎖免費借用【${venue.toolName}】（尚未通過前不可領取）。</div>
+    <div style="padding:10px 12px; border-radius:8px; background:rgba(30,41,59,0.85); border-left:3px solid #38bdf8; color:#f8fafc; font-size:13.5px; font-weight:700; margin-bottom:10px; line-height:1.5;">
+      ${st.q}
+    </div>
+    <div>${optsHtml}</div>
+    ${feedback ? `<div style="margin-top:8px; padding:8px 10px; border-radius:6px; background:rgba(245,158,11,0.16); border:1px solid #f59e0b; color:#fde68a; font-size:12px;">💡 ${feedback}</div>` : ''}
+  `;
+  modal.style.display = 'flex';
+}
+
+function submitVenueMicroTaskAnswer(optIdx) {
+  if (!activeVenueTaskSession) return;
+  const { taskDef, stepIdx } = activeVenueTaskSession;
+  const st = taskDef.steps[stepIdx];
+  if (optIdx === st.ans) {
+    activeVenueTaskSession.feedback = '';
+    if (stepIdx + 1 < taskDef.steps.length) {
+      activeVenueTaskSession.stepIdx += 1;
+    } else {
+      activeVenueTaskSession.passed = true;
+    }
+  } else {
+    activeVenueTaskSession.feedback = `這一步還差一點！提示：${st.hint}`;
+  }
+  renderVenueMicroTaskModal();
+}
+
+function collectPassedVenueTool() {
+  if (!activeVenueTaskSession || !activeVenueTaskSession.passed) return;
+  const { venue } = activeVenueTaskSession;
+  addItemToBackpack({
+    id: 'venue:' + venue.id,
+    name: venue.toolName,
+    use: venue.task,
+    kind: 'evidence',
+    source: venue.name
+  });
+  showNavToast(`🎒 微任務通過！已收納【${venue.toolName}】進背包！`);
+  closeVenueMicroTaskModal();
+}
+
+window.closeVenueMicroTaskModal = closeVenueMicroTaskModal;
+window.submitVenueMicroTaskAnswer = submitVenueMicroTaskAnswer;
+window.collectPassedVenueTool = collectPassedVenueTool;
+
 function attemptBorrowVenueTool(venueId) {
   const venue = SHUANGBEI_LEARNING_VENUES.find(v => v.id === venueId);
   if (!venue) return;
@@ -6823,24 +7307,12 @@ function attemptBorrowVenueTool(venueId) {
         ⚠️ <b>企劃書嚴格規範</b>：不能在遠處隔空獲取！必須親自前往該場館現場完成 1~3 分鐘科普互動微任務，才能免費借用【${venue.toolName}】。<br><br>
         💡 <b>行動指引</b>：請使用 WASD 步行或搭乘捷運/公車前往【${venue.addr}】。`,
       actionLabel: `🚀 導航至該場館 (${distMeters}m)`,
-      onAction: () => map.flyTo([venue.lat, venue.lon], 16.5, { duration: 1.2 })
+      onAction: () => drawWalkingNavFlowline(venue.lat, venue.lon, venue.name, true)
     });
   } else {
-    showProximityModal({
-      title: '🎉 親赴場館成功！已借得專業儀器',
-      color: '#10b981',
-      badge: '企劃書 05 節：科普微任務完成',
-      message: `您已親自抵達【${venue.name}】（目前距離僅 ${distMeters}m）！<br><br>
-        🔬 <b>動手實驗完成</b>：已在現場完成「${venue.task}」！<br>
-        📦 <b>獲得借用儀器</b>：<b style="color:#34d399; font-size:13px;">[${venue.toolName}]</b><br><br>
-        已正式加入都會調查員背包器材欄位，可用於案件現場微量分析！`,
-      actionLabel: '🎒 收納入背包',
-      onAction: () => {
-        // 審查後改法（2026-11-26）：真的放進背包，不再只是顯示文字
-        addItemToBackpack({ id: 'venue:' + venue.id, name: venue.toolName, kind: 'evidence', source: venue.name });
-        showNavToast(`🎒 已收納【${venue.toolName}】進背包！`);
-      }
-    });
+    const taskDef = VENUE_MICRO_TASKS[venue.id] || VENUE_MICRO_TASKS.venue_shilin_science;
+    activeVenueTaskSession = { venue, taskDef, stepIdx: 0, feedback: '', passed: false };
+    renderVenueMicroTaskModal();
   }
 }
 
@@ -6870,7 +7342,7 @@ function attemptCaseEasterEgg(caseId) {
       message: `您目前距離案發現場還有 <b style="color:#f87171; font-size:14px;">${distMeters} 公尺</b>！<br><br>
         ⚠️ <b>企劃書第 10 條嚴格規範</b>：平常絕不直接劇透真相！彩蛋必須位於案發現場周圍 <b style="color:#fde047;">50~100 公尺</b> 生活圈，嚴禁遠程盲目跑圖！<br><br>
         💡 <b>行動指引</b>：請先搭乘公車或捷運抵達【${c.location}】周邊 50~100 公尺生活圈。`,
-      actionLabel: `🚀 俯衝案發生活圈 (${distMeters}m)`,
+      actionLabel: `🚀 檢視案發生活圈 (${distMeters}m)`,
       onAction: () => map.flyTo([c.lat, c.lon], 16.5, { duration: 1.2 })
     });
   } else {
@@ -6892,18 +7364,190 @@ function attemptCaseEasterEgg(caseId) {
   }
 }
 
-// 7.5 建築進出視覺標記系統 (企劃書 02.2 節規範：可進建築常駐發光圖案，不可進建築不顯示圖案)
+// 7.5 建築進出視覺標記系統 (v35 #1：真正切換室內空間並保留戶外原座標；未開放則誠實顯示「尚未開放」)
 const ACCESSIBLE_BUILDINGS = [
-  { id: 'b_office', name: '都會調查員重慶南路事務所', type: 'office', icon: '🚪', lat: 25.0425, lon: 121.5072 },
-  { id: 'b_shilin_sci', name: '士林國立臺灣科學教育館微型實驗台', type: 'venue', icon: '🏛️', lat: 25.0958, lon: 121.5165 },
-  { id: 'b_tpl_lib', name: '台北市立圖書館總館微型文獻中心', type: 'venue', icon: '🏛️', lat: 25.0298, lon: 121.5368 },
-  { id: 'b_tamsui_customs', name: '淡水海關碼頭故事館開港歷史館', type: 'venue', icon: '🏛️', lat: 25.1724, lon: 121.4371 },
-  { id: 'b_dadaocheng_herb', name: '大稻埕迪化街中藥博物館微型工坊', type: 'venue', icon: '🏛️', lat: 25.0558, lon: 121.5098 },
-  { id: 'b_fongda_cafe', name: '蜂大咖啡 西門老牌門市', type: 'cafe', icon: '☕', lat: 25.0430, lon: 121.5070 },
-  { id: 'b_starbucks_cq', name: '星巴克 重慶漢口門市', type: 'cafe', icon: '☕', lat: 25.0440, lon: 121.5140 },
-  { id: 'b_seven_main', name: '7-Eleven 站前旗艦門市', type: 'cvs', icon: '🏪', lat: 25.0468, lon: 121.5162 },
-  { id: 'b_fm_ximen', name: '全家 FamilyMart 西門成都店', type: 'cvs', icon: '🏪', lat: 25.0422, lon: 121.5065 }
+  { id: 'b_office', name: '都會調查員重慶南路事務所', type: 'office', icon: '🚪', lat: 25.0425, lon: 121.5072, open: true },
+  { id: 'b_shilin_sci', name: '士林國立臺灣科學教育館微型實驗台', type: 'venue', venueId: 'venue_shilin_science', icon: '🏛️', lat: 25.0958, lon: 121.5165, open: true },
+  { id: 'b_tpl_lib', name: '台北市立圖書館總館微型文獻中心', type: 'venue', venueId: 'venue_tpl_library', icon: '🏛️', lat: 25.0298, lon: 121.5368, open: true },
+  { id: 'b_tamsui_customs', name: '淡水海關碼頭故事館開港歷史館', type: 'venue', venueId: 'venue_tamsui_customs', icon: '🏛️', lat: 25.1724, lon: 121.4371, open: true },
+  { id: 'b_dadaocheng_herb', name: '大稻埕迪化街中藥博物館微型工坊', type: 'venue', venueId: 'venue_dadaocheng_herb', icon: '🏛️', lat: 25.0558, lon: 121.5098, open: true },
+  { id: 'b_fongda_cafe', name: '蜂大咖啡 西門老牌門市', type: 'cafe', icon: '☕', lat: 25.0430, lon: 121.5070, open: true },
+  { id: 'b_starbucks_cq', name: '星巴克 重慶漢口門市', type: 'cafe', icon: '☕', lat: 25.0440, lon: 121.5140, open: true },
+  { id: 'b_seven_main', name: '7-Eleven 站前旗艦門市', type: 'cvs', icon: '🏪', lat: 25.0468, lon: 121.5162, open: true },
+  { id: 'b_fm_ximen', name: '全家 FamilyMart 西門成都店', type: 'cvs', icon: '🏪', lat: 25.0422, lon: 121.5065, open: true }
 ];
+
+const INTERIOR_SCENES = {
+  b_office: {
+    subtitle: '室內場景・中正／西門都會調查員據點',
+    atmosphere: '牆上貼滿雙北 41 區路線圖與 50 宗懸案卷宗白板，桌面擺放放大鏡、證物袋與悠遊卡記帳本。',
+    hotspots: [
+      { label: '📋 檢視案件白板', detail: '白板標記 CASE-01（西門町酸敗咖啡案）與 CASE-02（台北車站長廊水力延時案）為本週優先線索。' },
+      { label: '🎒 盤點隨身背包與錢包', action: 'backpack' },
+      { label: '🎫 檢視大眾運輸乘車計費紀錄', action: 'fare' }
+    ]
+  },
+  b_shilin_sci: {
+    subtitle: '室內場景・科教館微型自然科學實驗室',
+    atmosphere: '實驗桌上陳列日影標竿、壓強測力板與酸鹼指示劑對照表，館員正協助學生操作 108 課綱微任務。',
+    hotspots: [
+      { label: '🔬 開始 1~3 分鐘科普微任務（解鎖借用日影標竿）', action: 'venue:venue_shilin_science' },
+      { label: '📐 閱讀實驗室安全守則', detail: '全館僅使用食用級／文具級無毒安全教具，杜絕校園危險化學品。' }
+    ]
+  },
+  b_tpl_lib: {
+    subtitle: '室內場景・北市圖總館微型文獻閱覽室',
+    atmosphere: '木質書架間存放台北開港歷史地籍複製圖與古典密碼字頻表。',
+    hotspots: [
+      { label: '📚 開始 1~3 分鐘文獻微任務（解鎖借用密碼字典）', action: 'venue:venue_tpl_library' },
+      { label: '🗺️ 翻閱 1935 台北街廓對照冊', detail: '記錄 1935 年舊淡水線、萬新鐵路與今日捷運站點之空間重疊位置。' }
+    ]
+  },
+  b_tamsui_customs: {
+    subtitle: '室內場景・淡水海關碼頭紅磚故事館',
+    atmosphere: '紅磚拱廊內展示清末開港商船模型、量筒與壓艙石標本。',
+    hotspots: [
+      { label: '⚓ 開始 1~3 分鐘浮力量測微任務（解鎖借用排水量筒）', action: 'venue:venue_tamsui_customs' },
+      { label: '🌊 觀察淡水河潮汐紀錄板', detail: '每日漲退潮時差約 50 分鐘，影響碼頭船隻靠泊深度。' }
+    ]
+  },
+  b_dadaocheng_herb: {
+    subtitle: '室內場景・迪化街百年中藥工坊',
+    atmosphere: '百子藥櫃散發草本香氣，實驗台備有電子精密天平與薄層層析示範板。',
+    hotspots: [
+      { label: '🌿 開始 1~3 分鐘微量秤量微任務（解鎖借用分析天平）', action: 'venue:venue_dadaocheng_herb' },
+      { label: '🍵 詢問老藥師街廓情報', detail: '老藥師提醒：迪化街南北貨多有天然色素與香料差異，可用層析分離辨識。' }
+    ]
+  },
+  b_fongda_cafe: {
+    subtitle: '室內場景・西門老牌咖啡館吧台',
+    atmosphere: '虹吸壺咖啡香氣四溢，櫃台旁陳列咖啡豆烘焙度樣本與溫度計。',
+    hotspots: [
+      { label: '☕ 向店長請教熱飲保存溫度', detail: '店長說明：鮮奶若長時間置於 7~60°C 危險溫度帶，數小時內即可能滋生細菌發酸。' },
+      { label: '🎒 查看目前背包道具', action: 'backpack' }
+    ]
+  },
+  b_starbucks_cq: {
+    subtitle: '室內場景・重慶漢口門市',
+    atmosphere: '明亮木質座位區，適合整理案件筆記與補充步行體力。',
+    hotspots: [
+      { label: '📝 整理街廓觀察筆記', detail: '重慶南路書店街鄰近館前路與台北車站，步行可串聯中正與萬華商圈。' },
+      { label: '🎒 查看目前背包道具', action: 'backpack' }
+    ]
+  },
+  b_seven_main: {
+    subtitle: '室內場景・站前 7-Eleven 門市',
+    atmosphere: '貨架整齊擺放礦泉水、文具與飲料，收銀台支援悠遊卡與生活金結帳。',
+    hotspots: [
+      { label: '🛒 查看門市補給說明', detail: '親臨門市可依背包餘額購買水或調查工具（與正檔／副檔／工作台同步）。' },
+      { label: '🎒 開啟背包', action: 'backpack' }
+    ]
+  },
+  b_fm_ximen: {
+    subtitle: '室內場景・西門成都店',
+    atmosphere: '冷藏櫃與茶葉蛋鍋位於店內右側，適合檢視低溫保存與食品標示。',
+    hotspots: [
+      { label: '🧊 觀察冷藏櫃溫度顯示', detail: '冷藏櫃維持 4°C 以下低溫，門把與封膜常留有明顯接觸痕跡。' },
+      { label: '🎒 開啟背包', action: 'backpack' }
+    ]
+  }
+};
+
+let activeIndoorSession = null;
+
+function openBuildingInteriorScene(bId, bName, outdoorLat, outdoorLon) {
+  const scene = INTERIOR_SCENES[bId];
+  if (!scene) {
+    showProximityModal({
+      title: '🔒 此室內空間尚未開放',
+      color: '#64748b',
+      badge: '誠實狀態提示',
+      message: `【${bName}】目前僅開放戶外街廓外觀與座標定位，室內空間<b>尚未開放</b>。`,
+      actionLabel: '知道了',
+      onAction: () => {}
+    });
+    return;
+  }
+  const curPos = playerAvatarMarker ? playerAvatarMarker.getLatLng() : { lat: outdoorLat, lng: outdoorLon };
+  activeIndoorSession = {
+    bId,
+    bName,
+    outdoorLat: curPos.lat,
+    outdoorLng: curPos.lng,
+    outdoorZoom: map ? map.getZoom() : 16,
+    note: ''
+  };
+  renderBuildingInteriorScene();
+}
+
+function renderBuildingInteriorScene() {
+  const modal = document.getElementById('interiorSceneModal');
+  const card = document.getElementById('interiorSceneCard');
+  if (!modal || !card || !activeIndoorSession) return;
+  const scene = INTERIOR_SCENES[activeIndoorSession.bId];
+  const hsHtml = (scene.hotspots || []).map((h, idx) => `
+    <button type="button" onclick="triggerInteriorHotspot(${idx})"
+      style="width:100%; text-align:left; padding:9px 12px; border-radius:8px; border:1px solid rgba(168,85,247,0.45); background:rgba(30,41,59,0.85); color:#f8fafc; font-size:13px; cursor:pointer; margin-bottom:6px;">
+      ${h.label}
+    </button>
+  `).join('');
+
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(168,85,247,0.22); color:#e9d5ff; font-weight:800;">🚪 已切換至室內空間</span>
+      <button type="button" onclick="exitBuildingInteriorScene()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">×</button>
+    </div>
+    <h3 style="color:#f8fafc; font-size:16px; margin-bottom:2px;">${activeIndoorSession.bName}</h3>
+    <div style="font-size:11.5px; color:#c084fc; margin-bottom:8px;">${scene.subtitle}｜已保留戶外座標 (${activeIndoorSession.outdoorLat.toFixed(5)}, ${activeIndoorSession.outdoorLng.toFixed(5)})</div>
+    <div style="padding:10px 12px; border-radius:8px; background:rgba(15,23,42,0.82); border:1px solid rgba(148,163,184,0.28); color:#cbd5e1; font-size:12.5px; line-height:1.6; margin-bottom:10px;">
+      ${scene.atmosphere}
+    </div>
+    <div style="margin-bottom:8px;">${hsHtml}</div>
+    ${activeIndoorSession.note ? `<div style="padding:8px 10px; border-radius:6px; background:rgba(56,189,248,0.14); border:1px solid #38bdf8; color:#bae6fd; font-size:12px; margin-bottom:10px;">🔎 ${activeIndoorSession.note}</div>` : ''}
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="button" id="btnExitInteriorScene" onclick="exitBuildingInteriorScene()" style="padding:7px 16px; border-radius:6px; border:1px solid #a855f7; background:#7e22ce; color:#ffffff; font-weight:800; cursor:pointer;">🚶 返回戶外街道（保留原位）</button>
+    </div>
+  `;
+  modal.style.display = 'flex';
+}
+
+function triggerInteriorHotspot(idx) {
+  if (!activeIndoorSession) return;
+  const scene = INTERIOR_SCENES[activeIndoorSession.bId];
+  const h = scene && scene.hotspots ? scene.hotspots[idx] : null;
+  if (!h) return;
+  if (h.action === 'backpack') {
+    if (typeof openBackpackPanel === 'function') openBackpackPanel();
+    return;
+  }
+  if (h.action === 'fare') {
+    if (typeof openTransitFareModal === 'function') openTransitFareModal();
+    return;
+  }
+  if (h.action && h.action.startsWith('venue:')) {
+    const vId = h.action.slice(6);
+    exitBuildingInteriorScene();
+    attemptBorrowVenueTool(vId);
+    return;
+  }
+  activeIndoorSession.note = h.detail || '已完成現場觀察。';
+  renderBuildingInteriorScene();
+}
+
+function exitBuildingInteriorScene() {
+  const modal = document.getElementById('interiorSceneModal');
+  if (modal) modal.style.display = 'none';
+  if (activeIndoorSession && playerAvatarMarker) {
+    playerAvatarMarker.setLatLng([activeIndoorSession.outdoorLat, activeIndoorSession.outdoorLng]);
+    if (playerSenseCircle) playerSenseCircle.setLatLng([activeIndoorSession.outdoorLat, activeIndoorSession.outdoorLng]);
+    showNavToast(`🚶 已離開【${activeIndoorSession.bName}】，返回原本戶外位置`);
+  }
+  activeIndoorSession = null;
+}
+
+window.openBuildingInteriorScene = openBuildingInteriorScene;
+window.triggerInteriorHotspot = triggerInteriorHotspot;
+window.exitBuildingInteriorScene = exitBuildingInteriorScene;
 
 function addBuildingEntranceGlowLayer() {
   if (!map || !buildingEntranceGlowGroup) return;
@@ -6928,8 +7572,22 @@ function addBuildingEntranceGlowLayer() {
 }
 
 function attemptEnterBuilding(bId, bName, lat, lon) {
+  const bDef = ACCESSIBLE_BUILDINGS.find(x => x.id === bId);
+  const hasInterior = !!(bDef && bDef.open && INTERIOR_SCENES[bId]);
   const playerPos = playerAvatarMarker ? playerAvatarMarker.getLatLng() : { lat: 25.0465, lng: 121.5170 };
   const distMeters = Math.round(calcDistanceKm(playerPos.lat, playerPos.lng, lat, lon) * 1000);
+
+  if (!hasInterior) {
+    showProximityModal({
+      title: '🔒 室內空間尚未開放',
+      color: '#64748b',
+      badge: '企劃書 02.2 節：誠實標示開放狀態',
+      message: `【${bName}】目前室內場景<b>尚未開放</b>，請先於戶外街廓進行探索。`,
+      actionLabel: '知道了',
+      onAction: () => {}
+    });
+    return;
+  }
 
   if (distMeters > 45) {
     showProximityModal({
@@ -6939,20 +7597,11 @@ function attemptEnterBuilding(bId, bName, lat, lon) {
       message: `您目前距離【${bName}】入口還有 <b style="color:#f87171; font-size:14px;">${distMeters} 公尺</b>！<br><br>
         ⚠️ <b>企劃書規範</b>：帶有發光標記的建築（超商、咖啡廳、學習場館、事務所）必須親自走到門口（<= 45m）才能開門進入切換室內！<br><br>
         💡 <b>行動指引</b>：請使用 WASD 步行走向發光標記。`,
-      actionLabel: `🚀 走到門口 (${distMeters}m)`,
-      onAction: () => map.flyTo([lat, lon], 17.5, { duration: 1.2 })
+      actionLabel: `🚶 沿路導航至門口 (${distMeters}m)`,
+      onAction: () => drawWalkingNavFlowline(lat, lon, bName, true)
     });
   } else {
-    showProximityModal({
-      title: '🚪 已親自走進入口！切換精緻室內',
-      color: '#a855f7',
-      badge: '企劃書 02.2 節：進出室內切換',
-      message: `您已親自走到【${bName}】大門口（距離 ${distMeters}m）！<br><br>
-        ✨ <b>門口發光標記感應成功</b>，成功開門進入【${bName}】精緻室內空間！<br>
-        可在此進行室內物品互動、查看特產擺設或向店員/館長請益！`,
-      actionLabel: '進入室內',
-      onAction: () => {}
-    });
+    openBuildingInteriorScene(bId, bName, lat, lon);
   }
 }
 
@@ -8838,11 +9487,207 @@ function handlePlayerKeyboardWalk(e) {
 }
 window.handlePlayerKeyboardWalk = handlePlayerKeyboardWalk;
 
+// ── v35 #3：雙北人行路網圖與沿路尋路＋移動吸附（無完整路網時如實告知，不再畫假折線穿越街廓） ──
+const EXTRA_PEDESTRIAN_STREETS = [
+  // 台北車站 × 西門町 × 中正 × 大安核心行人街廓路網（OSM 座標）
+  [[25.0478, 121.5110], [25.0472, 121.5146], [25.0468, 121.5170], [25.0465, 121.5198], [25.0462, 121.5238]], // 忠孝西路一段
+  [[25.0488, 121.5146], [25.0472, 121.5146], [25.0448, 121.5146], [25.0432, 121.5146]], // 館前路
+  [[25.0472, 121.5130], [25.0450, 121.5130], [25.0425, 121.5130], [25.0402, 121.5130]], // 重慶南路一段
+  [[25.0470, 121.5170], [25.0448, 121.5170], [25.0428, 121.5170], [25.0408, 121.5170]], // 公園路
+  [[25.0448, 121.5130], [25.0448, 121.5146], [25.0448, 121.5170], [25.0448, 121.5198]], // 許昌／漢口街
+  [[25.0432, 121.5065], [25.0432, 121.5090], [25.0432, 121.5130], [25.0432, 121.5146], [25.0432, 121.5170]], // 襄陽／成都路軸線
+  [[25.0468, 121.5090], [25.0445, 121.5086], [25.0422, 121.5082], [25.0398, 121.5076]], // 中華路一段
+  [[25.0432, 121.5065], [25.0422, 121.5065], [25.0425, 121.5072], [25.0422, 121.5082]], // 西門徒步區連接段
+  [[25.0490, 121.5170], [25.0488, 121.5146], [25.0486, 121.5108], [25.0518, 121.5102], [25.0558, 121.5098]], // 北門→迪化街
+  [[25.0968, 121.5150], [25.0958, 121.5165], [25.0952, 121.5188], [25.0938, 121.5220]], // 士商路（科教館）
+  [[25.0332, 121.5368], [25.0298, 121.5368], [25.0265, 121.5368]], // 建國南路二段（北市圖）
+  [[25.0165, 121.4638], [25.0138, 121.4635], [25.0114, 121.4590], [25.0114, 121.4563]] // 板橋文化／縣民大道
+];
+
+let _pedRoadGraph = null;
+
+function _projPointToLatLngSeg(lat, lng, aLat, aLng, bLat, bLng) {
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const px = (lng - aLng) * cosLat, py = (lat - aLat);
+  const vx = (bLng - aLng) * cosLat, vy = (bLat - aLat);
+  const l2 = vx * vx + vy * vy;
+  const t = l2 > 1e-12 ? Math.max(0, Math.min(1, (px * vx + py * vy) / l2)) : 0;
+  const cLat = aLat + (bLat - aLat) * t;
+  const cLng = aLng + (bLng - aLng) * t;
+  const distM = calcDistanceKm(lat, lng, cLat, cLng) * 1000;
+  return { lat: cLat, lng: cLng, t, distM };
+}
+
+function getPedestrianRoadGraph() {
+  if (_pedRoadGraph) return _pedRoadGraph;
+  const nodes = [];
+  const adj = [];
+  const segments = [];
+  const nodeMap = new Map();
+
+  const addNode = (lat, lng) => {
+    // Merge vertices within ~22m (0.0002 deg) so intersecting streets connect cleanly
+    const key = `${Math.round(lat / 0.00022)},${Math.round(lng / 0.00022)}`;
+    if (nodeMap.has(key)) return nodeMap.get(key);
+    const id = nodes.length;
+    nodes.push({ lat, lng });
+    adj.push([]);
+    nodeMap.set(key, id);
+    return id;
+  };
+  const addEdge = (u, v) => {
+    if (u === v) return;
+    const w = calcDistanceKm(nodes[u].lat, nodes[u].lng, nodes[v].lat, nodes[v].lng) * 1000;
+    if (!Number.isFinite(w) || w <= 0) return;
+    if (!adj[u].some(e => e.to === v)) adj[u].push({ to: v, w });
+    if (!adj[v].some(e => e.to === u)) adj[v].push({ to: u, w });
+  };
+
+  const allPolys = [];
+  if (typeof SHUANGBEI_MAJOR_STREETS !== 'undefined' && Array.isArray(SHUANGBEI_MAJOR_STREETS)) {
+    SHUANGBEI_MAJOR_STREETS.forEach(st => {
+      if (Array.isArray(st.coords) && st.coords.length >= 2) allPolys.push(st.coords);
+    });
+  }
+  EXTRA_PEDESTRIAN_STREETS.forEach(c => allPolys.push(c));
+
+  // Subdivide long road segments every ~140m so intersections & snapping points stay dense
+  for (const poly of allPolys) {
+    let prevId = null;
+    for (let i = 0; i < poly.length; i++) {
+      const [lat, lng] = poly[i];
+      if (i > 0) {
+        const [pLat, pLng] = poly[i - 1];
+        const segM = calcDistanceKm(pLat, pLng, lat, lng) * 1000;
+        const subs = Math.max(1, Math.min(18, Math.ceil(segM / 140)));
+        for (let s = 1; s <= subs; s++) {
+          const t = s / subs;
+          const nLat = pLat + (lat - pLat) * t;
+          const nLng = pLng + (lng - pLng) * t;
+          const curId = addNode(nLat, nLng);
+          if (prevId !== null) {
+            addEdge(prevId, curId);
+            segments.push({ a: prevId, b: curId, aLat: nodes[prevId].lat, aLng: nodes[prevId].lng, bLat: nodes[curId].lat, bLng: nodes[curId].lng });
+          }
+          prevId = curId;
+        }
+      } else {
+        prevId = addNode(lat, lng);
+      }
+    }
+  }
+
+  // Bridge close street crossings within 85m so adjacent major roads form a connected pedestrian network
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      if (Math.abs(nodes[i].lat - nodes[j].lat) > 0.00085 || Math.abs(nodes[i].lng - nodes[j].lng) > 0.00095) continue;
+      const d = calcDistanceKm(nodes[i].lat, nodes[i].lng, nodes[j].lat, nodes[j].lng) * 1000;
+      if (d <= 85) addEdge(i, j);
+    }
+  }
+
+  _pedRoadGraph = { nodes, adj, segments };
+  return _pedRoadGraph;
+}
+
+function snapToNearestRoadSegment(lat, lng, maxSnapM = 65) {
+  const g = getPedestrianRoadGraph();
+  let best = null;
+  for (let i = 0; i < g.segments.length; i++) {
+    const s = g.segments[i];
+    if (Math.abs(lat - s.aLat) > 0.008 && Math.abs(lat - s.bLat) > 0.008) continue;
+    const p = _projPointToLatLngSeg(lat, lng, s.aLat, s.aLng, s.bLat, s.bLng);
+    if (p.distM <= maxSnapM && (!best || p.distM < best.distM)) {
+      best = { ...p, seg: s };
+    }
+  }
+  return best;
+}
+
+function findRoadNetworkPath(startLat, startLng, endLat, endLng) {
+  const g = getPedestrianRoadGraph();
+  const snapStart = snapToNearestRoadSegment(startLat, startLng, 320);
+  const snapEnd = snapToNearestRoadSegment(endLat, endLng, 320);
+  if (!snapStart || !snapEnd) {
+    return { found: false, reason: '起點或終點距離現有 OSM 行人路網過遠，無完整沿路路徑資料' };
+  }
+
+  const startNode = calcDistanceKm(snapStart.lat, snapStart.lng, g.nodes[snapStart.seg.a].lat, g.nodes[snapStart.seg.a].lng) <=
+    calcDistanceKm(snapStart.lat, snapStart.lng, g.nodes[snapStart.seg.b].lat, g.nodes[snapStart.seg.b].lng)
+    ? snapStart.seg.a : snapStart.seg.b;
+  const endNode = calcDistanceKm(snapEnd.lat, snapEnd.lng, g.nodes[snapEnd.seg.a].lat, g.nodes[snapEnd.seg.a].lng) <=
+    calcDistanceKm(snapEnd.lat, snapEnd.lng, g.nodes[snapEnd.seg.b].lat, g.nodes[snapEnd.seg.b].lng)
+    ? snapEnd.seg.a : snapEnd.seg.b;
+
+  const n = g.nodes.length;
+  const dist = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const visited = new Uint8Array(n);
+  dist[startNode] = 0;
+
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1, bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (!visited[i] && dist[i] < bestD) { bestD = dist[i]; u = i; }
+    }
+    if (u === -1 || u === endNode) break;
+    visited[u] = 1;
+    const edges = g.adj[u];
+    for (let k = 0; k < edges.length; k++) {
+      const { to, w } = edges[k];
+      if (!visited[to] && dist[u] + w < dist[to]) {
+        dist[to] = dist[u] + w;
+        prev[to] = u;
+      }
+    }
+  }
+
+  if (!Number.isFinite(dist[endNode])) {
+    return { found: false, reason: '現有 OSM 路網於此兩點間尚未連通，無可用步行路徑' };
+  }
+
+  const pts = [[startLat, startLng], [snapStart.lat, snapStart.lng]];
+  const chain = [];
+  for (let cur = endNode; cur !== -1; cur = prev[cur]) chain.push(cur);
+  chain.reverse();
+  chain.forEach(id => pts.push([g.nodes[id].lat, g.nodes[id].lng]));
+  pts.push([snapEnd.lat, snapEnd.lng], [endLat, endLng]);
+
+  let totalMeters = 0;
+  for (let i = 1; i < pts.length; i++) {
+    totalMeters += calcDistanceKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) * 1000;
+  }
+  return { found: true, path: pts, distMeters: Math.round(totalMeters) };
+}
+
 function movePlayerByOffset(dLat, dLon, headingDeg) {
   if (!playerAvatarMarker) return;
   const curPos = playerAvatarMarker.getLatLng();
-  const nextLat = curPos.lat + dLat;
-  const nextLng = curPos.lng + dLon;
+  let nextLat = curPos.lat + dLat;
+  let nextLng = curPos.lng + dLon;
+
+  // v35 #3：非幽靈模式步行吸附於鄰近人行道／道路廊帶，不直接穿越街廓
+  if (!isGhostMode) {
+    const curRoad = snapToNearestRoadSegment(curPos.lat, curPos.lng, 55);
+    if (curRoad) {
+      const candRoad = snapToNearestRoadSegment(nextLat, nextLng, 55);
+      if (candRoad) {
+        // 若偏離道路中心線超過人行道寬度（18m），拉回至道路廊帶邊緣
+        if (candRoad.distM > 18) {
+          const blend = 18 / candRoad.distM;
+          nextLat = candRoad.lat + (nextLat - candRoad.lat) * blend;
+          nextLng = candRoad.lng + (nextLng - candRoad.lng) * blend;
+        }
+      } else {
+        // 超出道路廊帶時，沿目前道路切線方向滑動，避免直接穿過建築街廓
+        const s = curRoad.seg;
+        const projNext = _projPointToLatLngSeg(nextLat, nextLng, s.aLat, s.aLng, s.bLat, s.bLng);
+        nextLat = projNext.lat;
+        nextLng = projNext.lng;
+      }
+    }
+  }
+
   const nextLatLng = [nextLat, nextLng];
 
   playerAvatarMarker.setLatLng(nextLatLng);
@@ -8872,7 +9717,7 @@ function movePlayerByOffset(dLat, dLon, headingDeg) {
   // 掃描老街迷霧 (幽靈模式下感應半徑擴大為 350m)
   updateFogOfWarMarkers({ lat: nextLat, lng: nextLng }, isGhostMode ? 350 : undefined);
 
-  // 如果開啟了導航目標，動態更新導航折線
+  // 如果開啟了導航目標，動態更新沿路導航路線
   if (walkNavTargetMarker && isWalkNavFlowlineActive) {
     const targetPos = walkNavTargetMarker.getLatLng();
     drawWalkingNavFlowline(targetPos.lat, targetPos.lng, walkNavTargetMarker._targetName || '目標', false);
@@ -8882,57 +9727,62 @@ function movePlayerByOffset(dLat, dLon, headingDeg) {
   saveMapState();
 }
 
-// 沿街廓生成 Manhattan 直角人行折線
-function generateManhattanWalkingPath(startLat, startLng, endLat, endLng) {
-  const midLat = startLat + (endLat - startLat) * 0.55;
-  const midLng = startLng;
-  return [
-    [startLat, startLng],
-    [midLat, midLng],
-    [midLat, endLng],
-    [endLat, endLng]
-  ];
-}
-
 function drawWalkingNavFlowline(targetLat, targetLng, targetName = '導航目的地', autoFly = true) {
   if (!map || !playerAvatarMarker) return;
   clearWalkingNavFlowline();
 
   const playerPos = playerAvatarMarker.getLatLng();
-  const path = generateManhattanWalkingPath(playerPos.lat, playerPos.lng, targetLat, targetLng);
-  const distMeters = Math.round(calcDistanceKm(playerPos.lat, playerPos.lng, targetLat, targetLng) * 1000);
-  const estMinutes = Math.max(1, Math.round(distMeters / (1.2 * 60))); // 步速 1.2m/s
+  const route = findRoadNetworkPath(playerPos.lat, playerPos.lng, targetLat, targetLng);
+
+  if (!route.found) {
+    const straightM = Math.round(calcDistanceKm(playerPos.lat, playerPos.lng, targetLat, targetLng) * 1000);
+    const warnHtml = `
+      <div class="walking-nav-badge" style="border-color:#f59e0b; background:rgba(15,23,42,0.94);">
+        ⚠️ 此區段無完整人行路網資料（不繪製假路線）<br>
+        🎯 目標：${targetName}（直線約 ${straightM}m）
+      </div>
+    `;
+    const warnIcon = L.divIcon({ html: warnHtml, className: 'walk-badge-div', iconAnchor: [95, 42] });
+    walkNavTargetMarker = L.marker([targetLat, targetLng], { icon: warnIcon }).addTo(map);
+    walkNavTargetMarker._targetName = targetName;
+    if (autoFly) map.flyTo([targetLat, targetLng], Math.max(map.getZoom(), 15.5), { duration: 1.0 });
+    showNavToast(`⚠️ ${route.reason}，僅標示【${targetName}】位置`);
+    return;
+  }
+
+  const distMeters = route.distMeters;
+  const estMinutes = Math.max(1, Math.round(distMeters / (1.2 * 60)));
   const steps = Math.round(distMeters / 0.7);
 
-  walkNavFlowlineLayer = L.polyline(path, {
+  walkNavFlowlineLayer = L.polyline(route.path, {
     color: '#00f0ff',
     weight: 5,
-    opacity: 0.9,
+    opacity: 0.92,
     className: 'walking-nav-flowline'
   }).addTo(map);
 
   const badgeHtml = `
     <div class="walking-nav-badge">
-      🚶 曼哈頓街廓折角示意線（非真實 GPS 道路導航）<br>
-      🎯 預估前往 ${targetName} (${distMeters}m ｜ 約 ${estMinutes} 分鐘 ｜ ${steps} 步)
+      🚶 沿路人行路網導航（OSM 街廓尋路）<br>
+      🎯 前往 ${targetName} (${distMeters}m ｜ 約 ${estMinutes} 分鐘 ｜ ${steps} 步)
     </div>
   `;
   const badgeIcon = L.divIcon({
     html: badgeHtml,
     className: 'walk-badge-div',
-    iconAnchor: [80, 42]
+    iconAnchor: [85, 42]
   });
   walkNavTargetMarker = L.marker([targetLat, targetLng], { icon: badgeIcon }).addTo(map);
   walkNavTargetMarker._targetName = targetName;
 
   if (autoFly) {
-    map.flyToBounds(L.latLngBounds([playerPos, [targetLat, targetLng]]), {
+    map.flyToBounds(L.latLngBounds(route.path), {
       padding: [80, 80],
       duration: 1.2
     });
   }
 
-  showNavToast(`🚶 已標示曼哈頓街廓折角示意線：前往【${targetName}】(折角預估 ${distMeters}m)`);
+  showNavToast(`🚶 已規劃沿路人行路線：前往【${targetName}】(路網距離 ${distMeters}m)`);
 }
 
 function clearWalkingNavFlowline() {
@@ -8951,15 +9801,332 @@ function toggleWalkNavFlowline() {
   const btn = document.getElementById('btnToggleWalkNav');
   if (btn) {
     btn.classList.toggle('active', isWalkNavFlowlineActive);
-    btn.innerHTML = `<span>🚶 曼哈頓人行折角示意線</span><span style="color:${isWalkNavFlowlineActive ? '#00f0ff' : '#94a3b8'};">${isWalkNavFlowlineActive ? 'ACTIVE' : 'OFF'}</span>`;
+    btn.innerHTML = `<span>🚶 沿路人行導航</span><span style="color:${isWalkNavFlowlineActive ? '#00f0ff' : '#94a3b8'};">${isWalkNavFlowlineActive ? 'ON' : 'OFF'}</span>`;
   }
   if (!isWalkNavFlowlineActive) {
     clearWalkingNavFlowline();
-    showNavToast('🚶 曼哈頓人行折角示意線已隱藏');
+    showNavToast('🚶 沿路人行導航已隱藏');
   } else {
-    showNavToast('🚶 曼哈頓人行折角示意線已開啟 (點選任意站點/老街可自動引導)');
+    showNavToast('🚶 沿路人行導航已開啟（依 OSM 路網尋路，無路網時如實告知）');
   }
 }
+
+// ── v35 #5：手機版可展開「操作」提示切換（390×844 / 320×700 皆可隨時查看 WASD/E/F/Z/G） ──
+function toggleMobileControlsHint() {
+  const bar = document.getElementById('bottomHintBar');
+  const btn = document.getElementById('mobileControlsToggleBtn');
+  if (!bar || !btn) return;
+  const isOpen = bar.classList.toggle('mobile-open');
+  btn.setAttribute('aria-expanded', String(isOpen));
+  btn.textContent = isOpen ? '✕ 收合操作' : '⌨️ 操作';
+}
+window.toggleMobileControlsHint = toggleMobileControlsHint;
+
+// ── v35 #7：雙北 YouBike 2.0 真實站點與官方費率 ＋ 大眾運輸乘車計費與防重整重複扣款旅程紀錄 ──
+const TRANSIT_LEDGER_KEY = 'TRANSIT_TRIP_LEDGER_V1';
+const YOUBIKE_20_STATIONS = [
+  { id: 'yb_tpe_m3', name: 'YouBike 2.0 捷運台北車站(M3出口)', city: '台北市', lat: 25.04665, lon: 121.51840, docks: 38 },
+  { id: 'yb_tpe_m6', name: 'YouBike 2.0 台北車站(忠孝西路一段)', city: '台北市', lat: 25.04632, lon: 121.51715, docks: 44 },
+  { id: 'yb_beimen', name: 'YouBike 2.0 捷運北門站(3號出口)', city: '台北市', lat: 25.04930, lon: 121.51035, docks: 32 },
+  { id: 'yb_ximen6', name: 'YouBike 2.0 捷運西門站(6號出口)', city: '台北市', lat: 25.04245, lon: 121.50825, docks: 40 },
+  { id: 'yb_228', name: 'YouBike 2.0 二二八和平公園', city: '台北市', lat: 25.04065, lon: 121.51505, docks: 28 },
+  { id: 'yb_cksmh', name: 'YouBike 2.0 捷運中正紀念堂站(5號出口)', city: '台北市', lat: 25.03320, lon: 121.51845, docks: 36 },
+  { id: 'yb_guting', name: 'YouBike 2.0 捷運古亭站(2號出口)', city: '台北市', lat: 25.02655, lon: 121.52295, docks: 30 },
+  { id: 'yb_daan', name: 'YouBike 2.0 捷運大安森林公園站(2號出口)', city: '台北市', lat: 25.03315, lon: 121.53515, docks: 46 },
+  { id: 'yb_zxfx', name: 'YouBike 2.0 捷運忠孝復興站(2號出口)', city: '台北市', lat: 25.04130, lon: 121.54375, docks: 34 },
+  { id: 'yb_njfx', name: 'YouBike 2.0 捷運南京復興站(5號出口)', city: '台北市', lat: 25.05175, lon: 121.54410, docks: 32 },
+  { id: 'yb_cityhall', name: 'YouBike 2.0 捷運市政府站(3號出口)', city: '台北市', lat: 25.04085, lon: 121.56625, docks: 50 },
+  { id: 'yb_shilin_sci', name: 'YouBike 2.0 國立臺灣科學教育館', city: '台北市', lat: 25.09595, lon: 121.51625, docks: 34 },
+  { id: 'yb_dadaocheng', name: 'YouBike 2.0 永樂市場(迪化街)', city: '台北市', lat: 25.05455, lon: 121.51010, docks: 26 },
+  { id: 'yb_banqiao', name: 'YouBike 2.0 板橋車站(北二門)', city: '新北市', lat: 25.01455, lon: 121.46380, docks: 48 },
+  { id: 'yb_xinpu', name: 'YouBike 2.0 捷運新埔站(2號出口)', city: '新北市', lat: 25.02350, lon: 121.46825, docks: 36 },
+  { id: 'yb_sanchong', name: 'YouBike 2.0 捷運三重站(1號出口)', city: '新北市', lat: 25.05545, lon: 121.48415, docks: 32 },
+  { id: 'yb_tamsui', name: 'YouBike 2.0 捷運淡水站', city: '新北市', lat: 25.16780, lon: 121.44545, docks: 42 },
+  { id: 'yb_songshan', name: 'YouBike 2.0 松山車站(南出口)', city: '台北市', lat: 25.04915, lon: 121.57825, docks: 40 }
+];
+
+let youBikeLayerGroup = null;
+let isYouBikeVisible = true;
+let transitLedgerState = { activeTrip: null, history: [], chargedTripIds: {} };
+
+function loadTransitLedger() {
+  try {
+    const raw = localStorage.getItem(TRANSIT_LEDGER_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        transitLedgerState = {
+          activeTrip: parsed.activeTrip || null,
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          chargedTripIds: (parsed.chargedTripIds && typeof parsed.chargedTripIds === 'object') ? parsed.chargedTripIds : {}
+        };
+      }
+    }
+  } catch (_) {}
+}
+
+function saveTransitLedger() {
+  try { localStorage.setItem(TRANSIT_LEDGER_KEY, JSON.stringify(transitLedgerState)); } catch (_) {}
+}
+
+// 官方費率計算：雙北公車每段 15 元（跨分段點加一段）；台北捷運起迄距離票價（20~65 元）；YouBike 2.0 官方費率
+function calculateTransitFare(mode, opts) {
+  if (mode === 'bus') {
+    const segments = Math.max(1, Math.min(3, Number(opts.segments) || 1));
+    const baseFare = segments * 15;
+    const transferDiscount = opts.mrtTransfer ? 8 : 0; // 雙北捷運轉乘市區公車半價優惠 $8
+    const finalFare = Math.max(0, baseFare - transferDiscount);
+    return { fare: finalFare, rule: `雙北市區公車 ${segments} 段票 ($${baseFare})${transferDiscount ? ' − 轉乘優惠 $8' : ''}` };
+  }
+  if (mode === 'mrt') {
+    const distKm = Math.max(0, Number(opts.distKm) || 0);
+    // 台北捷運官方距離級距票價表：<=5km $20, <=8km $25, <=11km $30, <=14km $35, <=17km $40, <=20km $45, <=23km $50, <=27km $55, <=31km $60, >31km $65
+    let fare = 20;
+    if (distKm > 31) fare = 65;
+    else if (distKm > 27) fare = 60;
+    else if (distKm > 23) fare = 55;
+    else if (distKm > 20) fare = 50;
+    else if (distKm > 17) fare = 45;
+    else if (distKm > 14) fare = 40;
+    else if (distKm > 11) fare = 35;
+    else if (distKm > 8) fare = 30;
+    else if (distKm > 5) fare = 25;
+    return { fare, rule: `台北捷運官方起迄級距（約 ${distKm.toFixed(1)} km）` };
+  }
+  if (mode === 'youbike') {
+    const mins = Math.max(1, Number(opts.minutes) || 15);
+    const city = opts.city || '台北市';
+    // 台北市 YouBike 2.0：前 30 分鐘免費，超過後 4 小時內每 30 分鐘 $10；新北市前 30 分鐘 $5（一般），其後每 30 分鐘 $10
+    let fare = 0;
+    if (city === '台北市') {
+      if (mins <= 30) fare = 0;
+      else fare = Math.ceil((mins - 30) / 30) * 10;
+    } else {
+      if (mins <= 30) fare = 5;
+      else fare = 5 + Math.ceil((mins - 30) / 30) * 10;
+    }
+    return { fare, rule: `${city} YouBike 2.0 官方費率（騎乘 ${mins} 分鐘）` };
+  }
+  return { fare: 0, rule: '未知運具' };
+}
+
+function startTransitTrip(mode, fromName, meta = {}) {
+  loadTransitLedger();
+  if (transitLedgerState.activeTrip) {
+    showNavToast(`⚠️ 目前已在行程中（${transitLedgerState.activeTrip.fromName}），請先下車／還車結算！`);
+    openTransitFareModal();
+    return false;
+  }
+  const tripId = `trip_${mode}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  transitLedgerState.activeTrip = {
+    tripId,
+    mode,
+    fromName,
+    fromLat: meta.lat || null,
+    fromLon: meta.lon || null,
+    city: meta.city || '台北市',
+    routeName: meta.routeName || '',
+    segments: meta.segments || 1,
+    startedAt: Date.now()
+  };
+  saveTransitLedger();
+  showNavToast(`🎫 已刷卡上車／租借：${fromName}（將於下車／還車時依規則結算扣款）`);
+  renderTransitFareModal();
+  return true;
+}
+
+function finishTransitTrip(toName, opts = {}) {
+  loadTransitLedger();
+  const trip = transitLedgerState.activeTrip;
+  if (!trip) {
+    showNavToast('目前沒有進行中的乘車行程。');
+    return { ok: false, reason: 'no_active_trip' };
+  }
+  // 嚴格冪等保護：若此 tripId 已扣款過（例如重整頁面），絕不重複扣款！
+  if (transitLedgerState.chargedTripIds[trip.tripId]) {
+    transitLedgerState.activeTrip = null;
+    saveTransitLedger();
+    return { ok: true, alreadyCharged: true, fare: 0 };
+  }
+
+  let distKm = opts.distKm || 0;
+  if (!distKm && trip.fromLat && trip.fromLon && opts.toLat && opts.toLon) {
+    distKm = calcDistanceKm(trip.fromLat, trip.fromLon, opts.toLat, opts.toLon);
+  }
+  const elapsedMins = Math.max(opts.minutes || 0, Math.max(1, Math.round((Date.now() - trip.startedAt) / 60000)));
+  const lastTrip = transitLedgerState.history[0];
+  const mrtTransfer = (trip.mode === 'bus' && lastTrip && lastTrip.mode === 'mrt' && (Date.now() - lastTrip.finishedAt) < 3600000);
+
+  const calc = calculateTransitFare(trip.mode, {
+    segments: opts.segments || trip.segments || (distKm > 7 ? 2 : 1),
+    distKm,
+    minutes: elapsedMins,
+    city: trip.city,
+    mrtTransfer
+  });
+
+  if (calc.fare > 0 && !spendMoney(calc.fare)) {
+    showNavToast(`❌ 生活金不足 $${calc.fare}（目前餘額 $${backpackState.money}），無法完成扣款！`);
+    return { ok: false, reason: 'insufficient_funds', fare: calc.fare };
+  }
+
+  const record = {
+    tripId: trip.tripId,
+    mode: trip.mode,
+    routeName: trip.routeName,
+    fromName: trip.fromName,
+    toName: toName || '目的地站點',
+    fare: calc.fare,
+    rule: calc.rule,
+    charged: true,
+    finishedAt: Date.now()
+  };
+  transitLedgerState.chargedTripIds[trip.tripId] = true;
+  transitLedgerState.history.unshift(record);
+  if (transitLedgerState.history.length > 30) transitLedgerState.history.length = 30;
+  transitLedgerState.activeTrip = null;
+  saveTransitLedger();
+
+  showNavToast(`🎫 已結算下車／還車：${record.fromName} ➔ ${record.toName}，扣生活金 $${record.fare}（餘額 $${backpackState.money}）`);
+  renderTransitFareModal();
+  return { ok: true, record };
+}
+
+function openTransitFareModal() {
+  loadTransitLedger();
+  const modal = document.getElementById('transitFareModal');
+  if (modal) {
+    renderTransitFareModal();
+    modal.style.display = 'flex';
+  }
+}
+
+function closeTransitFareModal() {
+  const modal = document.getElementById('transitFareModal');
+  if (modal) modal.style.display = 'none';
+}
+
+function renderTransitFareModal() {
+  const card = document.getElementById('transitFareCard');
+  if (!card) return;
+  const active = transitLedgerState.activeTrip;
+  const modeLabel = (m) => m === 'bus' ? '🚌 市區公車' : (m === 'mrt' ? '🚇 台北捷運' : '🚲 YouBike 2.0');
+
+  const activeHtml = active
+    ? `<div style="padding:10px 12px; border-radius:8px; background:rgba(16,185,129,0.16); border:1px solid #10b981; margin-bottom:10px;">
+         <div style="font-weight:800; color:#6ee7b7; font-size:13px;">🟢 進行中行程：${modeLabel(active.mode)} ${active.routeName || ''}</div>
+         <div style="font-size:12px; color:#e2e8f0; margin:4px 0;">上車／起站：<b>${active.fromName}</b>（行程碼 ${active.tripId.slice(-6)}）</div>
+         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+           ${active.mode === 'bus' ? `
+             <button type="button" onclick="finishTransitTrip('同段下車站', { segments: 1 })" style="padding:5px 10px; border-radius:6px; border:1px solid #34d399; background:#059669; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">下車（一段票 $15）</button>
+             <button type="button" onclick="finishTransitTrip('跨分段點下車站', { segments: 2 })" style="padding:5px 10px; border-radius:6px; border:1px solid #f59e0b; background:#b45309; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">跨分段點下車（二段票 $30）</button>
+           ` : active.mode === 'mrt' ? `
+             <button type="button" onclick="finishTransitTrip('西門站', { toLat: 25.0421, toLon: 121.5083 })" style="padding:5px 10px; border-radius:6px; border:1px solid #38bdf8; background:#0284c7; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">西門出站結算</button>
+             <button type="button" onclick="finishTransitTrip('板橋站', { toLat: 25.0143, toLon: 121.4636 })" style="padding:5px 10px; border-radius:6px; border:1px solid #38bdf8; background:#0284c7; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">板橋出站結算</button>
+             <button type="button" onclick="finishTransitTrip('淡水站', { toLat: 25.1678, toLon: 121.4455 })" style="padding:5px 10px; border-radius:6px; border:1px solid #38bdf8; background:#0284c7; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">淡水出站結算</button>
+           ` : `
+             <button type="button" onclick="finishTransitTrip('鄰近 YouBike 2.0 還車站', { minutes: 20 })" style="padding:5px 10px; border-radius:6px; border:1px solid #facc15; background:#a16207; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">還車（20 分鐘結算）</button>
+             <button type="button" onclick="finishTransitTrip('鄰近 YouBike 2.0 還車站', { minutes: 45 })" style="padding:5px 10px; border-radius:6px; border:1px solid #facc15; background:#a16207; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">還車（45 分鐘結算）</button>
+           `}
+         </div>
+       </div>`
+    : `<div style="padding:10px 12px; border-radius:8px; background:rgba(30,41,59,0.8); border:1px solid rgba(56,189,248,0.35); margin-bottom:10px;">
+         <div style="font-size:12px; color:#bae6fd; font-weight:800; margin-bottom:6px;">快速體驗上下車刷卡與分段／起迄計費（扣生活金，重整不重複扣款）：</div>
+         <div style="display:flex; flex-wrap:wrap; gap:6px;">
+           <button type="button" onclick="startTransitTrip('bus', '台北車站(忠孝) 307 路', { routeName: '307', lat: 25.0468, lon: 121.5170 })" style="padding:5px 10px; border-radius:6px; border:1px solid #4ade80; background:#15803d; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">🚌 搭公車（每段 $15）</button>
+           <button type="button" onclick="startTransitTrip('mrt', '台北車站(BL12/R10)', { routeName: '台北捷運', lat: 25.0468, lon: 121.5170 })" style="padding:5px 10px; border-radius:6px; border:1px solid #38bdf8; background:#0369a1; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">🚇 搭捷運（官方起迄票價）</button>
+           <button type="button" onclick="startTransitTrip('youbike', 'YouBike 2.0 台北車站(M3)', { city: '台北市', lat: 25.04665, lon: 121.5184 })" style="padding:5px 10px; border-radius:6px; border:1px solid #facc15; background:#a16207; color:#fff; font-size:12px; font-weight:700; cursor:pointer;">🚲 借 YouBike 2.0</button>
+         </div>
+       </div>`;
+
+  const histHtml = transitLedgerState.history.length
+    ? transitLedgerState.history.slice(0, 8).map(h => `
+        <div style="padding:7px 10px; border-radius:6px; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.22); margin-bottom:5px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="color:#f8fafc;">${modeLabel(h.mode)}｜${h.fromName} ➔ ${h.toName}</strong>
+            <span style="color:#fbbf24; font-weight:800;">−$${h.fare}</span>
+          </div>
+          <div style="color:#94a3b8; font-size:11px; margin-top:2px;">${h.rule}（已冪等入帳，重整不重複扣款）</div>
+        </div>
+      `).join('')
+    : '<div style="font-size:12px; color:#94a3b8; padding:8px; text-align:center;">尚無已結算的乘車旅程紀錄。</div>';
+
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(56,189,248,0.2); color:#7dd3fc; font-weight:800;">🎫 雙北大眾運輸乘車計費與 YouBike 2.0</span>
+      <button type="button" onclick="closeTransitFareModal()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">×</button>
+    </div>
+    <div style="font-size:12.5px; color:#6ee7b7; font-weight:800; margin-bottom:8px;">目前共用生活金餘額：$${backpackState.money}（與背包 DETECTIVE_BACKPACK_V1 即時連動）</div>
+    <div style="font-size:11px; color:#cbd5e1; margin-bottom:10px; line-height:1.5;">
+      • 雙北市區公車：一段票 $15，跨分段點加一段；捷運轉乘公車享 $8 優惠。<br>
+      • 台北捷運：依官方起迄距離級距 $20~$65。<br>
+      • YouBike 2.0：台北市前 30 分免費（逾時每 30 分 $10）；新北市前 30 分 $5（逾時每 30 分 $10）。
+    </div>
+    ${activeHtml}
+    <div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:5px;">📜 旅程扣款紀錄（${transitLedgerState.history.length} 筆）</div>
+    <div style="max-height:210px; overflow-y:auto;">${histHtml}</div>
+  `;
+}
+
+function addYouBike20Layer() {
+  if (!map) return;
+  if (!youBikeLayerGroup) youBikeLayerGroup = L.layerGroup();
+  youBikeLayerGroup.clearLayers();
+
+  YOUBIKE_20_STATIONS.forEach(st => {
+    const icon = L.divIcon({
+      html: `<div style="background:#facc15; color:#1e293b; border:2px solid #ffffff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; box-shadow:0 2px 6px rgba(0,0,0,0.45);" title="${st.name}">🚲</div>`,
+      className: 'youbike-pin-wrap',
+      iconSize: [22, 22],
+      iconAnchor: [11, 11]
+    });
+    const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: 520 });
+    const feeDesc = st.city === '台北市' ? '前 30 分免費，4 小時內每 30 分 $10' : '前 30 分 $5，4 小時內每 30 分 $10';
+    m.bindPopup(`
+      <div style="min-width:210px; font-size:12px;">
+        <div style="font-weight:800; color:#facc15; margin-bottom:4px;">🚲 ${st.name}</div>
+        <div style="color:#cbd5e1; margin-bottom:6px;">
+          行政區：${st.city}｜車柱參考：${st.docks} 柱<br>
+          官方費率：${feeDesc}
+        </div>
+        <button type="button" onclick="startTransitTrip('youbike','${st.name}',{city:'${st.city}',lat:${st.lat},lon:${st.lon}}); openTransitFareModal();"
+          style="width:100%; padding:5px 8px; border-radius:5px; border:1px solid #facc15; background:#a16207; color:#fff; font-weight:700; cursor:pointer;">
+          🚲 於此站租借 YouBike 2.0
+        </button>
+      </div>
+    `);
+    m.addTo(youBikeLayerGroup);
+  });
+
+  if (isYouBikeVisible) youBikeLayerGroup.addTo(map);
+}
+
+function toggleYouBikeLayer() {
+  isYouBikeVisible = !isYouBikeVisible;
+  const btn = document.getElementById('btnToggleYouBike');
+  if (btn) {
+    btn.classList.toggle('active', isYouBikeVisible);
+    btn.innerHTML = `<span>🚲 YouBike 2.0</span><span style="color:${isYouBikeVisible ? '#facc15' : '#94a3b8'};">${isYouBikeVisible ? 'ON' : 'OFF'}</span>`;
+  }
+  if (!youBikeLayerGroup) addYouBike20Layer();
+  if (map && youBikeLayerGroup) {
+    if (isYouBikeVisible) youBikeLayerGroup.addTo(map);
+    else if (map.hasLayer(youBikeLayerGroup)) map.removeLayer(youBikeLayerGroup);
+  }
+  showNavToast(isYouBikeVisible ? '🚲 已開啟雙北 YouBike 2.0 真實站點（18 處主要站）' : '🚲 已隱藏 YouBike 2.0 站點');
+}
+
+window.startTransitTrip = startTransitTrip;
+window.finishTransitTrip = finishTransitTrip;
+window.openTransitFareModal = openTransitFareModal;
+window.closeTransitFareModal = closeTransitFareModal;
+window.toggleYouBikeLayer = toggleYouBikeLayer;
+window.calculateTransitFare = calculateTransitFare;
+window.findRoadNetworkPath = findRoadNetworkPath;
+window.YOUBIKE_20_STATIONS = YOUBIKE_20_STATIONS;
+
+loadTransitLedger();
+setTimeout(() => { if (typeof map !== 'undefined' && map) addYouBike20Layer(); }, 1200);
 
 
 

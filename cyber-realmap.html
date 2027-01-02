@@ -267,17 +267,23 @@
         <button class="tactical-tool-btn active" id="btnToggleCoachHubs" onclick="toggleCoachHubsLayer()" title="長途客運轉運站">
           <span>🏢 轉運站</span><span style="color:#f59e0b;">ON</span>
         </button>
-        <button class="tactical-tool-btn active" id="btnToggleWalkNav" onclick="toggleWalkNavFlowline()" title="曼哈頓人行折角示意線">
-          <span>🚶 人行折角</span><span style="color:#00f0ff;">ON</span>
+        <button class="tactical-tool-btn active" id="btnToggleWalkNav" onclick="toggleWalkNavFlowline()" title="人行路網尋路導航（沿路網／無路網如實告知）">
+          <span>🚶 沿路人行導航</span><span style="color:#00f0ff;">ON</span>
         </button>
         <button class="tactical-tool-btn active" id="btnToggleAudio" onclick="toggleAudioFx()" title="即時交通音場">
           <span>🔊 交通音場</span><span style="color:#22c55e;">ON</span>
         </button>
-        <button class="tactical-tool-btn active" id="btnLiveTransitSync" onclick="toggleTransitLiveSync()" title="大眾運輸即時同步">
-          <span>📡 即時同步</span><span style="color:#22c55e;">ON</span>
+        <button class="tactical-tool-btn active" id="btnLiveTransitSync" onclick="toggleTransitLiveSync()" title="交通動態｜公車車機（官方GPS）與軌道（時刻／看板推算）">
+          <span>📡 交通動態｜公車車機・軌道推算</span><span style="color:#22c55e;">ON</span>
         </button>
-        <button class="tactical-tool-btn active" id="btnToggleConstructionSync" onclick="toggleConstructionSync()" title="施工狀態即時同步">
-          <span>🚧 施工同步</span><span style="color:#06b6d4;">ON</span>
+        <button class="tactical-tool-btn" id="btnToggleConstructionSync" onclick="toggleConstructionSync()" title="施工示意／未連接即時資料（人工核對：2027-01-02）">
+          <span>🚧 施工示意／未連接即時資料</span><span style="color:#fbbf24;">核對 2027-01-02</span>
+        </button>
+        <button class="tactical-tool-btn active" id="btnToggleYouBike" onclick="toggleYouBikeLayer()" title="雙北 YouBike 2.0 真實站點與官方費率">
+          <span>🚲 YouBike 2.0</span><span style="color:#facc15;">ON</span>
+        </button>
+        <button class="tactical-tool-btn" id="btnTransitFareLedger" onclick="openTransitFareModal()" title="公車分段($15)／捷運起迄／YouBike 乘車計費與旅程紀錄">
+          <span>🎫 乘車計費</span><span style="color:#38bdf8;">紀錄</span>
         </button>
         <button class="tactical-tool-btn" id="btnToggleHistory1935" onclick="toggleHistorical1935Layer()" title="1935 昭和鐵道百年文史">
           <span>📜 1935鐵道</span><span style="color:#94a3b8;">OFF</span>
@@ -399,12 +405,36 @@
     </div>
   </div>
 
-  <!-- 版本標籤（左下固定、零遮擋） -->
-  <div class="version-pill" id="mapVersionBadge" title="第三十四版修正（2027-01-02）">v34 · 2027-01-02</div>
+  <!-- 🚪 室內場景互動彈窗（v35 #1：真正切換室內空間並保留戶外原座標，未開放誠實提示） -->
+  <div class="street-investigation-modal" id="interiorSceneModal" style="display:none;" onclick="if(event.target===this)exitBuildingInteriorScene();">
+    <div class="street-investigation-card" id="interiorSceneCard" style="max-width:640px;">
+      <!-- 由 JS 動態注入 -->
+    </div>
+  </div>
 
-  <!-- 底部操作提示 (Bottom Hint Bar - 精簡單行避免與街景提示列重疊裁切) -->
-  <div class="bottom-hint-bar">
-    <span><span class="hint-key">[WASD]</span> 漫遊 · <span class="hint-key">[G]</span> 幽靈天眼 · <span class="hint-key">[Z]</span> 街廓放大檢視 · <span class="hint-key">[E]</span> 調查 · <span class="hint-key">[F]</span> 公車過濾 · <span class="hint-key">[＋/－]</span> 縮放 · <span class="hint-key">[滾輪]</span> 縮放（圖磚原生最高 18x） · <span class="hint-key">[點🚨/門市/載具]</span> 調取檔案</span>
+  <!-- 🔬 科普場館 1~3 分鐘互動微任務彈窗（v35 #2：先完成互動題目才可收納儀器） -->
+  <div class="street-investigation-modal" id="venueMicroTaskModal" style="display:none;" onclick="if(event.target===this)closeVenueMicroTaskModal();">
+    <div class="street-investigation-card" id="venueMicroTaskCard" style="max-width:620px;">
+      <!-- 由 JS 動態注入 -->
+    </div>
+  </div>
+
+  <!-- 🎫 雙北大眾運輸乘車計費與 YouBike 2.0 旅程紀錄（v35 #7：分段計費／起迄票價／防重整重複扣款） -->
+  <div class="street-investigation-modal" id="transitFareModal" style="display:none;" onclick="if(event.target===this)closeTransitFareModal();">
+    <div class="street-investigation-card" id="transitFareCard" style="max-width:640px;">
+      <!-- 由 JS 動態注入 -->
+    </div>
+  </div>
+
+  <!-- 版本標籤（左下固定、零遮擋） -->
+  <div class="version-pill" id="mapVersionBadge" title="第三十五版修正（2027-01-02）">v35 · 2027-01-02</div>
+
+  <!-- 📱 手機版可展開「操作」按鈕（v35 #5：390×844 / 320×700 保留操作提示入口） -->
+  <button type="button" class="mobile-controls-toggle" id="mobileControlsToggleBtn" onclick="toggleMobileControlsHint()" aria-expanded="false" title="展開／收合鍵盤與操作提示">⌨️ 操作</button>
+
+  <!-- 底部操作提示 (Bottom Hint Bar - 桌機常駐，手機由「操作」按鈕展開) -->
+  <div class="bottom-hint-bar" id="bottomHintBar">
+    <span><span class="hint-key">[WASD]</span> 沿路步行 · <span class="hint-key">[G]</span> 幽靈天眼 · <span class="hint-key">[Z]</span> 街廓放大 · <span class="hint-key">[E]</span> 調查 · <span class="hint-key">[F]</span> 公車過濾 · <span class="hint-key">[＋/－]</span> 縮放 · <span class="hint-key">[點🚲/🚨/門市/載具]</span> 互動</span>
   </div>
 
   <!-- 雙軌 SSOT 單一資料源 -->
