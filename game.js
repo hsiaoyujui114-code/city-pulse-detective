@@ -541,7 +541,7 @@ const cityBuses = [
   {
     id: 'bus_656_a',
     lineName: '656 幹線 (大都會)',
-    ledText: '656 ➔ 臺大醫院',
+    ledText: '656 → 臺大醫院',
     themeColor: '#ea580c', // 大都會活力亮橘
     w: 18,
     d: 5.2,
@@ -559,7 +559,7 @@ const cityBuses = [
   {
     id: 'bus_656_b',
     lineName: '656 幹線 (大都會次班)',
-    ledText: '656 ➔ 板橋學府路 ➔ 臺大醫院',
+    ledText: '656 → 板橋學府路 → 臺大醫院',
     themeColor: '#f97316',
     w: 18,
     d: 5.2,
@@ -577,7 +577,7 @@ const cityBuses = [
   {
     id: 'bus_656_c',
     lineName: '656 幹線 (返程班次)',
-    ledText: '656 ➔ 捷運海山站 ➔ 德霖科大',
+    ledText: '656 → 捷運海山站 → 德霖科大',
     themeColor: '#ea580c',
     w: 18,
     d: 5.2,
@@ -597,7 +597,7 @@ const cityBuses = [
   {
     id: 'bus_9006_a',
     lineName: '9006 基隆客運',
-    ledText: '9006 ➔ 基隆直達 ➔ 圓山 ➔ 台北車站',
+    ledText: '9006 → 基隆直達 → 圓山 → 台北車站',
     themeColor: '#2563eb', // 基隆客運經典深藍
     w: 18.5,
     d: 5.4,
@@ -615,7 +615,7 @@ const cityBuses = [
   {
     id: 'bus_9006_b',
     lineName: '9006 基隆客運 (返程)',
-    ledText: '9006 ➔ 國道一號 ➔ 基隆火車站',
+    ledText: '9006 → 國道一號 → 基隆火車站',
     themeColor: '#1d4ed8',
     w: 18.5,
     d: 5.4,
@@ -635,7 +635,7 @@ const cityBuses = [
   {
     id: 'bus_307_a',
     lineName: '307 幹線',
-    ledText: '307 ➔ 南京東路',
+    ledText: '307 → 南京東路',
     themeColor: '#059669', // 經典首都/台北客運綠
     w: 18,
     d: 5.2,
@@ -653,7 +653,7 @@ const cityBuses = [
   {
     id: 'bus_307_b',
     lineName: '307 幹線',
-    ledText: '307 ➔ 板橋府中',
+    ledText: '307 → 板橋府中',
     themeColor: '#059669',
     w: 18,
     d: 5.2,
@@ -671,7 +671,7 @@ const cityBuses = [
   {
     id: 'bus_307_c',
     lineName: '307 幹線 (次班接續)',
-    ledText: '307 ➔ 台北車站 ➔ 南京復興',
+    ledText: '307 → 台北車站 → 南京復興',
     themeColor: '#10b981',
     w: 18,
     d: 5.2,
@@ -691,7 +691,7 @@ const cityBuses = [
   {
     id: 'bus_zhongshan',
     lineName: '中山幹線',
-    ledText: '中山幹線 ➔ 師大',
+    ledText: '中山幹線 → 師大',
     themeColor: '#0284c7', // 綠能低底盤天藍
     w: 18,
     d: 5.2,
@@ -711,7 +711,7 @@ const cityBuses = [
   {
     id: 'bus_99',
     lineName: '99 幹線 (學府路專線)',
-    ledText: '99 ➔ 板橋學府路一段 ➔ 海山',
+    ledText: '99 → 板橋學府路一段 → 海山',
     themeColor: '#10b981', // 翡翠翠綠
     w: 18,
     d: 5.2,
@@ -731,7 +731,7 @@ const cityBuses = [
   {
     id: 'bus_299',
     lineName: '299 幹線',
-    ledText: '299 ➔ 台北車站 ➔ 永春',
+    ledText: '299 → 台北車站 → 永春',
     themeColor: '#0369a1', // 大都會天藍
     w: 18,
     d: 5.2,
@@ -836,17 +836,17 @@ function updateBusPhysics(bus) {
     if (nextPt.stopName) {
       bus.nextStopName = nextPt.stopName;
       if (bus.id === 'bus_656_a' || bus.id === 'bus_656_b' || bus.id === 'bus_656_c') {
-        bus.ledText = bus.currentWaypointIndex < 11 ? '656 ➔ 臺大醫院' : '656 ➔ 海山 ➔ 德霖科大';
+        bus.ledText = bus.currentWaypointIndex < 11 ? '656 → 臺大醫院' : '656 → 海山 → 德霖科大';
       } else if (bus.id === 'bus_9006_a' || bus.id === 'bus_9006_b') {
-        bus.ledText = bus.currentWaypointIndex < 8 ? '9006 ➔ 基隆客運 往台北/圓山' : '9006 ➔ 國道一號 往基隆火車站';
+        bus.ledText = bus.currentWaypointIndex < 8 ? '9006 → 基隆客運 往台北/圓山' : '9006 → 國道一號 往基隆火車站';
       } else if (bus.id === 'bus_307_a' || bus.id === 'bus_307_b' || bus.id === 'bus_307_c') {
-        bus.ledText = bus.currentWaypointIndex < 16 ? '307 ➔ 南京東路' : '307 ➔ 板橋府中';
+        bus.ledText = bus.currentWaypointIndex < 16 ? '307 → 南京東路' : '307 → 板橋府中';
       } else if (bus.id === 'bus_zhongshan') {
-        bus.ledText = bus.currentWaypointIndex < 9 ? '中山幹線 ➔ 師大' : '中山幹線 ➔ 晴光商圈';
+        bus.ledText = bus.currentWaypointIndex < 9 ? '中山幹線 → 師大' : '中山幹線 → 晴光商圈';
       } else if (bus.id === 'bus_99') {
-        bus.ledText = bus.currentWaypointIndex < 5 ? '99 ➔ 土城學府路一段' : '99 ➔ 新北新埔 ➔ 新莊';
+        bus.ledText = bus.currentWaypointIndex < 5 ? '99 → 土城學府路一段' : '99 → 新北新埔 → 新莊';
       } else if (bus.id === 'bus_299') {
-        bus.ledText = bus.currentWaypointIndex < 6 ? '299 ➔ 台北車站 ➔ 忠孝復興' : '299 ➔ 三重 ➔ 輔大';
+        bus.ledText = bus.currentWaypointIndex < 6 ? '299 → 台北車站 → 忠孝復興' : '299 → 三重 → 輔大';
       }
     }
   } else {
@@ -860,7 +860,7 @@ function updateBusPhysics(bus) {
 // 包含板南線 (BL) 與淡水信義線 (R) 雙向固定時刻發車、進站停靠與流線型列車渲染
 // ──────────────────────────────────────────
 const mrtBannanTrack = [
-  // 板南線 (東行：府中 ➔ 板橋 ➔ 新埔 ➔ 江子翠 ➔ 龍山寺 ➔ 西門 ➔ 台北車站 ➔ 忠孝復興)
+  // 板南線 (東行：府中 → 板橋 → 新埔 → 江子翠 → 龍山寺 → 西門 → 台北車站 → 忠孝復興)
   { x: -210, z: 12, stopName: '捷運府中站 (BL06)', line: '板南線' },
   { x: -190, z: 12, stopName: '捷運板橋站 (BL07)', line: '板南線' },
   { x: -175, z: 12, stopName: '捷運新埔站 (BL08)', line: '板南線' },
@@ -872,7 +872,7 @@ const mrtBannanTrack = [
   { x: 120,  z: 12, stopName: '捷運忠孝新生站 (BL14)', line: '板南線' },
   { x: 185,  z: 12, stopName: '捷運忠孝復興站 (BL15)', line: '板南線' },
 
-  // 板南線 (西行：忠孝復興 ➔ 台北車站 ➔ 西門 ➔ 龍山寺 ➔ 江子翠 ➔ 新埔 ➔ 板橋 ➔ 府中)
+  // 板南線 (西行：忠孝復興 → 台北車站 → 西門 → 龍山寺 → 江子翠 → 新埔 → 板橋 → 府中)
   { x: 185,  z: 18, stopName: '捷運忠孝復興站 (BL15 返程)', line: '板南線' },
   { x: 120,  z: 18, stopName: '捷運忠孝新生站 (BL14 西行)', line: '板南線' },
   { x: 70,   z: 18, stopName: '捷運善導寺站 (BL13 西行)', line: '板南線' },
@@ -886,7 +886,7 @@ const mrtBannanTrack = [
 ];
 
 const mrtTamsuiTrack = [
-  // 淡水信義線 (南行：圓山 ➔ 台北車站 ➔ 中正紀念堂)
+  // 淡水信義線 (南行：圓山 → 台北車站 → 中正紀念堂)
   { x: 62, z: -180, stopName: '捷運圓山站 (R14)', line: '淡水信義線' },
   { x: 62, z: -140, stopName: '捷運民權西路站 (R13)', line: '淡水信義線' },
   { x: 62, z: -95,  stopName: '捷運中山站 (R11)', line: '淡水信義線' },
@@ -895,7 +895,7 @@ const mrtTamsuiTrack = [
   { x: 62, z: 45,   stopName: '捷運臺大醫院站 (R09)', line: '淡水信義線' },
   { x: 62, z: 95,   stopName: '捷運中正紀念堂站 (R08)', line: '淡水信義線' },
 
-  // 淡水信義線 (北行：中正紀念堂 ➔ 台北車站 ➔ 圓山/淡水)
+  // 淡水信義線 (北行：中正紀念堂 → 台北車站 → 圓山/淡水)
   { x: 68, z: 95,   stopName: '捷運中正紀念堂 (R08 北行發車)', line: '淡水信義線' },
   { x: 68, z: 45,   stopName: '捷運臺大醫院站 (R09 北行)', line: '淡水信義線' },
   { x: 68, z: 15,   stopName: '捷運台北車站 (R10 北行月台)', line: '淡水信義線' },
@@ -915,7 +915,7 @@ const mrtTrains = [
     closingTime: '00:52',
     lastTrainTime: '00:52',
     lineName: '板南線 BL-101',
-    ledText: '🚇 [車次 BL-101] 板南線 ➔ 南港展覽館｜收班: 00:52',
+    ledText: '🚇 [車次 BL-101] 板南線 → 南港展覽館｜收班: 00:52',
     themeColor: '#0070bd',
     track: mrtBannanTrack,
     currentWaypointIndex: 0,
@@ -936,7 +936,7 @@ const mrtTrains = [
     closingTime: '00:52',
     lastTrainTime: '00:52',
     lineName: '板南線 BL-103 (次班接續)',
-    ledText: '🚇 [車次 BL-103] 板南線 ➔ 南港展覽館｜收班: 00:52',
+    ledText: '🚇 [車次 BL-103] 板南線 → 南港展覽館｜收班: 00:52',
     themeColor: '#0284c7',
     track: mrtBannanTrack,
     currentWaypointIndex: 3, // 錯開班距
@@ -957,7 +957,7 @@ const mrtTrains = [
     closingTime: '00:52',
     lastTrainTime: '00:52',
     lineName: '板南線 BL-102 (返程)',
-    ledText: '🚇 [車次 BL-102] 板南線 ➔ 板橋府中 ➔ 頂埔｜收班: 00:52',
+    ledText: '🚇 [車次 BL-102] 板南線 → 板橋府中 → 頂埔｜收班: 00:52',
     themeColor: '#0070bd',
     track: mrtBannanTrack,
     currentWaypointIndex: 10, // 西行返程
@@ -980,7 +980,7 @@ const mrtTrains = [
     closingTime: '00:48',
     lastTrainTime: '00:48',
     lineName: '淡水信義線 R-201',
-    ledText: '🚇 [車次 R-201] 淡水信義線 ➔ 象山｜收班: 00:48',
+    ledText: '🚇 [車次 R-201] 淡水信義線 → 象山｜收班: 00:48',
     themeColor: '#e3002c',
     track: mrtTamsuiTrack,
     currentWaypointIndex: 0,
@@ -1001,7 +1001,7 @@ const mrtTrains = [
     closingTime: '00:48',
     lastTrainTime: '00:48',
     lineName: '淡水信義線 R-202 (返程)',
-    ledText: '🚇 [車次 R-202] 淡水信義線 ➔ 圓山 ➔ 淡水｜收班: 00:48',
+    ledText: '🚇 [車次 R-202] 淡水信義線 → 圓山 → 淡水｜收班: 00:48',
     themeColor: '#ef4444',
     track: mrtTamsuiTrack,
     currentWaypointIndex: 7, // 北行返程
@@ -1080,9 +1080,9 @@ function updateMrtPhysics(train) {
     if (nextPt.stopName) {
       const speedDisplay = Math.round(curSpeed * 100);
       if (train.lineCode === 'BL') {
-        train.ledText = train.currentWaypointIndex < 10 ? `🚇 板南線 ➔ 南港 (${speedDisplay}km/h)` : `🚇 板南線 ➔ 頂埔 (${speedDisplay}km/h)`;
+        train.ledText = train.currentWaypointIndex < 10 ? `🚇 板南線 → 南港 (${speedDisplay}km/h)` : `🚇 板南線 → 頂埔 (${speedDisplay}km/h)`;
       } else if (train.lineCode === 'R') {
-        train.ledText = train.currentWaypointIndex < 7 ? `🚇 淡水信義線 ➔ 象山 (${speedDisplay}km/h)` : `🚇 淡水信義線 ➔ 淡水 (${speedDisplay}km/h)`;
+        train.ledText = train.currentWaypointIndex < 7 ? `🚇 淡水信義線 → 象山 (${speedDisplay}km/h)` : `🚇 淡水信義線 → 淡水 (${speedDisplay}km/h)`;
       }
     }
   } else {
@@ -1175,7 +1175,7 @@ function drawRotatedMrtTrain(train) {
 // 包含 EMU900 區間快車與新自強號 EMU3000，穿梭雙北 8 大樞紐車站
 // ──────────────────────────────────────────
 const traTrack = [
-  // 縱貫線西向 (汐止 ➔ 南港 ➔ 松山 ➔ 臺北車站 ➔ 萬華 ➔ 板橋 ➔ 樹林 ➔ 鶯歌)
+  // 縱貫線西向 (汐止 → 南港 → 松山 → 臺北車站 → 萬華 → 板橋 → 樹林 → 鶯歌)
   { x: 380,  z: -40, stopName: '汐止車站 (TRA)', line: '台鐵縱貫線' },
   { x: 360,  z: -20, stopName: '南港車站 (TRA)', line: '台鐵縱貫線' },
   { x: 290,  z: -95, stopName: '松山車站 (TRA)', line: '台鐵縱貫線' },
@@ -1185,7 +1185,7 @@ const traTrack = [
   { x: -200, z: 210, stopName: '樹林車站 (TRA)', line: '台鐵縱貫線' },
   { x: -310, z: 290, stopName: '鶯歌車站 (TRA)', line: '台鐵縱貫線' },
 
-  // 縱貫線東向返程 (鶯歌 ➔ 樹林 ➔ 板橋 ➔ 萬華 ➔ 臺北車站 ➔ 松山 ➔ 南港 ➔ 汐止)
+  // 縱貫線東向返程 (鶯歌 → 樹林 → 板橋 → 萬華 → 臺北車站 → 松山 → 南港 → 汐止)
   { x: -310, z: 295, stopName: '鶯歌車站 (返程發車)', line: '台鐵縱貫線' },
   { x: -200, z: 215, stopName: '樹林車站 (東行)', line: '台鐵縱貫線' },
   { x: -130, z: 135, stopName: '板橋車站 (東行特等月台)', line: '台鐵縱貫線' },
@@ -1201,7 +1201,7 @@ const traTrains = [
     id: 'tra_emu900_01',
     lineCode: 'TRA',
     lineName: '臺鐵 EMU900 區間快車',
-    ledText: '🚆 臺鐵 ➔ 台北特等站 ➔ 板橋 ➔ 樹林 ➔ 鶯歌',
+    ledText: '🚆 臺鐵 → 台北特等站 → 板橋 → 樹林 → 鶯歌',
     themeColor: '#0284c7', // 台鐵深邃湛藍
     accentColor: '#38bdf8',
     track: traTrack,
@@ -1220,7 +1220,7 @@ const traTrains = [
     id: 'tra_emu3000_02',
     lineCode: 'TRA',
     lineName: '臺鐵 新自強號 EMU3000',
-    ledText: '🚆 新自強號 ➔ 台北特等站 ➔ 松山 ➔ 南港 ➔ 汐止',
+    ledText: '🚆 新自強號 → 台北特等站 → 松山 → 南港 → 汐止',
     themeColor: '#1e293b', // 黑白極簡沉穩
     accentColor: '#fbbf24',
     track: traTrack,
@@ -1269,8 +1269,8 @@ function updateTraPhysics(train) {
     const nextPt = train.track[train.currentWaypointIndex];
     if (nextPt.stopName) {
       train.ledText = train.currentWaypointIndex < 8
-        ? '🚆 臺鐵 ➔ 台北特等站 ➔ 板橋 ➔ 樹林 ➔ 鶯歌'
-        : '🚆 臺鐵 ➔ 台北特等站 ➔ 松山 ➔ 南港 ➔ 汐止';
+        ? '🚆 臺鐵 → 台北特等站 → 板橋 → 樹林 → 鶯歌'
+        : '🚆 臺鐵 → 台北特等站 → 松山 → 南港 → 汐止';
     }
   } else {
     train.x += Math.cos(train.angle) * train.speed;
@@ -1554,7 +1554,7 @@ function updateMovement() {
       playerPos.x = activeBus.x;
       playerPos.z = activeBus.z;
       if (transitStatus) {
-        transitStatus.innerText = `🚌 ${activeBus.lineName} 行駛中：【${activeBus.currentStreet || '雙北幹道'}】➔ 即將抵達【${activeBus.nextStopName || '下一站'}】(位置: X:${Math.round(activeBus.x)}, Z:${Math.round(activeBus.z)})。隨車漫遊欣賞真實街景中... 可隨時點擊【到站下車】或【快轉】。`;
+        transitStatus.innerText = `🚌 ${activeBus.lineName} 行駛中：【${activeBus.currentStreet || '雙北幹道'}】→ 即將抵達【${activeBus.nextStopName || '下一站'}】(位置: X:${Math.round(activeBus.x)}, Z:${Math.round(activeBus.z)})。隨車漫遊欣賞真實街景中... 可隨時點擊【到站下車】或【快轉】。`;
       }
     } else if (gameState.transitType === 'mrt') {
       const dest = (gameState.transitDest === 'zhongshan') ? { x: 70, z: 15 } : { x: 24, z: 24 };
@@ -1754,7 +1754,7 @@ function boardMrtTrain(line) {
   gameState.transitType = 'mrt';
   gameState.transitDest = (line === 'tamsui') ? 'zhongshan' : 'station';
 
-  transitBadge.innerText = `🚇 捷運淡水信義線 (${line === 'tamsui' ? '地下段 ➔ 中山商圈' : '地下段 ➔ 台北車站'})`;
+  transitBadge.innerText = `🚇 捷運淡水信義線 (${line === 'tamsui' ? '地下段 → 中山商圈' : '地下段 → 台北車站'})`;
   transitStatus.innerText = "列車加速行駛於地下隧道中，點擊右方按鈕啟用鳥瞰快轉過場...";
   transitHud.style.display = "flex";
 
@@ -2909,6 +2909,19 @@ function renderScene() {
   drawGreenZebraCrossing(-62, 154, 6, 28, true);
   drawGreenZebraCrossing(-192, 154, 6, 28, true);
 
+  // v37 #9：畫布標籤碰撞避讓表（每幀重置，避免特區名、路名、案件名彼此重疊）
+  const _canvasPlacedLabels = [];
+  function canPlaceCanvasLabel(rx, ry, rw, rh, pad = 4) {
+    if (rx < 4 || ry < 146 || rx + rw > canvas.width - 70 || ry + rh > canvas.height - 64) return false;
+    const x1 = rx - pad, y1 = ry - pad, x2 = rx + rw + pad, y2 = ry + rh + pad;
+    for (let i = 0; i < _canvasPlacedLabels.length; i++) {
+      const b = _canvasPlacedLabels[i];
+      if (x2 > b.x1 && x1 < b.x2 && y2 > b.y1 && y1 < b.y2) return false;
+    }
+    _canvasPlacedLabels.push({ x1, y1, x2, y2 });
+    return true;
+  }
+
   // 5. 瀝青路面高對比路名與台灣經典綠底路牌標示 (High-Visibility Taiwan Street Signage - 視錐剔除)
   // 【落實委託人指示：地圖預設極致簡化，預設隱藏「民權東路」等看板，按鈕按需啟用】
   function drawTaiwanRoadSign(text, x, z) {
@@ -2922,8 +2935,11 @@ function renderScene() {
     ctx.font = `bold ${fontSize}px sans-serif`;
     const txtWidth = ctx.measureText(text).width + 12;
     const txtHeight = fontSize + 6;
+    const rx = sx - txtWidth / 2;
+    const ry = sz - txtHeight / 2;
+    if (!canPlaceCanvasLabel(rx, ry, txtWidth, txtHeight, 4)) { ctx.restore(); return; }
     ctx.fillStyle = '#065f46'; // 經典台灣綠底路牌
-    drawSafeRoundRect(ctx, sx - txtWidth / 2, sz - txtHeight / 2, txtWidth, txtHeight, 3);
+    drawSafeRoundRect(ctx, rx, ry, txtWidth, txtHeight, 3);
     ctx.fill();
     ctx.strokeStyle = '#a7f3d0';
     ctx.lineWidth = 1.0;
@@ -2976,7 +2992,7 @@ function renderScene() {
   drawTaiwanRoadSign('🛣️ 貢寮福隆街・極東海洋風景線', 560, 210);
   drawTaiwanRoadSign('🛣️ 烏來溫泉街・地熱生態綠廊', 110, 380);
 
-  // 6. 雙北全境 41 行政特區 1:1 微縮銘板（精巧字級與自動寬度，避免巨型黃色標籤切邊）
+  // 6. 雙北全境 41 行政特區 1:1 微縮銘板（精巧字級、自動避讓防重疊）
   function drawDistrictBadge(text, x, z, col) {
     if (scale > 7.5) return;
     if (!isInViewport(x, z, 35)) return;
@@ -2987,9 +3003,10 @@ function renderScene() {
     ctx.font = `700 ${fontSize}px sans-serif`;
     const tw = Math.min(126, ctx.measureText(text).width + 12);
     const th = fontSize + 7;
-    const rx = Math.max(6, Math.min(canvas.width - tw - 6, bx - tw / 2));
-    const ry = Math.max(6, Math.min(canvas.height - th - 6, bz - th / 2));
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    const rx = Math.max(6, Math.min(canvas.width - tw - 72, bx - tw / 2));
+    const ry = Math.max(150, Math.min(canvas.height - th - 66, bz - th / 2));
+    if (!canPlaceCanvasLabel(rx, ry, tw, th, 8)) { ctx.restore(); return; }
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
     drawSafeRoundRect(ctx, rx, ry, tw, th, 4);
     ctx.fill();
     ctx.strokeStyle = col;
@@ -3000,10 +3017,6 @@ function renderScene() {
     ctx.textBaseline = 'middle';
     ctx.fillText(text, rx + tw / 2, ry + th / 2);
     ctx.restore();
-    return;
-    ctx.font = `bold ${Math.max(9, scale * 0.55)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(text, bx, bz + 4 * scale * 0.35);
   }
 
   // 臺北市 12 核心行政特區
@@ -3878,314 +3891,71 @@ function renderScene() {
     ctx.restore();
   }
 
-  // (1) CoCo 都可 手搖飲門市立面
+  // ── v37 #9：寫實低飽和素色門市建築（與副檔 3D 建築 #d8d2c2 / #cfd6dd / #c9c9c4 色系一致，移除亮紅／亮橘／亮綠大色塊） ──
+  function drawRealisticStoreBlock(x, z, storeW, storeH, roofTone, trimColor, brand, badgeColor) {
+    const bx = screenX(x - storeW / 2);
+    const bz = screenZ(z - storeH / 2);
+    const w = storeW * scale;
+    const h = storeH * scale;
+    // 建築柔和地面陰影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+    drawSafeRoundRect(ctx, bx + 2.5, bz + 3.5, w, h, 4);
+    ctx.fill();
+    // 素色建築屋頂主體（與副檔 OSM 3D 素面建物一致）
+    ctx.fillStyle = roofTone;
+    drawSafeRoundRect(ctx, bx, bz, w, h, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // 屋頂女兒牆內框（低對比建築細節）
+    if (w > 16 && h > 14) {
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.lineWidth = 1;
+      drawSafeRoundRect(ctx, bx + 3, bz + 3, w - 6, h - 6, 2);
+      ctx.stroke();
+    }
+    // 細緻招牌簷條（僅 2.5px 辨識色線，絕非整塊亮色塊）
+    ctx.fillStyle = trimColor;
+    ctx.fillRect(bx + 2, bz + 1, Math.max(2, w - 4), Math.min(4, Math.max(2, 0.9 * scale)));
+    // 細微門面入口玻璃
+    if (w > 22 && h > 18) {
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.32)';
+      drawSafeRoundRect(ctx, bx + w * 0.28, bz + h * 0.56, w * 0.44, h * 0.34, 2);
+      ctx.fill();
+    }
+    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, brand, badgeColor || '#64748b');
+  }
+
   function drawCocoStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#ffffff';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 亮橘招牌
-    ctx.fillStyle = '#f97316';
-    drawSafeRoundRect(ctx, bx - 2, bz, (storeW + 4) * scale, 5.5 * scale, 4);
-    ctx.fill();
-
-    // 圓形微笑官方商標 (純粹樣式，無文字)
-    const logoR = Math.max(5.5, scale * 0.9);
-    drawCocoLogo(ctx, bx + (storeW * scale) / 2, bz + 2.7 * scale, logoR);
-
-    // 服務點餐吧檯
-    ctx.fillStyle = '#78350f';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 11 * scale, 14 * scale, 5 * scale, 3);
-    ctx.fill();
-    ctx.fillStyle = '#e2e8f0';
-    drawSafeRoundRect(ctx, bx + 7 * scale, bz + 7.5 * scale, 2.5 * scale, 3.5 * scale, 2);
-    ctx.fill();
-    drawSafeRoundRect(ctx, bx + 14 * scale, bz + 7.5 * scale, 2.5 * scale, 3.5 * scale, 2);
-    ctx.fill();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'coco', '#f97316');
+    drawRealisticStoreBlock(x, z, 24, 20, '#d8d2c2', '#c27849', 'coco', '#9a6b4c');
   }
-
-  // (2) 全家便利商店 FamilyMart 門市立面
   function drawFamilyMartStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#f8fafc';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#059669';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 綠藍雙色燈箱
-    ctx.fillStyle = '#0068b7';
-    ctx.fillRect(bx, bz, storeW * scale, 2.7 * scale);
-    ctx.fillStyle = '#00a040';
-    ctx.fillRect(bx, bz + 2.7 * scale, storeW * scale, 2.7 * scale);
-
-    // 官方綠藍向量標誌
-    const logoSize = Math.max(14, scale * 2.0);
-    drawFamilyMartLogo(ctx, bx + (storeW * scale) / 2, bz + 2.7 * scale, logoSize, logoSize * 0.7);
-
-    // 玻璃自動門
-    ctx.fillStyle = 'rgba(219, 234, 254, 0.45)';
-    drawSafeRoundRect(ctx, bx + 6 * scale, bz + 9 * scale, 12 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#00a040';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'familymart', '#00a040');
+    drawRealisticStoreBlock(x, z, 24, 20, '#cfd6dd', '#4b8a6e', 'familymart', '#4b8a6e');
   }
-
-  // (3) 7-Eleven 統一超商 門市立面
   function drawSevenElevenStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#f8fafc';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#ea580c';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 經典橘綠紅三色橫條
-    const stripeH = 1.8 * scale;
-    ctx.fillStyle = '#ff7900';
-    ctx.fillRect(bx, bz, storeW * scale, stripeH);
-    ctx.fillStyle = '#00843d';
-    ctx.fillRect(bx, bz + stripeH, storeW * scale, stripeH);
-    ctx.fillStyle = '#ed1c24';
-    ctx.fillRect(bx, bz + stripeH * 2, storeW * scale, stripeH);
-
-    // 官方 7-Eleven 標誌
-    const logoSize = Math.max(12, scale * 1.8);
-    drawSevenElevenLogo(ctx, bx + (storeW * scale) / 2, bz + 2.7 * scale, logoSize, logoSize);
-
-    // 落地透光自動門
-    ctx.fillStyle = 'rgba(254, 243, 199, 0.45)';
-    drawSafeRoundRect(ctx, bx + 6 * scale, bz + 9 * scale, 12 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#00843d';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'seven', '#00843d');
+    drawRealisticStoreBlock(x, z, 24, 20, '#d6d1c4', '#b8764b', 'seven', '#64748b');
   }
-
-  // (3.1) 🔵 全聯福利中心 PX-Mart 門市立面
   function drawPxmartStore(x, z, branchName) {
-    const storeW = 26, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#0f172a';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#003da5';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#003da5';
-    ctx.fillRect(bx, bz, storeW * scale, 5.4 * scale);
-
-    const logoSize = Math.max(12, scale * 1.8);
-    drawPxmartLogo(ctx, bx + (storeW * scale) / 2, bz + 2.7 * scale, logoSize, logoSize);
-
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
-    drawSafeRoundRect(ctx, bx + 6 * scale, bz + 9 * scale, 14 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'pxmart', '#003da5');
+    drawRealisticStoreBlock(x, z, 26, 20, '#c8d0da', '#4c6d99', 'pxmart', '#4c6d99');
   }
-
-  // (3.2) 🍟 麥當勞 McDonald's 門市立面
   function drawMcdonaldsStore(x, z, branchName) {
-    const storeW = 26, storeH = 22;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#1e293b';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#da291c';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#da291c';
-    ctx.fillRect(bx, bz, storeW * scale, 6 * scale);
-
-    const logoSize = Math.max(14, scale * 2.0);
-    drawMcdonaldsLogo(ctx, bx + (storeW * scale) / 2, bz + 3 * scale, logoSize, logoSize * 0.85);
-
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 10 * scale, 16 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'mcdonalds', '#ffc72c');
+    drawRealisticStoreBlock(x, z, 26, 22, '#cfc8bc', '#a85d56', 'mcdonalds', '#8b5e57');
   }
-
-  // (3.3) ☕ 星巴克 Starbucks 門市立面
   function drawStarbucksStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#1c1917';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#006241';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#006241';
-    ctx.fillRect(bx, bz, storeW * scale, 5.2 * scale);
-
-    const logoR = Math.max(6, scale * 1.0);
-    drawStarbucksLogo(ctx, bx + (storeW * scale) / 2, bz + 2.6 * scale, logoR);
-
-    ctx.fillStyle = 'rgba(253, 230, 138, 0.22)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 9 * scale, 14 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'starbucks', '#006241');
+    drawRealisticStoreBlock(x, z, 24, 20, '#c7ccc8', '#4d7362', 'starbucks', '#4d7362');
   }
-
-  // (3.4) 🍔 摩斯漢堡 MOS Burger 門市立面
   function drawMosBurgerStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#fafaf9';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#e60012';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#e60012';
-    ctx.fillRect(bx, bz, storeW * scale, 5 * scale);
-
-    const logoSize = Math.max(12, scale * 1.8);
-    drawMosBurgerLogo(ctx, bx + (storeW * scale) / 2, bz + 2.5 * scale, logoSize, logoSize * 0.8);
-
-    ctx.fillStyle = 'rgba(254, 242, 242, 0.4)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 9 * scale, 14 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#e60012';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'mosburger', '#e60012');
+    drawRealisticStoreBlock(x, z, 24, 20, '#d5cfc4', '#9e5c5c', 'mosburger', '#8c5a5a');
   }
-
-  // (3.5) 💊 屈臣氏 Watsons 門市立面
   function drawWatsonsStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#0f172a';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#008899';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#008899';
-    ctx.fillRect(bx, bz, storeW * scale, 5.2 * scale);
-
-    const logoSize = Math.max(14, scale * 2.0);
-    drawWatsonsLogo(ctx, bx + (storeW * scale) / 2, bz + 2.6 * scale, logoSize, logoSize * 0.7);
-
-    ctx.fillStyle = 'rgba(45, 212, 191, 0.2)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 9 * scale, 14 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#14b8a6';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'watsons', '#008899');
+    drawRealisticStoreBlock(x, z, 24, 20, '#c7d3d4', '#4a7f86', 'watsons', '#4a7f86');
   }
-
-  // (3.6) 🌸 康是美 Cosmed 門市立面
   function drawCosmedStore(x, z, branchName) {
-    const storeW = 24, storeH = 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-    ctx.fillStyle = '#0f172a';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#f57200';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#f57200';
-    ctx.fillRect(bx, bz, storeW * scale, 5.2 * scale);
-
-    const logoSize = Math.max(12, scale * 1.8);
-    drawCosmedLogo(ctx, bx + (storeW * scale) / 2, bz + 2.6 * scale, logoSize, logoSize * 0.85);
-
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.2)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 9 * scale, 14 * scale, 10 * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = '#fb923c';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'cosmed', '#f57200');
+    drawRealisticStoreBlock(x, z, 24, 20, '#d4cdc2', '#b37a52', 'cosmed', '#8f6b50');
   }
-
-  // (4) 🛒 萬家福 WanJiaFu × 樂家康 LeJiaKang (旗艦量販 × 便利購超市)
   function drawWanjiafuStore(x, z, branchName, isFlagship) {
-    const storeW = isFlagship ? 34 : 24;
-    const storeH = isFlagship ? 24 : 20;
-    const bx = screenX(x - storeW / 2);
-    const bz = screenZ(z - storeH / 2);
-
-    ctx.fillStyle = '#0f172a';
-    drawSafeRoundRect(ctx, bx, bz, storeW * scale, storeH * scale, 6);
-    ctx.fill();
-    ctx.strokeStyle = isFlagship ? '#254F9B' : '#0284c7';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    // 招牌頂條 (萬家福深藍底色)
-    ctx.fillStyle = isFlagship ? '#1e3a8a' : '#0369a1';
-    ctx.fillRect(bx, bz, storeW * scale, 5 * scale);
-
-    // 門面正統萬家福/樂家康紅白藍雙箭頭白 C 標誌 (純粹樣式，無多餘文字)
-    const logoSize = Math.max(12, scale * 1.8);
-    drawCarrefourLogo(ctx, bx + (storeW * scale) / 2, bz + 2.5 * scale, logoSize, logoSize * 40 / 61);
-
-    // 挑高全息玻璃帷幕與能量補給站門面
-    ctx.fillStyle = isFlagship ? 'rgba(37, 79, 155, 0.22)' : 'rgba(2, 132, 199, 0.18)';
-    drawSafeRoundRect(ctx, bx + 5 * scale, bz + 9 * scale, (storeW - 10) * scale, (storeH - 11) * scale, 3);
-    ctx.fill();
-    ctx.strokeStyle = isFlagship ? '#60a5fa' : '#38bdf8';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // 購物補給平台
-    ctx.fillStyle = '#64748b';
-    drawSafeRoundRect(ctx, bx + 2 * scale, bz + (storeH - 4.5) * scale, 4 * scale, 3.5 * scale, 1);
-    ctx.fill();
-
-    // 🌟 委託人指示重要鐵令：嚴格落實 LOD (scale >= 4.8) 與純樣式無文字
-    drawFloatingStoreBrandBadge(ctx, bx, bz, storeW, 'carrefour', isFlagship ? '#254F9B' : '#0284c7');
+    drawRealisticStoreBlock(x, z, isFlagship ? 34 : 24, isFlagship ? 24 : 20, '#cbd2da', '#4f6d96', 'carrefour', '#4f6d96');
   }
 
   // (4.1) 🚇 台北捷運立體高畫質出入口 (Taipei Metro Isometric Entrance)
@@ -6666,7 +6436,7 @@ async function syncSandpitLiveTransit() {
           if (match) {
             t.trainNo = match.trainNo || t.trainNo;
             t.closingTime = match.closingTime || match.thisTrainClosingTime || t.closingTime;
-            t.ledText = `🚇 [車次 ${t.trainNo}] ${match.name} ➔ 收班: ${t.closingTime}｜${match.status}`;
+            t.ledText = `🚇 [車次 ${t.trainNo}] ${match.name} → 收班: ${t.closingTime}｜${match.status}`;
           }
         });
       }
@@ -6695,7 +6465,7 @@ async function syncSandpitLiveTransit() {
         if (m && m.StationName && m.StationName.Zh_tw) {
           const stName = m.StationName.Zh_tw || '';
           const dest = (m.DestinationStationName && m.DestinationStationName.Zh_tw) || '';
-          t.ledText = `🚇 [車次 ${t.trainNo}] ${t.lineCode}線 [${stName}站] ➔ 往${dest}｜收班: ${t.closingTime || '24:00'}`;
+          t.ledText = `🚇 [車次 ${t.trainNo}] ${t.lineCode}線 [${stName}站] → 往${dest}｜收班: ${t.closingTime || '24:00'}`;
         }
       });
     }
